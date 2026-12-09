@@ -66,6 +66,15 @@ def hazards(body):
     return out
 
 
+def r5900_mult(line):
+    """The three operand mult, multu, mult1 and multu1 of the R5900 need its architecture in the GNU assembler.
+    Only that line is assembled for it, so no nop follows mtc1 and mflo. The Sony assembler writes break N in
+    the second code field."""
+    if re.match(r"^\s*(mult|multu)1?\t\$\d+,\$\d+,\$\d+$", line):
+        return "\t.set\tpush\n\t.set\tarch=r5900\n%s\n\t.set\tpop" % line
+    return line
+
+
 def main():
     out, src = sys.argv[1], sys.argv[2]
     rest = sys.argv[3:]
@@ -79,6 +88,7 @@ def main():
     # The Sony assembler makes move as daddu rd,rs,zero. The GNU assembler makes or.
     body = [re.sub(r"^(\s*)move\t(\$\w+),(\$\w+)", r"\1daddu\t\2,\3,$0", l) for l in body]
     body = hazards(body)
+    body = [r5900_mult(re.sub(r"^(\s*)break\t(\d+)$", r"\1break\t0,\2", l)) for l in body]
     open(s, "w").write("\n".join(ext + body))
     subprocess.run(asm + [s, "-o", out], check=True)
     # The assembler is run for mips4, which leaves out the nop after mtc1 that the Sony assembler also leaves out.
