@@ -9,7 +9,7 @@ A matching decompilation of *TimeSplitters* for the PlayStation 2.
 <!-- progress -->
 <pre><code>all  [░░░░░░░░░░░░░░░░░░░░]   0.81%  21,056 of 2,606,981 bytes</code><br><code>us   [░░░░░░░░░░░░░░░░░░░░]   0.81%  21,056 of 2,606,981 bytes</code></pre>
 
-<a href="https://itsmo.me/attic/cake-unbake/ts1/"><img src="docs/overview-us.svg" width="720"></a>
+<a href="https://itsmo.me/attic/cake-unbake/slus-20090/"><img src="docs/overview-us.svg" width="720"></a>
 
 | us (SLUS-20090, North America). NTSC release. SHA256 `19f3adca55a338d75ec7acbf56a808ec1a3e62eb567971867a7d38e1e39938c2` |
 |---|

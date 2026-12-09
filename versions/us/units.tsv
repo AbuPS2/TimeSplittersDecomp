@@ -288,7 +288,7 @@ text/fonts.c	0	text/fonts.c	.data	0x0031b410	0x0031bb90
 text/newsfont.c	0	text/newsfont.c	.data	0x0031bb90	0x0031bf70
 text/squarefont.c	0	text/squarefont.c	.data	0x0031bf70	0x0031c330
 text/itckabelfont.c	0	text/itckabelfont.c	.data	0x0031c330	0x0031c718
-leftover/data_0031c718.c	0		.data	0x0031c718	0x0031c740
+joy/joy.c	0	joy/joy.c	.data	0x0031c718	0x0031c740
 joy/joy.c	0	joy/joy.c	.data	0x0031c740	0x0031e0c0
 sound/music.c	0	sound/music.c	.data	0x0031e0c0	0x0031e180
 sound/sounddata.c	0	sound/sounddata.c	.data	0x0031e180	0x00328c60
@@ -368,7 +368,7 @@ util/crc.c	0	util/crc.c	.data	0x003755c0	0x003759c0
 util/profile.c	0	util/profile.c	.data	0x003759c0	0x00375bf0
 util/screendump.c	0	util/screendump.c	.data	0x00375bf0	0x00375c60
 util/trig.c	0	util/trig.c	.data	0x00375c60	0x00377c60
-leftover/data_00377c60.c	0		.data	0x00377c60	0x00377c80
+em/em.c	0	em/em.c	.data	0x00377c60	0x00377c80
 em/em.c	0	em/em.c	.data	0x00377c80	0x00380460
 em/dl.c	0	em/dl.c	.data	0x00380460	0x00380920
 enemy/enemy.c	0	enemy/enemy.c	.data	0x00380920	0x00382638
@@ -395,20 +395,91 @@ lib/gcc/libgcc2.c	0	../../src/gcc/libgcc2.c	.data	0x00383018	0x00383020
 lib/newlib/libc/reent/impure.c	0	../../../../../src/newlib/libc/reent/impure.c	.data	0x00383020	0x00383310
 lib/newlib/libc/stdlib/mallocr.c	0	../../../../../src/newlib/libc/stdlib/mallocr.c	.data	0x00383310	0x00383768
 lib/newlib/libc/locale/locale.c	0	../../../../../src/newlib/libc/locale/locale.c	.data	0x00383768	0x00383780
-leftover/rodata_00383780.c	0		.rodata	0x00383780	0x003a8e10
+boss/boss.c	0	boss/boss.c	.rodata	0x00383780	0x003838f8
+boss/strings_e.c	0	boss/strings_e.c	.rodata	0x003838f8	0x00388f70
+text/text.c	0	text/text.c	.rodata	0x00388f70	0x00389030
+sound/sound.c	0	sound/sound.c	.rodata	0x00389030	0x00389050
+sound/music.c	0	sound/music.c	.rodata	0x00389050	0x00389448
+sound/sounddata.c	0	sound/sounddata.c	.rodata	0x00389448	0x003998a8
+sound/soundtool.c	0	sound/soundtool.c	.rodata	0x003998a8	0x00399be0
+mcard/mcard.c	0	mcard/mcard.c	.rodata	0x00399be0	0x0039a0c0
+hittest/hittest.c	0	hittest/hittest.c	.rodata	0x0039a0c0	0x0039a0c8
+view/view.c	0	view/view.c	.rodata	0x0039a0c8	0x0039a0e0
+menu/menu.c	0	menu/menu.c	.rodata	0x0039a0e0	0x0039a118
+menu/debugmenu.c	0	menu/debugmenu.c	.rodata	0x0039a118	0x0039a3a0
+menu/ingame.c	0	menu/ingame.c	.rodata	0x0039a3a0	0x0039a4c0
+anim/anim.c	0	anim/anim.c	.rodata	0x0039a4c0	0x003a06c8
+file/file.c	0	file/file.c	.rodata	0x003a06c8	0x003a0790
+game/game.c	0	game/game.c	.rodata	0x003a0790	0x003a0910
+game/challenge.c	0	game/challenge.c	.rodata	0x003a0910	0x003a0aa0
+game/signon.c	0	game/signon.c	.rodata	0x003a0aa0	0x003a0ac0
+game/stats.c	0	game/stats.c	.rodata	0x003a0ac0	0x003a0b10
+game/unlock.c	0	game/unlock.c	.rodata	0x003a0b10	0x003a0d80
+game/demo.c	0	game/demo.c	.rodata	0x003a0d80	0x003a0da0
+lv/lv.c	0	lv/lv.c	.rodata	0x003a0da0	0x003a0f20
+lv/lvsetup.c	0	lv/lvsetup.c	.rodata	0x003a0f20	0x003a1698
+front/loading.c	0	front/loading.c	.rodata	0x003a1698	0x003a16c0
+front/frontfx.c	0	front/frontfx.c	.rodata	0x003a16c0	0x003a1920
+front/gui.c	0	front/gui.c	.rodata	0x003a1920	0x003a1940
+front/front_mpg.c	0	front/front_mpg.c	.rodata	0x003a1940	0x003a1eb0
+front/mcseq.c	0	front/mcseq.c	.rodata	0x003a1eb0	0x003a20a8
+mapmaker/mm_main.c	0	mapmaker/mm_main.c	.rodata	0x003a20a8	0x003a20d0
+mapmaker/mm_draw.c	0	mapmaker/mm_draw.c	.rodata	0x003a20d0	0x003a20f0
+mapmaker/mm_menus.c	0	mapmaker/mm_menus.c	.rodata	0x003a20f0	0x003a22d0
+mapmaker/mm_dialogs.c	0	mapmaker/mm_dialogs.c	.rodata	0x003a22d0	0x003a2408
+mapmaker/mmfile.c	0	mapmaker/mmfile.c	.rodata	0x003a2408	0x003a25c0
+bg/bg.c	0	bg/bg.c	.rodata	0x003a25c0	0x003a2680
+ob/ob.c	0	ob/ob.c	.rodata	0x003a2680	0x003a2730
+pad/pad.c	0	pad/pad.c	.rodata	0x003a2730	0x003a28b0
+prop/prop.c	0	prop/prop.c	.rodata	0x003a28b0	0x003a8110
+prop/car.c	0	prop/car.c	.rodata	0x003a8110	0x003a8170
+prop/special.c	0	prop/special.c	.rodata	0x003a8170	0x003a8748
+propsetup/propsetup.c	0	propsetup/propsetup.c	.rodata	0x003a8748	0x003a8780
+cam/cam.c	0	cam/cam.c	.rodata	0x003a8780	0x003a87e0
+player/player.c	0	player/player.c	.rodata	0x003a87e0	0x003a8870
+chr/chr.c	0	chr/chr.c	.rodata	0x003a8870	0x003a8a60
+gun/bullet.c	0	gun/bullet.c	.rodata	0x003a8a60	0x003a8bb0
+gun/gun.c	0	gun/gun.c	.rodata	0x003a8bb0	0x003a8e10
 gun/cartridge.c	0	gun/cartridge.c	.rodata	0x003a8e10	0x003a8e20
-leftover/rodata_003a8e20.c	0		.rodata	0x003a8e20	0x003a95f8
+gun/cartridge.c	0	gun/cartridge.c	.rodata	0x003a8e20	0x003a8e30
+fx/particle.c	0	fx/particle.c	.rodata	0x003a8e30	0x003a90e0
+fx/decal.c	0	fx/decal.c	.rodata	0x003a90e0	0x003a93d0
+fx/zbtest.c	0	fx/zbtest.c	.rodata	0x003a93d0	0x003a95c8
+fx/weather.c	0	fx/weather.c	.rodata	0x003a95c8	0x003a95f8
 fx/starfield.c	0	fx/starfield.c	.rodata	0x003a95f8	0x003a9604
-leftover/rodata_003a9604.c	0		.rodata	0x003a9604	0x003aa788
+fx/starfield.c	0	fx/starfield.c	.rodata	0x003a9604	0x003a9690
+fx/specialfx.c	0	fx/specialfx.c	.rodata	0x003a9690	0x003a9828
+fx/credits.c	0	fx/credits.c	.rodata	0x003a9828	0x003a98c0
+hud/hud.c	0	hud/hud.c	.rodata	0x003a98c0	0x003a9a48
+util/rtc.c	0	util/rtc.c	.rodata	0x003a9a48	0x003a9a90
+util/profile.c	0	util/profile.c	.rodata	0x003a9a90	0x003a9aa0
+em/em.c	0	em/em.c	.rodata	0x003a9aa0	0x003a9b40
+em/image.c	0	em/image.c	.rodata	0x003a9b40	0x003a9c00
+enemy/enemy.c	0	enemy/enemy.c	.rodata	0x003a9c00	0x003a9fd0
+lib/sce/graphdev.c	0	graphdev.c	.rodata	0x003a9fd0	0x003aa2e8
+lib/sce/libdma.c	0	libdma.c	.rodata	0x003aa2e8	0x003aa3a8
+lib/sce/tty.c	0	tty.c	.rodata	0x003aa3a8	0x003aa428
+lib/sce/kprintf.c	0	kprintf.c	.rodata	0x003aa428	0x003aa588
+lib/sce/eeloadfile.c	0	eeloadfile.c	.rodata	0x003aa588	0x003aa590
+lib/sce/iopreset.c	0	iopreset.c	.rodata	0x003aa590	0x003aa5c0
+lib/sce/libpad.c	0	libpad.c	.rodata	0x003aa5c0	0x003aa6c0
+lib/sce/libmtap.c	0	libmtap.c	.rodata	0x003aa6c0	0x003aa788
 lib/newlib/libm/math/s_atan.c	0	../../../../../src/newlib/libm/math/s_atan.c	.rodata	0x003aa788	0x003aa838
 lib/newlib/libm/math/s_floor.c	0	../../../../../src/newlib/libm/math/s_floor.c	.rodata	0x003aa838	0x003aa848
 lib/newlib/libm/math/sf_cos.c	0	../../../../../src/newlib/libm/math/sf_cos.c	.rodata	0x003aa848	0x003aa84c
 lib/newlib/libm/math/sf_floor.c	0	../../../../../src/newlib/libm/math/sf_floor.c	.rodata	0x003aa84c	0x003aa850
-leftover/rodata_003aa850.c	0		.rodata	0x003aa850	0x003aa8d0
+lib/newlib/libm/math/w_atan2.c	0	../../../../../src/newlib/libm/math/w_atan2.c	.rodata	0x003aa850	0x003aa858
+lib/newlib/libm/math/w_pow.c	0	../../../../../src/newlib/libm/math/w_pow.c	.rodata	0x003aa858	0x003aa878
+lib/newlib/libm/math/w_sqrt.c	0	../../../../../src/newlib/libm/math/w_sqrt.c	.rodata	0x003aa878	0x003aa888
+lib/newlib/libm/math/wf_acos.c	0	../../../../../src/newlib/libm/math/wf_acos.c	.rodata	0x003aa888	0x003aa890
+lib/newlib/libm/math/wf_asin.c	0	../../../../../src/newlib/libm/math/wf_asin.c	.rodata	0x003aa890	0x003aa898
+lib/newlib/libm/math/wf_atan2.c	0	../../../../../src/newlib/libm/math/wf_atan2.c	.rodata	0x003aa898	0x003aa8a0
+lib/newlib/libm/math/wf_pow.c	0	../../../../../src/newlib/libm/math/wf_pow.c	.rodata	0x003aa8a0	0x003aa8c0
+lib/newlib/libm/math/wf_sqrt.c	0	../../../../../src/newlib/libm/math/wf_sqrt.c	.rodata	0x003aa8c0	0x003aa8d0
 lib/newlib/libm/math/e_atan2.c	0	../../../../../src/newlib/libm/math/e_atan2.c	.rodata	0x003aa8d0	0x003aa900
-leftover/rodata_003aa900.c	0		.rodata	0x003aa900	0x003aa980
+lib/newlib/libm/math/e_atan2.c	0	../../../../../src/newlib/libm/math/e_atan2.c	.rodata	0x003aa900	0x003aa980
 lib/newlib/libm/math/e_pow.c	0	../../../../../src/newlib/libm/math/e_pow.c	.rodata	0x003aa980	0x003aaa88
-leftover/rodata_003aaa88.c	0		.rodata	0x003aaa88	0x003aab50
+lib/newlib/libm/math/e_pow.c	0	../../../../../src/newlib/libm/math/e_pow.c	.rodata	0x003aaa88	0x003aab50
 lib/newlib/libm/math/e_sqrt.c	0	../../../../../src/newlib/libm/math/e_sqrt.c	.rodata	0x003aab50	0x003aab60
 lib/newlib/libm/math/ef_acos.c	0	../../../../../src/newlib/libm/math/ef_acos.c	.rodata	0x003aab60	0x003aab98
 lib/newlib/libm/math/ef_asin.c	0	../../../../../src/newlib/libm/math/ef_asin.c	.rodata	0x003aab98	0x003aabd4
@@ -426,27 +497,77 @@ lib/newlib/libm/common/s_rint.c	0	../../../../../src/newlib/libm/common/s_rint.c
 lib/newlib/libm/common/s_scalbn.c	0	../../../../../src/newlib/libm/common/s_scalbn.c	.rodata	0x003ab130	0x003ab160
 lib/newlib/libm/math/sf_atan.c	0	../../../../../src/newlib/libm/math/sf_atan.c	.rodata	0x003ab160	0x003ab1b4
 lib/newlib/libm/common/sf_scalbn.c	0	../../../../../src/newlib/libm/common/sf_scalbn.c	.rodata	0x003ab1b4	0x003ab1c4
-leftover/rodata_003ab1c4.c	0		.rodata	0x003ab1c4	0x003ab770
+lib/sce/libmc.c	0	../libmc.c	.rodata	0x003ab1c4	0x003ab240
+lib/sce/sdr_cb.c	0	sdr_cb.c	.rodata	0x003ab240	0x003ab2d0
+lib/sce/eecdvd.c	0	../eecdvd.c	.rodata	0x003ab2d0	0x003ab678
+lib/sce/libscf.c	0	libscf.c	.rodata	0x003ab678	0x003ab770
 lib/gcc/libgcc2.c	2	../../src/gcc/libgcc2.c	.rodata	0x003ab770	0x003ab870
 lib/gcc/libgcc2.c	6	../../src/gcc/libgcc2.c	.rodata	0x003ab870	0x003ab970
 lib/gcc/libgcc2.c	7	../../src/gcc/libgcc2.c	.rodata	0x003ab970	0x003aba70
 lib/gcc/libgcc2.c	8	../../src/gcc/libgcc2.c	.rodata	0x003aba70	0x003abb70
-leftover/rodata_003abb70.c	0		.rodata	0x003abb70	0x003abbb0
+lib/newlib/libc/stdlib/assert.c	0	../../../../../src/newlib/libc/stdlib/assert.c	.rodata	0x003abb70	0x003abba0
+lib/newlib/libc/reent/impure.c	0	../../../../../src/newlib/libc/reent/impure.c	.rodata	0x003abba0	0x003abbb0
 lib/newlib/libc/stdio/vfprintf.c	0	../../../../../src/newlib/libc/stdio/vfprintf.c	.rodata	0x003abbb0	0x003abbd0
-leftover/rodata_003abbd0.c	0		.rodata	0x003abbd0	0x003abda0
+lib/newlib/libc/stdio/vfprintf.c	0	../../../../../src/newlib/libc/stdio/vfprintf.c	.rodata	0x003abbd0	0x003abda0
 lib/newlib/libc/stdio/vfprintf.c	1	../../../../../src/newlib/libc/stdio/vfprintf.c	.rodata	0x003abda0	0x003abdc0
-leftover/rodata_003abdc0.c	0		.rodata	0x003abdc0	0x003abfb0
+lib/newlib/libc/stdio/vfprintf.c	0	../../../../../src/newlib/libc/stdio/vfprintf.c	.rodata	0x003abdc0	0x003abfb0
 lib/newlib/libc/stdio/vfscanf.c	0	../../../../../src/newlib/libc/stdio/vfscanf.c	.rodata	0x003abfb0	0x003abfd2
-leftover/rodata_003abfd2.c	0		.rodata	0x003abfd2	0x003ac420
+lib/newlib/libc/stdio/vfscanf.c	0	../../../../../src/newlib/libc/stdio/vfscanf.c	.rodata	0x003abfd2	0x003ac420
 lib/newlib/libc/ctype/ctype_.c	0	../../../../../src/newlib/libc/ctype/ctype_.c	.rodata	0x003ac420	0x003ac521
-leftover/rodata_003ac521.c	0		.rodata	0x003ac521	0x003ac588
+lib/newlib/libc/stdlib/dtoa.c	0	../../../../../src/newlib/libc/stdlib/dtoa.c	.rodata	0x003ac521	0x003ac588
 lib/newlib/libc/locale/locale.c	0	../../../../../src/newlib/libc/locale/locale.c	.rodata	0x003ac588	0x003ac5b8
-leftover/rodata_003ac5b8.c	0		.rodata	0x003ac5b8	0x003ac5d0
+lib/newlib/libc/locale/locale.c	0	../../../../../src/newlib/libc/locale/locale.c	.rodata	0x003ac5b8	0x003ac5d0
 lib/newlib/libc/stdlib/mprec.c	0	../../../../../src/newlib/libc/stdlib/mprec.c	.rodata	0x003ac5d0	0x003ac6f8
-leftover/rodata_003ac6f8.c	0		.rodata	0x003ac6f8	0x003ac7d0
-leftover/lit4_003ac800.c	0		.lit4	0x003ac800	0x003ada90
+lib/newlib/libc/stdlib/strtod.c	0	../../../../../src/newlib/libc/stdlib/strtod.c	.rodata	0x003ac6f8	0x003ac7d0
+sound/soundtool.c	0	sound/soundtool.c	.lit4	0x003ac800	0x003ac808
+hittest/hittest.c	0	hittest/hittest.c	.lit4	0x003ac808	0x003ac810
+view/view.c	0	view/view.c	.lit4	0x003ac810	0x003ac81c
+window/window.c	0	window/window.c	.lit4	0x003ac81c	0x003ac820
+menu/menu.c	0	menu/menu.c	.lit4	0x003ac820	0x003ac824
+anim/anim.c	0	anim/anim.c	.lit4	0x003ac824	0x003ac864
+game/game.c	0	game/game.c	.lit4	0x003ac864	0x003ac86c
+game/stats.c	0	game/stats.c	.lit4	0x003ac86c	0x003ac8c4
+lv/lvsetup.c	0	lv/lvsetup.c	.lit4	0x003ac8c4	0x003ac8dc
+front/frontfx.c	0	front/frontfx.c	.lit4	0x003ac8dc	0x003ac96c
+front/front.c	0	front/front.c	.lit4	0x003ac96c	0x003ac984
+front/menus.c	0	front/menus.c	.lit4	0x003ac984	0x003ac98c
+front/front_mpg.c	0	front/front_mpg.c	.lit4	0x003ac98c	0x003aca54
+mapmaker/mm_main.c	0	mapmaker/mm_main.c	.lit4	0x003aca54	0x003aca58
+mapmaker/mm_draw.c	0	mapmaker/mm_draw.c	.lit4	0x003aca58	0x003aca5c
+mapmaker/mm_dialogs.c	0	mapmaker/mm_dialogs.c	.lit4	0x003aca5c	0x003acaa8
+bg/bg.c	0	bg/bg.c	.lit4	0x003acaa8	0x003acad0
+ob/ob.c	0	ob/ob.c	.lit4	0x003acad0	0x003acba0
+pad/pad.c	0	pad/pad.c	.lit4	0x003acba0	0x003acbc4
+prop/prop.c	0	prop/prop.c	.lit4	0x003acbc4	0x003acddc
+prop/car.c	0	prop/car.c	.lit4	0x003acddc	0x003ace60
+prop/special.c	0	prop/special.c	.lit4	0x003ace60	0x003acfa0
+propsetup/propsetup.c	0	propsetup/propsetup.c	.lit4	0x003acfa0	0x003acfa8
+move/move.c	0	move/move.c	.lit4	0x003acfa8	0x003acfc8
+cam/cam.c	0	cam/cam.c	.lit4	0x003acfc8	0x003acfdc
+player/player.c	0	player/player.c	.lit4	0x003acfdc	0x003ad198
+chr/chr.c	0	chr/chr.c	.lit4	0x003ad198	0x003ad1bc
+gun/bullet.c	0	gun/bullet.c	.lit4	0x003ad1bc	0x003ad2a8
+gun/gun.c	0	gun/gun.c	.lit4	0x003ad2a8	0x003ad460
+gun/cartridge.c	0	gun/cartridge.c	.lit4	0x003ad460	0x003ad478
+fx/imageproc.c	0	fx/imageproc.c	.lit4	0x003ad478	0x003ad488
+fx/particle.c	0	fx/particle.c	.lit4	0x003ad488	0x003ad5bc
+fx/decal.c	0	fx/decal.c	.lit4	0x003ad5bc	0x003ad610
+fx/zbtest.c	0	fx/zbtest.c	.lit4	0x003ad610	0x003ad620
+fx/blastring.c	0	fx/blastring.c	.lit4	0x003ad620	0x003ad624
+fx/roomlight.c	0	fx/roomlight.c	.lit4	0x003ad624	0x003ad628
+fx/weather.c	0	fx/weather.c	.lit4	0x003ad628	0x003ad630
+fx/starfield.c	0	fx/starfield.c	.lit4	0x003ad630	0x003ad650
+fx/specialfx.c	0	fx/specialfx.c	.lit4	0x003ad650	0x003ad750
+fx/credits.c	0	fx/credits.c	.lit4	0x003ad750	0x003ad780
+hud/hud.c	0	hud/hud.c	.lit4	0x003ad780	0x003ad7b4
+util/quaternion.c	0	util/quaternion.c	.lit4	0x003ad7b4	0x003ad7bc
+util/matrix.c	0	util/matrix.c	.lit4	0x003ad7bc	0x003ad7c0
+util/profile.c	0	util/profile.c	.lit4	0x003ad7c0	0x003ad7c8
+util/timer.c	0	util/timer.c	.lit4	0x003ad7c8	0x003ad7cc
+util/trig.c	0	util/trig.c	.lit4	0x003ad7cc	0x003ad7d0
+enemy/enemy.c	0	enemy/enemy.c	.lit4	0x003ad7d0	0x003ada90
 boss/boss.c	0	boss/boss.c	.sdata	0x003adb00	0x003adba8
-leftover/sdata_003adba8.c	0		.sdata	0x003adba8	0x003ae24c
+boss/strings_e.c	0	boss/strings_e.c	.sdata	0x003adba8	0x003ae24c
 mem/mem.c	0	mem/mem.c	.sdata	0x003ae24c	0x003ae274
 mem/memdb.c	0	mem/memdb.c	.sdata	0x003ae274	0x003ae284
 text/text.c	0	text/text.c	.sdata	0x003ae284	0x003ae2a8
@@ -457,28 +578,29 @@ joy/joy.c	0	joy/joy.c	.sdata	0x003ae2b8	0x003ae2e4
 sound/sound.c	0	sound/sound.c	.sdata	0x003ae2e4	0x003ae318
 sound/music.c	0	sound/music.c	.sdata	0x003ae318	0x003ae330
 sound/soundtool.c	0	sound/soundtool.c	.sdata	0x003ae330	0x003ae354
-leftover/sdata_003ae354.c	0		.sdata	0x003ae354	0x003ae3d8
+sound/soundtool.c	0	sound/soundtool.c	.sdata	0x003ae354	0x003ae3d8
 mcard/mcard.c	0	mcard/mcard.c	.sdata	0x003ae3d8	0x003ae424
-leftover/sdata_003ae424.c	0		.sdata	0x003ae424	0x003ae444
+mcard/mcard.c	0	mcard/mcard.c	.sdata	0x003ae424	0x003ae440
+hittest/hittest.c	0	hittest/hittest.c	.sdata	0x003ae440	0x003ae444
 view/view.c	0	view/view.c	.sdata	0x003ae444	0x003ae450
 menu/menu.c	0	menu/menu.c	.sdata	0x003ae450	0x003ae474
 menu/debugmenu.c	0	menu/debugmenu.c	.sdata	0x003ae474	0x003ae510
-leftover/sdata_003ae510.c	0		.sdata	0x003ae510	0x003ae534
+menu/ingame.c	0	menu/ingame.c	.sdata	0x003ae510	0x003ae534
 menu/ingame.c	0	menu/ingame.c	.sdata	0x003ae534	0x003ae538
 anim/anim.c	0	anim/anim.c	.sdata	0x003ae538	0x003ae548
 file/file.c	0	file/file.c	.sdata	0x003ae548	0x003ae558
 file/inflate.c	0	file/inflate.c	.sdata	0x003ae558	0x003ae560
 file/preload.c	0	file/preload.c	.sdata	0x003ae560	0x003ae564
-leftover/sdata_003ae564.c	0		.sdata	0x003ae564	0x003ae598
+game/game.c	0	game/game.c	.sdata	0x003ae564	0x003ae598
 game/game.c	0	game/game.c	.sdata	0x003ae598	0x003ae5a8
-leftover/sdata_003ae5a8.c	0		.sdata	0x003ae5a8	0x003ae5c8
+game/challenge.c	0	game/challenge.c	.sdata	0x003ae5a8	0x003ae5c8
 game/signon.c	0	game/signon.c	.sdata	0x003ae5c8	0x003ae5d8
 game/cheats.c	0	game/cheats.c	.sdata	0x003ae5d8	0x003ae748
 game/demo.c	0	game/demo.c	.sdata	0x003ae748	0x003ae750
 lv/lv.c	0	lv/lv.c	.sdata	0x003ae750	0x003ae768
 lv/lvsetup.c	0	lv/lvsetup.c	.sdata	0x003ae768	0x003ae778
 front/frontfx.c	0	front/frontfx.c	.sdata	0x003ae778	0x003ae7d4
-leftover/sdata_003ae7d4.c	0		.sdata	0x003ae7d4	0x003ae7f4
+front/front.c	0	front/front.c	.sdata	0x003ae7d4	0x003ae7f4
 front/front.c	0	front/front.c	.sdata	0x003ae7f4	0x003ae7f8
 front/menus.c	0	front/menus.c	.sdata	0x003ae7f8	0x003ae81c
 front/gui.c	0	front/gui.c	.sdata	0x003ae81c	0x003ae824
@@ -487,13 +609,13 @@ front/frontred.c	0	front/frontred.c	.sdata	0x003ae82c	0x003ae838
 front/front_mpg.c	0	front/front_mpg.c	.sdata	0x003ae838	0x003ae898
 front/mcseq.c	0	front/mcseq.c	.sdata	0x003ae898	0x003ae8c0
 mapmaker/mm_main.c	0	mapmaker/mm_main.c	.sdata	0x003ae8c0	0x003ae904
-leftover/sdata_003ae904.c	0		.sdata	0x003ae904	0x003ae918
+mapmaker/mm_objs.c	0	mapmaker/mm_objs.c	.sdata	0x003ae904	0x003ae918
 mapmaker/mm_objs.c	0	mapmaker/mm_objs.c	.sdata	0x003ae918	0x003ae92c
 mapmaker/mm_tiles.c	0	mapmaker/mm_tiles.c	.sdata	0x003ae92c	0x003ae930
-leftover/sdata_003ae930.c	0		.sdata	0x003ae930	0x003ae948
+mapmaker/mm_draw.c	0	mapmaker/mm_draw.c	.sdata	0x003ae930	0x003ae948
 mapmaker/mm_draw.c	0	mapmaker/mm_draw.c	.sdata	0x003ae948	0x003ae9bc
 mapmaker/mm_menus.c	0	mapmaker/mm_menus.c	.sdata	0x003ae9bc	0x003ae9d2
-leftover/sdata_003ae9d2.c	0		.sdata	0x003ae9d2	0x003ae9e4
+mapmaker/mm_dialogs.c	0	mapmaker/mm_dialogs.c	.sdata	0x003ae9d2	0x003ae9e4
 mapmaker/mm_dialogs.c	0	mapmaker/mm_dialogs.c	.sdata	0x003ae9e4	0x003aea1c
 mapmaker/mmfile.c	0	mapmaker/mmfile.c	.sdata	0x003aea1c	0x003aea20
 bg/bg.c	0	bg/bg.c	.sdata	0x003aea20	0x003aea68
@@ -509,7 +631,7 @@ cam/cam.c	0	cam/cam.c	.sdata	0x003af9d4	0x003af9f8
 player/player.c	0	player/player.c	.sdata	0x003af9f8	0x003afa28
 chr/chr.c	0	chr/chr.c	.sdata	0x003afa28	0x003afa64
 gun/gun.c	0	gun/gun.c	.sdata	0x003afa64	0x003afa78
-leftover/sdata_003afa78.c	0		.sdata	0x003afa78	0x003afae0
+fx/particle.c	0	fx/particle.c	.sdata	0x003afa78	0x003afae0
 fx/particle.c	0	fx/particle.c	.sdata	0x003afae0	0x003afae8
 fx/decal.c	0	fx/decal.c	.sdata	0x003afae8	0x003afb04
 fx/zbtest.c	0	fx/zbtest.c	.sdata	0x003afb04	0x003afb18
@@ -517,7 +639,7 @@ fx/blastring.c	0	fx/blastring.c	.sdata	0x003afb18	0x003afb1c
 fx/roomlight.c	0	fx/roomlight.c	.sdata	0x003afb1c	0x003afb28
 fx/starfield.c	0	fx/starfield.c	.sdata	0x003afb28	0x003afb30
 fx/credits.c	0	fx/credits.c	.sdata	0x003afb30	0x003afb78
-leftover/sdata_003afb78.c	0		.sdata	0x003afb78	0x003afc18
+hud/hud.c	0	hud/hud.c	.sdata	0x003afb78	0x003afc18
 hud/hud.c	0	hud/hud.c	.sdata	0x003afc18	0x003afc20
 util/sceecd.c	0	util/sceecd.c	.sdata	0x003afc20	0x003afc30
 util/rtc.c	0	util/rtc.c	.sdata	0x003afc30	0x003afc40

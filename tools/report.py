@@ -123,7 +123,7 @@ def main():
     block = ["<!-- progress -->",
              "<pre><code>%s</code><br><code>%s</code></pre>" % tuple(top),
              "",
-             '<a href="https://itsmo.me/attic/cake-unbake/ts1/"><img src="docs/overview-%s.svg" width="720"></a>' % version,
+             '<a href="https://itsmo.me/attic/cake-unbake/slus-20090/"><img src="docs/overview-%s.svg" width="720"></a>' % version,
              "",
              "| %s (%s, %s). NTSC release. SHA256 `%s` |" % (version, disc, v["region"], v["sha256"]),
              "|---|",
