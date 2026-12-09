@@ -22,3 +22,11 @@ two units claim one address and that no game byte is tracked.
 ## Pull requests
 
 Run `make` before opening a pull request; the program must still match.
+
+## Writing C
+
+The compiler is a 32 bit Windows program, so it runs under wine with the 32 bit part installed (`wine32` on Debian). If wine refuses the default prefix, put `WINEPREFIX=/some/dir` and `export WINEPREFIX` in `local.mk`.
+
+`tools/cc.py` runs the compiler to assembly and makes the object with the GNU assembler, as the compiler's own objects do not link with current binutils. A unit counts as matched when its source holds no assembly text. A function counts when its C body stands in a unit that still holds assembly text for others.
+
+The toolchain saves registers with `sq` where the program has `sd`, and it schedules some loops differently, so functions with a stack frame do not match yet. Leaf functions do. Such a function stays as assembly text in its unit until a compiler that matches is found.

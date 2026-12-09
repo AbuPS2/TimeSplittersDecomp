@@ -23,8 +23,10 @@ LD := $(if $(filter default,$(origin LD)),mips-linux-gnu-ld,$(LD))
 CC := $(if $(filter default,$(origin CC)),wine toolchain/ee-gcc/bin/ee-gcc.exe,$(CC))
 OBJDUMP ?= mips-linux-gnu-objdump
 export OBJDUMP AS
+export WINEDEBUG ?= -all
 ASFLAGS := -EL -march=r5900 -mabi=eabi -mno-pdr -G0 --no-pad-sections
-CFLAGS := -O2 -G0
+CFLAGS := -O2 -G8
+CASFLAGS := -EL -march=r5900 -mabi=eabi -mgp64 -mno-pdr -G8 --no-pad-sections
 LDFLAGS := -EL -m elf32ltsmip -e 0x200008
 SHA := $(shell $(PYTHON) -c 'import tomllib;print(tomllib.load(open("config.toml","rb"))["version"]["$(VERSION)"]["sha256"])')
 B := build/$(VERSION)
@@ -47,7 +49,7 @@ setup:
 roms/SLUS_200.90:
 	$(Q)$(PYTHON) tools/setup.py .
 
-$(B)/units.mk: roms/SLUS_200.90 tools/split.py tools/elf.py versions/$(VERSION)/units.tsv versions/$(VERSION)/symbol_addrs.txt
+$(B)/units.mk: $(shell find src -type f) roms/SLUS_200.90 tools/split.py tools/elf.py versions/$(VERSION)/units.tsv versions/$(VERSION)/symbol_addrs.txt
 	$(Q)$(PYTHON) tools/split.py . $(VERSION)
 
 split:
@@ -62,7 +64,7 @@ $(B)/obj/%.o: asm/%.s
 define C_RULE
 $(1): src/$(basename $(patsubst $(B)/obj/%,%,$(basename $(1))))
 	$$(Q)mkdir -p $$(dir $$@)
-	$$(Q)$$(CC) $$(CFLAGS) -c $$< -o $$@
+	$$(Q)$$(PYTHON) tools/cc.py $$@ $$< -- $$(CC) $$(CFLAGS) -- $$(AS) $$(CASFLAGS)
 endef
 $(foreach o,$(C_OBJS),$(eval $(call C_RULE,$(o))))
 

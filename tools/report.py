@@ -53,11 +53,32 @@ def main():
             if m:
                 funcs.append((m.group(1), int(m.group(2), 16), int(m.group(3), 16)))
     funcs.sort(key=lambda t: t[1])
-    hand_ranges = [(a, b) for p, _o, sec, a, b in units if p.endswith(HAND)]
-    hand_code = sum(b - a for p, _o, s, a, b in units if p.endswith(HAND) and s in CODE)
+    def stub(p):
+        with open(os.path.join(root, "src", p)) as f:
+            return f.read()
+
+    def whole(p):
+        # a unit counts whole when it is hand-written assembly in the original or its source holds no assembly text
+        return p.endswith(HAND) or "__asm__" not in stub(p)
+
+    done = {p for p, *_ in units if whole(p)}
+    # in a unit that still holds assembly text, a function counts when its C body stands in the source
+    part = {}
+    for p, _o, sec, a, b in units:
+        if p not in done and sec in CODE and "asm/%s" % p not in stub(p):
+            part[p] = stub(p)
+    fn_c = set()
+    for n, a, _s in funcs:
+        for p, _o, sec, x, y in units:
+            if p in part and sec in CODE and x <= a < y and re.search(r"\b%s\s*\([^;{]*\)\s*{" % re.escape(n), part[p]):
+                fn_c.add(n)
+    hand_ranges = [(a, b) for p, _o, sec, a, b in units if p in done]
+    hand_ranges += [(a, a + s) for n, a, s in funcs if n in fn_c]
+    hand_code = sum(b - a for p, _o, s, a, b in units if p in done and s in CODE) + sum(
+        s for n, a, s in funcs if n in fn_c)
     code_total = sum(b - a for _p, _o, s, a, b in units if s in CODE)
     data_total = sum(b - a for _p, _o, s, a, b in units if s in DATA)
-    data_hand = sum(b - a for p, _o, s, a, b in units if p.endswith(HAND) and s in DATA)
+    data_hand = sum(b - a for p, _o, s, a, b in units if p in done and s in DATA)
     header = 52 + 32 * elf.phnum
     blobs_total = rom_size - header - code_total - data_total
     in_hand = lambda addr: any(a <= addr < b for a, b in hand_ranges)  # noqa: E731
@@ -95,7 +116,7 @@ def main():
     for sec in DATA:
         s = elf.by_name[sec]
         for p, _o, us, a, b in units:
-            if us == sec and p.endswith(HAND):
+            if us == sec and p in done:
                 spans.append((a - s.addr + s.offset, b - s.addr + s.offset))
     for a, b in spans:
         c = int(a // per)
