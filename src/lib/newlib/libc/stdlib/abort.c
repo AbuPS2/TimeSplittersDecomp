@@ -1,2 +1,10 @@
-/* TimeSplitters (USA) v2.00, lib/newlib/libc/stdlib/abort.c. Assembly stands as the body until C replaces it. */
-__asm__(".include \"asm/lib/newlib/libc/stdlib/abort.c.0.s\"");
+extern int raise(int sig);
+extern void _exit(int status);
+
+void abort(void)
+{
+	for (;;) {
+		raise(6);
+		_exit(1);
+	}
+}

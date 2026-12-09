@@ -77,7 +77,8 @@ def compare_nops(body):
 
 
 def div_nops(body):
-    """The Sony assembler puts two nops before every div.s. When div.s fills the delay slot of a call, it moves
+    """A move to or from the coprocessor in a delay slot goes ahead of the jump with a nop in the slot.
+    The Sony assembler puts two nops before every div.s. When div.s fills the delay slot of a call, it moves
     the div.s ahead of the call behind the two nops and the instruction before the call takes the slot."""
     out = []
     n = 0
@@ -99,6 +100,12 @@ def div_nops(body):
                 if prev != "\tnop":
                     del out[k]
                 out += ["\tnop", "\tnop", body[n + 1], body[n], prev]
+                n += 2
+                continue
+        if i and BRANCH.match(i[0]) and n + 1 < len(body):
+            d = insn(body[n + 1])
+            if d and d[0] in ("mtc1", "mfc1"):
+                out += [body[n + 1], body[n], "\tnop"]
                 n += 2
                 continue
         if i and i[0] == "div.s":

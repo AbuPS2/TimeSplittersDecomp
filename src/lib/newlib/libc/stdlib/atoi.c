@@ -1,2 +1,6 @@
-/* TimeSplitters (USA) v2.00, lib/newlib/libc/stdlib/atoi.c. Assembly stands as the body until C replaces it. */
-__asm__(".include \"asm/lib/newlib/libc/stdlib/atoi.c.0.s\"");
+extern long strtol(const char *s, char **end, int base);
+
+int atoi(const char *s)
+{
+	return (int)strtol(s, 0, 10);
+}

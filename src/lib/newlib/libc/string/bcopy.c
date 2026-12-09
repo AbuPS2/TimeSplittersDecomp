@@ -1,2 +1,6 @@
-/* TimeSplitters (USA) v2.00, lib/newlib/libc/string/bcopy.c. Assembly stands as the body until C replaces it. */
-__asm__(".include \"asm/lib/newlib/libc/string/bcopy.c.0.s\"");
+extern void *memmove(void *dst, const void *src, unsigned long n);
+
+void bcopy(const void *src, void *dst, unsigned long n)
+{
+	memmove(dst, src, n);
+}
