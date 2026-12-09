@@ -66,6 +66,16 @@ def hazards(body):
     return out
 
 
+def compare_nops(body):
+    """The compiler marks the delay after a float compare with a #nop comment. The Sony assembler makes it a nop."""
+    out = list(body)
+    for n in range(1, len(out)):
+        i = insn(out[n - 1])
+        if out[n].strip() == "#nop" and i and re.match(r"^c\.\w+\.s$", i[0]):
+            out[n] = "\tnop"
+    return out
+
+
 def div_nops(body):
     """The Sony assembler puts two nops before every div.s. When div.s fills the delay slot of a call, it moves
     the div.s ahead of the call behind the two nops and the instruction before the call takes the slot."""
@@ -124,7 +134,7 @@ def main():
     body = [l for l in lines if not l.lstrip().startswith(".extern")]
     # The Sony assembler makes move as daddu rd,rs,zero. The GNU assembler makes or.
     body = [re.sub(r"^(\s*)move\t(\$\w+),(\$\w+)", r"\1daddu\t\2,\3,$0", l) for l in body]
-    body = div_nops(hazards(body))
+    body = div_nops(hazards(compare_nops(body)))
     body = [r5900_mult(re.sub(r"^(\s*)break\t(\d+)$", r"\1break\t0,\2", l)) for l in body]
     open(s, "w").write("\n".join(ext + body))
     subprocess.run(asm + [s, "-o", out], check=True)
