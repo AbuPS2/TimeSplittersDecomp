@@ -57,7 +57,7 @@ def read_symbols(path):
     for a, n, t, b in syms:
         if count[n] > 1 or not ident.match(n):
             n = ("sym" if not ident.match(n) else n) + "__%08x" % a
-        out[a].append((0 if (t == "func" and b == "global") else 1, n))
+        out[a].append((0 if (t == "func" and b == "global") else (1 if t == "func" else 2), n))
     return {a: [n for _k, n in sorted(v)] for a, v in out.items()}
 
 
