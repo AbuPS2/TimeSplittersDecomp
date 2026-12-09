@@ -1,0 +1,95 @@
+"""Refuse a tree that holds game bytes.
+
+    python3 -I tools/check_tree.py ROOT
+
+Reads every tracked file of the repository (the index, through git; every file of the folder when there is no
+git) and refuses the program, a disc image, an extracted asset, generated assembly and any file with binary
+content. The CI entry runs it, and so does the gate before a head is sent.
+"""
+import os
+import re
+import subprocess
+import sys
+
+BAD_SUFFIX = (".iso", ".bin", ".cue", ".chd", ".elf", ".o", ".a", ".irx", ".img", ".pak", ".msc", ".vag", ".adp",
+              ".pss", ".ico", ".tm2", ".tim", ".dat", ".z64", ".n64", ".v64", ".gz", ".xz", ".zip", ".7z", ".tar")
+BAD_NAME = re.compile(r"^(SLUS_\d+\.\d+|SYSTEM\.CNF|ZDATA\d*\.?|IOP\.IMG)$", re.I)
+BAD_DIR = ("asm/", "roms/", "build/", "assets/", "toolchain/", "extracted/")
+MAX_BYTES = 2 * 1024 * 1024
+MARKER = b"Generated from the owner's " b"dump by tools/split.py"
+DATA_LINE = re.compile(rb"^\s*\.(word|byte|4byte|half|2byte|quad|long)\b")
+RUN = 64
+
+
+def tracked(root):
+    try:
+        out = subprocess.run(["git", "-C", root, "ls-files", "-s", "-z"], check=True, capture_output=True).stdout
+    except (OSError, subprocess.CalledProcessError):
+        out = None
+    if out is None:
+        for d, _dirs, files in os.walk(root):
+            if ".git" in d.split(os.sep):
+                continue
+            for f in files:
+                p = os.path.join(d, f)
+                with open(p, "rb") as fh:
+                    yield os.path.relpath(p, root), fh.read()
+        return
+    entries = [e for e in out.split(b"\0") if e]
+    paths = [e.split(b"\t", 1)[1].decode() for e in entries]
+    shas = [e.split(b" ")[1].decode() for e in entries]
+    proc = subprocess.Popen(["git", "-C", root, "cat-file", "--batch"], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+    for path, sha in zip(paths, shas):
+        proc.stdin.write(sha.encode() + b"\n")
+        proc.stdin.flush()
+        head = proc.stdout.readline().split()
+        size = int(head[2])
+        data = proc.stdout.read(size)
+        proc.stdout.read(1)
+        yield path, data
+    proc.stdin.close()
+    proc.wait()
+
+
+def refuse(path, data):
+    low = path.lower()
+    base = os.path.basename(path)
+    if low.endswith(BAD_SUFFIX):
+        return "a game or build file by its suffix"
+    if BAD_NAME.match(base):
+        return "a disc file by its name"
+    if any(path.startswith(d) for d in BAD_DIR):
+        return "a generated or game folder"
+    if len(data) > MAX_BYTES:
+        return "larger than %d bytes" % MAX_BYTES
+    if data[:4] == b"\x7fELF" or data[0x8001:0x8006] == b"CD001" or data[:12] == b"\x00" + b"\xff" * 10 + b"\x00":
+        return "an ELF file or a disc image"
+    if b"\0" in data:
+        return "binary content"
+    if MARKER in data:
+        return "generated assembly"
+    run = 0
+    for line in data.split(b"\n"):
+        run = run + 1 if DATA_LINE.match(line) else 0
+        if run >= RUN:
+            return "a run of %d data lines, which is assembly of game data" % RUN
+    return None
+
+
+def main():
+    root = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else "."
+    bad, count = [], 0
+    for path, data in tracked(root):
+        count += 1
+        why = refuse(path, data)
+        if why:
+            bad.append((path, why))
+    for path, why in bad:
+        print("refused: %s: %s" % (path, why))
+    if bad:
+        raise SystemExit(1)
+    print("check_tree: %d tracked files, no game bytes" % count)
+
+
+if __name__ == "__main__":
+    main()

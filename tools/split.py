@@ -1,0 +1,330 @@
+"""Split the program of the owner's dump into one assembly file for each object of versions/<v>/units.tsv.
+
+    python3 -I tools/split.py ROOT VERSION
+
+Reads   ROOT/roms/SLUS_200.90, ROOT/versions/VERSION/units.tsv, symbol_addrs.txt and the source stubs under src/.
+Writes  ROOT/asm/<path>.<object>.s            the assembly of each object (generated, untracked)
+        ROOT/build/VERSION/link.ld            the linker script that pins every piece at its address
+        ROOT/build/VERSION/units.mk           the object lists the Makefile reads
+
+Every instruction is written as a mnemonic and checked: the file is assembled again and compared with the
+program's bytes. A word the assembler does not reproduce (a VU0 or MMI form it does not know, a branch that
+leaves its object, data that looks like code) is written as `.word`, so a rebuild always matches.
+"""
+import collections
+import os
+import re
+import subprocess
+import sys
+import tempfile
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from elf import Elf  # noqa: E402
+
+OBJDUMP = os.environ.get("OBJDUMP", "mips-linux-gnu-objdump")
+AS = os.environ.get("AS", "mips-linux-gnu-as")
+ASFLAGS = ["-EL", "-march=r5900", "-mabi=eabi", "-mno-pdr", "-G0", "--no-pad-sections"]
+SECTIONS = [".text", ".vutext", ".data", ".rodata", ".lit4", ".sdata", ".sbss", ".bss"]
+NOBITS = {".sbss", ".bss"}
+BRANCH = set("""b bal beq bne beqz bnez bgez bgtz blez bltz bgezal bltzal beql bnel beqzl bnezl bgezl bgtzl blezl
+bltzl bgezall bltzall bc0f bc0t bc0fl bc0tl bc1f bc1t bc1fl bc1tl bc2f bc2t bc2fl bc2tl""".split())
+JUMP = {"j", "jal"}
+
+
+def read_units(path):
+    units = collections.OrderedDict()
+    with open(path) as f:
+        next(f)
+        for line in f:
+            p, o, _n, sec, a, b = line.rstrip("\n").split("\t")
+            pieces = units.setdefault((p, int(o)), [])
+            if sec != "-":
+                pieces.append((sec, int(a, 16), int(b, 16)))
+    return units
+
+
+def read_symbols(path):
+    syms = []
+    ident = re.compile(r"^[A-Za-z_][A-Za-z0-9_.$]*$")
+    with open(path) as f:
+        for line in f:
+            m = re.match(r"(\S+) = 0x([0-9A-F]+); // type:(\w+) size:0x[0-9A-F]+ (\w+)", line)
+            if m:
+                syms.append((int(m.group(2), 16), m.group(1), m.group(3), m.group(4)))
+    count = collections.Counter(n for _a, n, _t, _b in syms)
+    out = collections.defaultdict(list)
+    for a, n, t, b in syms:
+        if count[n] > 1 or not ident.match(n):
+            n = ("sym" if not ident.match(n) else n) + "__%08x" % a
+        out[a].append((0 if (t == "func" and b == "global") else 1, n))
+    return {a: [n for _k, n in sorted(v)] for a, v in out.items()}
+
+
+def disassemble(elf_path):
+    out = subprocess.run([OBJDUMP, "-d", "-z", "-m", "mips:5900", "-EL", "-M", "reg-names=numeric",
+                          "--no-show-raw-insn", "--section=.text", elf_path],
+                         check=True, capture_output=True, text=True).stdout
+    insn = {}
+    for line in out.splitlines():
+        m = re.match(r"^\s*([0-9a-f]+):\t(.*)$", line)
+        if not m:
+            continue
+        text = re.sub(r"\s*<[^>]*>\s*$", "", m.group(2))
+        parts = text.split("\t", 1)
+        insn[int(m.group(1), 16)] = (parts[0].strip(), parts[1].strip() if len(parts) > 1 else "")
+    return insn
+
+
+class Splitter:
+    def __init__(self, root, version):
+        self.root = root
+        self.version = version
+        self.elf_path = os.path.join(root, "roms", "SLUS_200.90")
+        with open(self.elf_path, "rb") as f:
+            self.elf = Elf(f.read())
+        self.units = read_units(os.path.join(root, "versions", version, "units.tsv"))
+        self.symbols = read_symbols(os.path.join(root, "versions", version, "symbol_addrs.txt"))
+        self.insn = disassemble(self.elf_path)
+        self.text = self.elf.by_name[".text"]
+        self.sec_bytes = {n: self.elf.contents(self.elf.by_name[n]) for n in SECTIONS}
+        self.sec_addr = {n: self.elf.by_name[n].addr for n in SECTIONS}
+        # code pieces: where a jump target gets a label
+        self.code = sorted((a, b) for pcs in self.units.values() for s, a, b in pcs if s == ".text")
+        self.auto = {}
+        for a in sorted(self.insn):
+            mn, ops = self.insn[a]
+            if mn in JUMP:
+                t = self.target(ops)
+                if t is not None and self.in_code(t) and t not in self.symbols:
+                    self.auto[t] = "func_%08x" % t
+
+    @staticmethod
+    def target(ops):
+        m = re.match(r"^(?:.*,)?([0-9a-f]+)$", ops)
+        return int(m.group(1), 16) if m else None
+
+    def in_code(self, t):
+        return any(a <= t < b for a, b in self.code)
+
+    def word(self, sec, addr):
+        o = addr - self.sec_addr[sec]
+        return int.from_bytes(self.sec_bytes[sec][o:o + 4], "little")
+
+    def piece_names(self, pcs):
+        seen = collections.Counter()
+        out = []
+        for sec, a, b in pcs:
+            k = seen[sec]
+            seen[sec] += 1
+            out.append((sec if k == 0 else "%s.p%d" % (sec, k), sec, a, b))
+        return out
+
+    def labels_at(self, addr):
+        names = list(self.symbols.get(addr, []))
+        if addr in self.auto:
+            names.append(self.auto[addr])
+        return names
+
+    def emit(self, pcs, bad):
+        """The lines of one object. bad holds (section, address) words written as .word."""
+        lines = ["# TimeSplitters (USA) v2.00. Generated from the owner's " "dump by tools/split.py. Not tracked.",
+                 "\t.set noreorder", "\t.set noat", "\t.set nomacro"]
+        linemap = {}
+        for name, sec, a, b in self.piece_names(pcs):
+            if sec in NOBITS:
+                lines.append('\t.section %s,"aw",@nobits' % name)
+            elif sec == ".text" or sec == ".vutext":
+                lines.append('\t.section %s,"ax",@progbits' % name)
+            elif sec == ".rodata":
+                lines.append('\t.section %s,"a",@progbits' % name)
+            else:
+                lines.append('\t.section %s,"aw",@progbits' % name)
+            lines.append("\t.align 0")
+            if sec == ".text":
+                self.emit_code(lines, linemap, sec, a, b, bad)
+            elif sec in NOBITS:
+                self.emit_zero(lines, a, b)
+            else:
+                self.emit_data(lines, sec, a, b)
+        return lines, linemap
+
+    def emit_labels(self, lines, addr):
+        for n in self.labels_at(addr):
+            lines.append("\t.globl %s" % n)
+            lines.append("%s:" % n)
+
+    def emit_code(self, lines, linemap, sec, a, b, bad):
+        targets = set()
+        for addr in range(a, b, 4):
+            mn, ops = self.insn.get(addr, ("", ""))
+            if mn in BRANCH:
+                t = self.target(ops)
+                if t is not None and a <= t < b and (sec, addr) not in bad:
+                    targets.add(t)
+        for addr in range(a, b, 4):
+            self.emit_labels(lines, addr)
+            if addr in targets:
+                lines.append(".L%08x:" % addr)
+            mn, ops = self.insn.get(addr, ("", ""))
+            w = self.word(sec, addr)
+            text = None
+            if (sec, addr) not in bad and mn and mn not in (".word", "(bad)") and not mn.startswith("."):
+                text = mn
+                if mn in BRANCH:
+                    t = self.target(ops)
+                    if t in targets:
+                        text += "\t" + ops[:ops.rindex(",") + 1] + ".L%08x" % t if "," in ops else "\t.L%08x" % t
+                    else:
+                        text = None
+                elif mn in JUMP:
+                    t = self.target(ops)
+                    names = self.labels_at(t)
+                    text += "\t" + (names[0] if names else "0x%x" % t)
+                elif mn == "move":
+                    text = "daddu\t" + ops + ",$0"
+                elif ops:
+                    text += "\t" + ops
+            if text is None:
+                text = ".word\t0x%08x" % w
+            lines.append("\t" + text)
+            linemap[len(lines)] = (sec, addr)
+
+    def label_cuts(self, a, b):
+        cuts = sorted(x for x in self.symbols if a < x < b)
+        return cuts
+
+    def emit_data(self, lines, sec, a, b):
+        cuts = [a] + self.label_cuts(a, b) + [b]
+        for lo, hi in zip(cuts, cuts[1:]):
+            self.emit_labels(lines, lo)
+            addr = lo
+            while addr < hi and addr % 4:
+                lines.append("\t.byte\t0x%02x" % self.sec_bytes[sec][addr - self.sec_addr[sec]])
+                addr += 1
+            while addr + 4 <= hi:
+                n = min(4, (hi - addr) // 4)
+                words = [self.word(sec, addr + 4 * i) for i in range(n)]
+                lines.append("\t.word\t" + ", ".join("0x%08x" % w for w in words))
+                addr += 4 * n
+            while addr < hi:
+                lines.append("\t.byte\t0x%02x" % self.sec_bytes[sec][addr - self.sec_addr[sec]])
+                addr += 1
+
+    def emit_zero(self, lines, a, b):
+        cuts = [a] + self.label_cuts(a, b) + [b]
+        for lo, hi in zip(cuts, cuts[1:]):
+            self.emit_labels(lines, lo)
+            lines.append("\t.space\t%d" % (hi - lo))
+
+    def assemble(self, asm_path, obj_path):
+        r = subprocess.run([AS] + ASFLAGS + [asm_path, "-o", obj_path], capture_output=True, text=True)
+        return r.returncode, r.stderr
+
+    def verify(self, obj_path, pcs):
+        with open(obj_path, "rb") as f:
+            obj = Elf(f.read())
+        wrong = set()
+        for name, sec, a, b in self.piece_names(pcs):
+            s = obj.by_name.get(name)
+            if s is None or s.size != b - a:
+                return None
+            if sec in NOBITS:
+                continue
+            want = self.sec_bytes[sec][a - self.sec_addr[sec]:b - self.sec_addr[sec]]
+            have = obj.contents(s)
+            if have != want:
+                for i in range(0, b - a, 4):
+                    h, w = have[i:i + 4], want[i:i + 4]
+                    if h != w:
+                        if sec == ".text" and (int.from_bytes(w, "little") >> 26) in (2, 3) and \
+                                int.from_bytes(h, "little") >> 26 == int.from_bytes(w, "little") >> 26:
+                            continue  # a jump to a symbol: the linker fills the target
+                        wrong.add((sec, a + i))
+        return wrong
+
+    def run(self):
+        asm_root = os.path.join(self.root, "asm")
+        bdir = os.path.join(self.root, "build", self.version)
+        os.makedirs(bdir, exist_ok=True)
+        stats = collections.Counter()
+        with tempfile.TemporaryDirectory() as tmp:
+            for (path, ob), pcs in self.units.items():
+                if not pcs:
+                    continue
+                asm_path = os.path.join(asm_root, "%s.%d.s" % (path, ob))
+                os.makedirs(os.path.dirname(asm_path), exist_ok=True)
+                bad = set()
+                for _round in range(12):
+                    lines, linemap = self.emit(pcs, bad)
+                    with open(asm_path, "w") as f:
+                        f.write("\n".join(lines) + "\n")
+                    obj = os.path.join(tmp, "x.o")
+                    rc, err = self.assemble(asm_path, obj)
+                    if rc:
+                        added = False
+                        for m in re.finditer(r":(\d+): Error", err):
+                            k = linemap.get(int(m.group(1)))
+                            if k and k not in bad:
+                                bad.add(k)
+                                added = True
+                        if not added:
+                            raise SystemExit("assembler failed on %s:\n%s" % (asm_path, err[:2000]))
+                        continue
+                    wrong = self.verify(obj, pcs)
+                    if wrong is None:
+                        raise SystemExit("section sizes differ in %s" % asm_path)
+                    if not wrong - bad and not wrong:
+                        break
+                    if not (wrong - bad):
+                        raise SystemExit("cannot reproduce %s" % asm_path)
+                    bad |= wrong
+                else:
+                    raise SystemExit("no fixed point for %s" % asm_path)
+                stats["words as .word"] += len(bad)
+                stats["objects"] += 1
+        self.write_build(bdir)
+        return stats
+
+    def write_build(self, bdir):
+        asm_objs, c_objs = [], []
+        order = collections.defaultdict(list)
+        for (path, ob), pcs in self.units.items():
+            for name, sec, a, b in self.piece_names(pcs):
+                order[sec].append((a, path, ob, name))
+            if not pcs:
+                continue
+            with open(os.path.join(self.root, "src", path)) as f:
+                stub = f.read()
+            (asm_objs if "asm/%s.%d.s" % (path, ob) in stub else c_objs).append("%s.%d" % (path, ob))
+        script = ["/* Generated by tools/split.py from versions/%s/units.tsv. Pins every piece at its address. */" % self.version,
+                  "SECTIONS", "{"]
+        for sec in SECTIONS:
+            items = sorted(order[sec])
+            first = items[0][0]
+            flag = " (NOLOAD)" if sec in NOBITS else ""
+            script.append("  %s 0x%08x%s : SUBALIGN(1)" % (sec, first, flag))
+            script.append("  {")
+            for a, path, ob, name in items:
+                script.append("    . = 0x%x;" % (a - first))
+                script.append("    build/%s/obj/%s.%d.o(%s)" % (self.version, path, ob, name))
+            script.append("  }")
+        script.append("  /DISCARD/ : { *(.reginfo) *(.MIPS.abiflags) *(.gnu.attributes) *(.mdebug*) *(.pdr) *(.comment) *(.note*) }")
+        script.append("}")
+        with open(os.path.join(bdir, "link.ld"), "w") as f:
+            f.write("\n".join(script) + "\n")
+        with open(os.path.join(bdir, "units.mk"), "w") as f:
+            f.write("# Generated by tools/split.py.\n")
+            f.write("ASM_OBJS := %s\n" % " ".join("build/%s/obj/%s.o" % (self.version, o) for o in asm_objs))
+            f.write("C_OBJS := %s\n" % " ".join("build/%s/obj/%s.o" % (self.version, o) for o in c_objs))
+            f.write("UNITS := $(ASM_OBJS) $(C_OBJS)\n")
+
+
+def main():
+    if len(sys.argv) != 3:
+        raise SystemExit("usage: split.py ROOT VERSION")
+    stats = Splitter(os.path.abspath(sys.argv[1]), sys.argv[2]).run()
+    print("split: %d objects, %d words written as .word" % (stats["objects"], stats["words as .word"]))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,19 +1,34 @@
-# TimeSplitters Decomp
+# TimeSplitters decompilation
 
-The house's decompilation of TimeSplitters.
+A matching decompilation of *TimeSplitters* for the PlayStation 2.
 
-## State
+> **This repository contains no game content.** You must supply a legally acquired disc dump. Builds are verified against the SHA256 of its program.
 
-This repository holds a README alone. No source file is laid yet. The file layout is carded and waits on the owner's word.
+## Progress
 
-## Rules of this tree
+<!-- progress -->
+<pre><code>all  [░░░░░░░░░░░░░░░░░░░░]   0.81%  21,056 of 2,606,981 bytes</code><br><code>us   [░░░░░░░░░░░░░░░░░░░░]   0.81%  21,056 of 2,606,981 bytes</code></pre>
 
-- The tree holds each original source file by its real name.
-- Assembly is the body of a file until C takes its place.
-- The assembly is made from the owner's own dump at set up. It is not tracked, so no byte of the program enters this repository.
+<a href="https://itsmo.me/attic/cake-unbake/ts1/"><img src="docs/overview-us.svg" width="720"></a>
 
-## Where it lives
+| us (SLUS-20090, North America). NTSC release. SHA256 `19f3adca55a338d75ec7acbf56a808ec1a3e62eb567971867a7d38e1e39938c2` |
+|---|
+| <pre><code>code      [░░░░░░░░░░░░░░░░░░░░]   0.59%  5,744 of 978,924</code><br><code>data      [░░░░░░░░░░░░░░░░░░░░]   1.94%  15,312 of 789,700</code><br><code>functions [█░░░░░░░░░░░░░░░░░░░]   5.66%  151 of 2,669</code><br><code>blobs     [░░░░░░░░░░░░░░░░░░░░]   0.00%  0 of 838,273</code></pre> |
+<!-- /progress -->
 
-- Registration: `TimeSplitters/Decomp`, trunk `main`, at `Projects/TimeSplitters/Decomp` in the workspace.
-- Cards: the TimeSplitters board.
-- Every copy of this repository is private, in the house and outside it.
+## Development & Contributions
+
+Contributions and corrections are welcome. Run `make check` before opening a pull request.
+
+For detailed instructions please see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+[CC0 1.0](LICENSE)
+
+## Dependencies
+
+<!-- dependencies -->
+- [GCC 2.95.2](https://github.com/decompme/compilers)
+- [GNU binutils](https://www.gnu.org/software/binutils/)
+<!-- /dependencies -->

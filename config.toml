@@ -1,0 +1,14 @@
+schema = 1
+name = "TimeSplitters"
+title = "TimeSplitters"
+toolchain = "ee-gcc"
+readme_map = "us"
+readme_map_link = "https://itsmo.me/attic/cake-unbake/"
+readme_map_repo = "timesplitters-decomp"
+
+[version.us]
+disc_id = "SLUS_200.90"
+sha256 = "19f3adca55a338d75ec7acbf56a808ec1a3e62eb567971867a7d38e1e39938c2"
+size = 2606981
+region = "North America"
+description = "NTSC release, v2.00."

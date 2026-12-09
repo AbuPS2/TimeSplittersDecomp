@@ -1,0 +1,15 @@
+#!/bin/sh
+# The one CI entry point: sh ci/run check. The forge files only call it.
+# CI has no disc dump, so it checks the committed tree: every unit stands and no game byte is tracked.
+set -eu
+cd "$(dirname "$0")/.."
+
+case "${1:-}" in
+check)
+    make check CHECK=tree
+    ;;
+*)
+    echo "usage: sh ci/run check" >&2
+    exit 2
+    ;;
+esac

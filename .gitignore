@@ -1,0 +1,8 @@
+/.env
+/asm/
+/build/
+/roms/
+/toolchain/
+/local.mk
+.abu/
+__pycache__/
