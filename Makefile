@@ -57,12 +57,14 @@ split:
 
 -include $(B)/units.mk
 
+FN_ASM := $(wildcard asm/fn/*.s)
+
 $(B)/obj/%.o: asm/%.s
 	$(Q)mkdir -p $(dir $@)
 	$(Q)$(AS) $(ASFLAGS) $< -o $@
 
 define C_RULE
-$(1): src/$(basename $(patsubst $(B)/obj/%,%,$(basename $(1))))
+$(1): src/$(basename $(patsubst $(B)/obj/%,%,$(basename $(1)))) tools/cc.py $(FN_ASM)
 	$$(Q)mkdir -p $$(dir $$@)
 	$$(Q)$$(PYTHON) tools/cc.py $$@ $$< -- $$(CC) $$(CFLAGS) -- $$(AS) $$(CASFLAGS)
 endef

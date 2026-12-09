@@ -92,6 +92,17 @@ def vu_words(pieces):
     return sum((b - a) // 4 for _name, sec, a, b in pieces if sec == ".vutext")
 
 
+def write_if_changed(path, text):
+    try:
+        with open(path) as f:
+            if f.read() == text:
+                return
+    except FileNotFoundError:
+        pass
+    with open(path, "w") as f:
+        f.write(text)
+
+
 def function_asm(name, start, end, insn, symbols, auto, word):
     """Render a function body for inclusion in a C translation unit."""
     prefix = re.sub(r"[^A-Za-z0-9_]", "_", name)
@@ -102,7 +113,8 @@ def function_asm(name, start, end, insn, symbols, auto, word):
             target = Splitter.target(ops)
             if target is not None and start <= target < end:
                 targets.add(target)
-    lines = ["\t.set noreorder", "\t.set noat", "\t.p2align 3", "\t.globl " + name, name + ":"]
+    lines = ["\t.set noreorder", "\t.set noat", "\t.pushsection .text,\"ax\",@progbits",
+             "\t.p2align 3", "\t.globl " + name, name + ":"]
     for addr in range(start, end, 4):
         if addr in targets:
             lines.append(".L%s_%08x:" % (prefix, addr))
@@ -130,7 +142,7 @@ def function_asm(name, start, end, insn, symbols, auto, word):
             lines.extend(["\t.set push", "\t.set arch=r5900", rendered, "\t.set pop"])
         else:
             lines.append(rendered)
-    lines.extend(["\t.set reorder", "\t.set at"])
+    lines.extend(["\t.popsection", "\t.set reorder", "\t.set at"])
     return lines
 
 
@@ -314,8 +326,7 @@ class Splitter:
         for name, start, size in self.functions:
             body = function_asm(name, start, start + size, self.insn, self.symbols, self.auto,
                                 lambda addr: self.word(".text", addr))
-            with open(os.path.join(fn_root, "%s.s" % name), "w") as f:
-                f.write("\n".join(body) + "\n")
+            write_if_changed(os.path.join(fn_root, "%s.s" % name), "\n".join(body) + "\n")
         bdir = os.path.join(self.root, "build", self.version)
         os.makedirs(bdir, exist_ok=True)
         stats = collections.Counter()

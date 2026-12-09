@@ -34,10 +34,11 @@ class FunctionAssembly(unittest.TestCase):
         insn = {0x100: ("beq", "$2,$3,108"), 0x104: ("nop", ""),
                 0x108: ("jr", "$ra"), 0x10c: ("nop", "")}
         lines = function_asm("sample", 0x100, 0x110, insn, {}, {}, lambda _addr: 0)
+        self.assertIn("\t.pushsection .text,\"ax\",@progbits", lines)
         self.assertIn("\t.p2align 3", lines)
         self.assertIn(".Lsample_00000108:", lines)
         self.assertIn("\t.set noreorder", lines)
-        self.assertEqual(lines[-2:], ["\t.set reorder", "\t.set at"])
+        self.assertEqual(lines[-3:], ["\t.popsection", "\t.set reorder", "\t.set at"])
 
     def test_unrecognized_instruction_keeps_its_word(self):
         lines = function_asm("odd", 0x200, 0x204, {0x200: ("(bad)", "")}, {}, {},
