@@ -33,6 +33,7 @@ ifeq ($(CHECK),tree)
 check:
 	$(Q)$(PYTHON) tools/check_tree.py .
 	$(Q)$(PYTHON) tools/test_tree.py .
+	$(Q)$(PYTHON) tools/test_split.py
 else
 check: $(B)/SLUS_200.90
 	$(Q)echo "$(VERSION): the built program has sha256 $(SHA)"

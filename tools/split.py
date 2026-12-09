@@ -75,6 +75,22 @@ def disassemble(elf_path):
     return insn
 
 
+def code_words(lines, linemap):
+    """The code words written as .word in one object's assembly, by section. linemap maps a 1-based line number to
+    the (section, address) of the code word that line holds, so data lines are never counted."""
+    count = collections.Counter()
+    for ln, (sec, _addr) in linemap.items():
+        if lines[ln - 1].lstrip().startswith(".word"):
+            count[sec] += 1
+    return count
+
+
+def vu_words(pieces):
+    """The VU microcode words of one object's pieces (name, section, start, end). The assembler has no VU
+    instruction set, so every word of .vutext is written as .word."""
+    return sum((b - a) // 4 for _name, sec, a, b in pieces if sec == ".vutext")
+
+
 class Splitter:
     def __init__(self, root, version):
         self.root = root
@@ -280,7 +296,13 @@ class Splitter:
                     bad |= wrong
                 else:
                     raise SystemExit("no fixed point for %s" % asm_path)
-                stats["words as .word"] += len(bad)
+                for sec, n in code_words(lines, linemap).items():
+                    stats["words as .word"] += n
+                    stats["words as .word in " + sec] += n
+                vu = vu_words(self.piece_names(pcs))
+                if vu:
+                    stats["words as .word"] += vu
+                    stats["words as .word in .vutext"] += vu
                 stats["objects"] += 1
         self.write_build(bdir)
         return stats
@@ -323,7 +345,10 @@ def main():
     if len(sys.argv) != 3:
         raise SystemExit("usage: split.py ROOT VERSION")
     stats = Splitter(os.path.abspath(sys.argv[1]), sys.argv[2]).run()
-    print("split: %d objects, %d words written as .word" % (stats["objects"], stats["words as .word"]))
+    by_sec = ", ".join("%s %d" % (k[len("words as .word in "):], v) for k, v in sorted(stats.items())
+                       if k.startswith("words as .word in "))
+    print("split: %d objects, %d code words written as .word%s" % (stats["objects"], stats["words as .word"],
+                                                                   " (%s)" % by_sec if by_sec else ""))
 
 
 if __name__ == "__main__":
