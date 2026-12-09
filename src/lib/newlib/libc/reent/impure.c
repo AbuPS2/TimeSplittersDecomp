@@ -1,2 +1,30 @@
-/* TimeSplitters (USA) v2.00, lib/newlib/libc/reent/impure.c. Assembly stands as the body until C replaces it. */
-__asm__(".include \"asm/lib/newlib/libc/reent/impure.c.0.s\"");
+struct glue {
+	struct glue *next;
+	int niobs;
+	char *iobs;
+};
+
+struct reent {
+	int err;
+	char *in;
+	char *out;
+	char *errp;
+	int inc;
+	char emergency[25];
+	int category;
+	const char *locale;
+	char pad1[32];
+	int rand_lo;
+	int rand_hi;
+	char pad2[376];
+	struct glue sglue;
+	char sf[3][88];
+};
+
+static const char localec[16] __attribute__((section(".rodata"))) = "C";
+
+struct reent impure_data __attribute__((section(".data"))) = {
+	0, &impure_data.sf[0][0], &impure_data.sf[1][0], &impure_data.sf[2][0], 0, { 0 }, 0, localec, { 0 }, 1
+};
+
+struct reent *_impure_ptr __attribute__((section(".data"))) = &impure_data;
