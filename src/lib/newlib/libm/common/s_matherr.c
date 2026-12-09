@@ -1,2 +1,16 @@
-/* TimeSplitters (USA) v2.00, lib/newlib/libm/common/s_matherr.c. Assembly stands as the body until C replaces it. */
-__asm__(".include \"asm/lib/newlib/libm/common/s_matherr.c.0.s\"");
+struct exception {
+	int type;
+	char *name;
+	double arg1;
+	double arg2;
+	double retval;
+};
+
+int matherr(struct exception *x)
+{
+	int n = 0;
+
+	if (x->arg1 != x->arg1)
+		return 0;
+	return n;
+}
