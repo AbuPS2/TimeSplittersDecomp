@@ -34,23 +34,24 @@ class FunctionAssembly(unittest.TestCase):
         insn = {0x100: ("beq", "$2,$3,108"), 0x104: ("nop", ""),
                 0x108: ("jr", "$ra"), 0x10c: ("nop", "")}
         lines = function_asm("sample", 0x100, 0x110, insn, {}, {}, lambda _addr: 0)
+        self.assertIn("\t.set arch=r5900", lines)
         self.assertIn("\t.pushsection .text,\"ax\",@progbits", lines)
         self.assertIn("\t.p2align 3", lines)
         self.assertIn(".Lsample_00000108:", lines)
         self.assertIn("\t.set noreorder", lines)
-        self.assertEqual(lines[-3:], ["\t.popsection", "\t.set reorder", "\t.set at"])
+        self.assertEqual(lines[-4:], ["\t.popsection", "\t.set pop", "\t.set reorder", "\t.set at"])
 
     def test_unrecognized_instruction_keeps_its_word(self):
         lines = function_asm("odd", 0x200, 0x204, {0x200: ("(bad)", "")}, {}, {},
                              lambda _addr: 0x12345678)
         self.assertIn("\t.word\t0x12345678", lines)
 
-    def test_r5900_instruction_scopes_its_architecture(self):
+    def test_r5900_instruction_uses_r5900_architecture(self):
         lines = function_asm("pipe", 0x300, 0x304, {0x300: ("mult", "$4,$4,$3")}, {}, {},
                              lambda _addr: 0)
         self.assertIn("\t.set arch=r5900", lines)
         self.assertIn("\tmult\t$4,$4,$3", lines)
-        self.assertIn("\t.set pop", lines)
+        self.assertEqual(lines[-4:], ["\t.popsection", "\t.set pop", "\t.set reorder", "\t.set at"])
 
 
 if __name__ == "__main__":

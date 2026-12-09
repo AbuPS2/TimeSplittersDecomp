@@ -1,2 +1,22 @@
-/* TimeSplitters (USA) v2.00, timer/timers.c. Assembly stands as the body until C replaces it. */
-__asm__(".include \"asm/timer/timers.c.0.s\"");
+/* TimeSplitters (USA) v2.00, timer/timers.c. */
+unsigned char timers[0x708] __attribute__((section(".data"))) = {0};
+static int numtimers __attribute__((section(".sdata"))) = 0;
+
+void timerRestart(void)
+{
+	numtimers = 0;
+}
+
+void timerReset(void)
+{
+	timerRestart();
+}
+
+__asm__(".include \"asm/fn/timerNew.s\"");
+__asm__(".include \"asm/fn/timerTick.s\"");
+
+void timerEnd(void)
+{
+}
+
+__asm__(".include \"asm/fn/timerRelease.s\"");
