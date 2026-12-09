@@ -92,6 +92,43 @@ def vu_words(pieces):
     return sum((b - a) // 4 for _name, sec, a, b in pieces if sec == ".vutext")
 
 
+def function_asm(name, start, end, insn, symbols, auto, word):
+    """Render a function body for inclusion in a C translation unit."""
+    prefix = re.sub(r"[^A-Za-z0-9_]", "_", name)
+    targets = set()
+    for addr in range(start, end, 4):
+        mn, ops = insn.get(addr, ("", ""))
+        if mn in BRANCH:
+            target = Splitter.target(ops)
+            if target is not None and start <= target < end:
+                targets.add(target)
+    lines = ["\t.set noreorder", "\t.set noat", "\t.globl " + name, name + ":"]
+    for addr in range(start, end, 4):
+        if addr in targets:
+            lines.append(".L%s_%08x:" % (prefix, addr))
+        mn, ops = insn.get(addr, ("", ""))
+        text = mn
+        if mn in BRANCH:
+            target = Splitter.target(ops)
+            if target not in targets:
+                text = ".word\t0x%08x" % word(addr)
+            else:
+                text = (mn + "\t" + (ops[:ops.rindex(",") + 1] if "," in ops else "") +
+                        ".L%s_%08x" % (prefix, target))
+        elif mn in JUMP:
+            target = Splitter.target(ops)
+            text = mn + "\t" + (symbols.get(target, [auto.get(target, "0x%x" % target)])[0])
+        elif mn == "move":
+            text = "daddu\t" + ops + ",$0"
+        elif ops:
+            text += "\t" + ops
+        if text.startswith(".word") or not mn or mn in (".word", "(bad)") or mn.startswith("."):
+            text = ".word\t0x%08x" % word(addr)
+        lines.append("\t" + text)
+    lines.extend(["\t.set reorder", "\t.set at"])
+    return lines
+
+
 class Splitter:
     def __init__(self, root, version):
         self.root = root
@@ -114,6 +151,12 @@ class Splitter:
                 t = self.target(ops)
                 if t is not None and self.in_code(t) and t not in self.symbols:
                     self.auto[t] = "func_%08x" % t
+        self.functions = []
+        with open(os.path.join(root, "versions", version, "symbol_addrs.txt")) as f:
+            for line in f:
+                m = re.match(r"(\S+) = 0x([0-9A-F]+); // type:func size:0x([0-9A-F]+)", line)
+                if m:
+                    self.functions.append((m.group(1), int(m.group(2), 16), int(m.group(3), 16)))
 
     @staticmethod
     def target(ops):
@@ -261,6 +304,13 @@ class Splitter:
 
     def run(self):
         asm_root = os.path.join(self.root, "asm")
+        fn_root = os.path.join(asm_root, "fn")
+        os.makedirs(fn_root, exist_ok=True)
+        for name, start, size in self.functions:
+            body = function_asm(name, start, start + size, self.insn, self.symbols, self.auto,
+                                lambda addr: self.word(".text", addr))
+            with open(os.path.join(fn_root, "%s.s" % name), "w") as f:
+                f.write("\n".join(body) + "\n")
         bdir = os.path.join(self.root, "build", self.version)
         os.makedirs(bdir, exist_ok=True)
         stats = collections.Counter()

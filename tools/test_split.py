@@ -4,7 +4,7 @@ import sys
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from split import code_words, vu_words  # noqa: E402
+from split import code_words, function_asm, vu_words  # noqa: E402
 
 
 class CodeWords(unittest.TestCase):
@@ -27,6 +27,21 @@ class VuWords(unittest.TestCase):
         pieces = [(".text", ".text", 0x0, 0x40), (".vutext", ".vutext", 0x0, 0x20),
                   (".vutext.p1", ".vutext", 0x0, 0x8), (".data", ".data", 0x0, 0x10)]
         self.assertEqual(vu_words(pieces), 10)
+
+
+class FunctionAssembly(unittest.TestCase):
+    def test_function_body_has_scoped_labels_and_restores_assembler_state(self):
+        insn = {0x100: ("beq", "$2,$3,108"), 0x104: ("nop", ""),
+                0x108: ("jr", "$ra"), 0x10c: ("nop", "")}
+        lines = function_asm("sample", 0x100, 0x110, insn, {}, {}, lambda _addr: 0)
+        self.assertIn(".Lsample_00000108:", lines)
+        self.assertIn("\t.set noreorder", lines)
+        self.assertEqual(lines[-2:], ["\t.set reorder", "\t.set at"])
+
+    def test_unrecognized_instruction_keeps_its_word(self):
+        lines = function_asm("odd", 0x200, 0x204, {0x200: ("(bad)", "")}, {}, {},
+                             lambda _addr: 0x12345678)
+        self.assertIn("\t.word\t0x12345678", lines)
 
 
 if __name__ == "__main__":
