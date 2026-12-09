@@ -1,2 +1,38 @@
-/* TimeSplitters (USA) v2.00, game/stats.c. Assembly stands as the body until C replaces it. */
-__asm__(".include \"asm/game/stats.c.0.s\"");
+/* TimeSplitters (USA) v2.00, game/stats.c. */
+
+void StatsReset(void);
+
+__asm__(".include \"asm/data/game/stats.c.0/data.s\"");
+__asm__(".include \"asm/data/game/stats.c.0/rodata.s\"");
+__asm__(".include \"asm/data/game/stats.c.0/lit4.s\"");
+
+__asm__(".include \"asm/fn/StatsReset.s\"");
+__asm__(".include \"asm/fn/StatsResetStruct.s\"");
+void StatsRestart(void) {
+    StatsReset();
+}
+
+__asm__(".include \"asm/fn/StatsTick.s\"");
+__asm__(".include \"asm/fn/StatsKillMade.s\"");
+__asm__(".include \"asm/fn/StatsBodyPartHit.s\"");
+__asm__(".include \"asm/fn/StatsGetMax.s\"");
+__asm__(".include \"asm/fn/StatsGetMin.s\"");
+__asm__(".include \"asm/fn/StatsGetAverage.s\"");
+__asm__(".include \"asm/fn/StatsCalc.s\"");
+__asm__(".include \"asm/fn/StatsCalcMedals.s\"");
+__asm__(".include \"asm/fn/StatsSet.s\"");
+__asm__(".include \"asm/fn/StatsAdd.s\"");
+__asm__(".include \"asm/fn/StatsGet.s\"");
+__asm__(".include \"asm/fn/StatsGetGun.s\"");
+__asm__(".include \"asm/fn/StatsGetChar.s\"");
+__asm__(".include \"asm/fn/StatsSetGun.s\"");
+__asm__(".include \"asm/fn/StatsAddGun.s\"");
+__asm__(".include \"asm/fn/StatsSetChar.s\"");
+__asm__(".include \"asm/fn/StatsAddChar.s\"");
+__asm__(".include \"asm/fn/StatsLifeReset.s\"");
+__asm__(".include \"asm/fn/StatsAddToLife.s\"");
+__asm__(".include \"asm/fn/StatsGetOverallLifestats.s\"");
+__asm__(".include \"asm/fn/StatsGetAward.s\"");
+__asm__(".include \"asm/fn/StatsGetNumAwards.s\"");
+
+__asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");

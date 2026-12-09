@@ -1,2 +1,682 @@
-/* TimeSplitters (USA) v2.00, front/front_mpg.c. Assembly stands as the body until C replaces it. */
-__asm__(".include \"asm/front/front_mpg.c.0.s\"");
+/* TimeSplitters (USA) v2.00, front/front_mpg.c. */
+
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef unsigned int u32;
+typedef short s16;
+
+typedef struct {
+    void *tick;
+    void *draw;
+    int unk8;
+    int unkc;
+    int unk10;
+    int x;
+    int y;
+    int w;
+    int h;
+    int closing;
+} PageDef40;
+
+typedef struct {
+    u16 x;
+    u16 y;
+    u16 w;
+    u16 h;
+    u16 id;
+    u16 flags;
+    void *gfx;
+    void *data;
+    int unk14;
+} Box;
+
+typedef struct {
+    void *text;
+    u16 unk4;
+    u16 flags;
+    u16 id;
+    u16 itemflags;
+    void *data;
+    u16 dir[4];
+    int unk18;
+    int unk1c;
+} MenuItem;
+
+typedef struct {
+    u16 w;
+    u16 h;
+    u16 id;
+    u16 unk6;
+    u16 flags;
+    u16 cur_sel;
+    u8 cur[4];
+} MenuBox;
+
+typedef struct {
+    int count;
+    u16 x;
+    u16 y;
+    int unk8;
+    int unkc;
+} MenuDef;
+
+typedef struct {
+    PageDef40 *def;
+    u16 cur;
+    u16 unk6;
+    void *boxes;
+    int numboxes;
+} PageInfo;
+
+typedef struct {
+    int unk0;
+    PageInfo *pages;
+    int unk8;
+    int flags;
+    int joyhold;
+    int numpages;
+} FrontState;
+
+typedef struct {
+    u8 pad[1024];
+    int (*func)(int);
+    int colour;
+    int arg;
+    int state;
+} MsgBox;
+
+typedef struct {
+    int step;
+    int min;
+    int max;
+    u32 flags;
+} GvVal;
+
+typedef struct {
+    char *title;
+    void *def;
+} MTreeEntry;
+
+typedef struct {
+    int pad0;
+    int unk4;
+    int flags;
+    int padc[4];
+    int gamemode;
+    int story_lvl;
+    int pad24[2];
+    int challenge;
+} MpgState;
+
+typedef struct {
+    int x;
+    int w;
+    int pad8[3];
+    int y;
+    int h;
+} WindowInfo;
+
+typedef struct {
+    char pad0[8];
+    int cur;
+    int width;
+} FontInfo;
+
+typedef struct {
+    char pad0[60];
+    s16 name_idx;
+} ChallengeSetup;
+
+typedef struct {
+    s16 id;
+    s16 unk2;
+    s16 unk4;
+    s16 unk6;
+} StoryEntry;
+
+extern FrontState *front;
+extern MsgBox msgboxes[];
+extern PageDef40 zoomboxes[];
+extern int menuitem_bgcol;
+extern MTreeEntry mtree[];
+extern int mtreepos;
+extern char mtreetitle[];
+extern WindowInfo window;
+extern u8 fontflags;
+extern FontInfo *curfont;
+extern char **languages[];
+extern int cur_language;
+extern MpgState mpg;
+extern u32 selectedcheats;
+extern u32 tickframenum;
+extern int frontmpg_numplayers;
+extern u32 gameparms[];
+extern StoryEntry storydata[];
+extern PageDef40 characterselect_page;
+extern PageDef40 storychr_page;
+extern PageDef40 challengechr_page;
+extern PageDef40 gametype_page;
+extern PageDef40 signon_page;
+extern PageDef40 nplayers_page;
+extern PageDef40 goodies_page;
+extern PageDef40 cheats_page;
+extern PageDef40 story_page __asm__("story_page__00354e08");
+extern PageDef40 challenge_page __asm__("challenge_page__00354eb8");
+extern MenuDef story_menu;
+extern MenuItem i0440[];
+extern MenuDef challenge_menu;
+extern MenuItem i0700[];
+
+void zoomboxGfx(int idx);
+void zoomboxTick(int idx);
+void guiDrawFormattedText(MsgBox *mb, int x, int y, int align, int col, int maxw);
+int joyNewBut(int pad);
+int soundStart(int id, int a1);
+void joyClearAll(int arg);
+MenuItem *menuitem(MenuDef *m, u16 id);
+MenuBox *isinlist(MenuDef *m, u16 id);
+void gvSetValue(GvVal *gv, int val);
+void menuitemSelect(MenuDef *m, u16 id);
+void pageOut(void);
+void frontPageSet(int idx, void *def);
+void pageIn(PageInfo *page);
+int textSelect(int idx);
+int dlSetBlend(int mode);
+void dlSetClip(int x, int y, int w, int h);
+void frontfxGfx(int mode);
+int frontfxFinished(int a);
+void dlSetDitherMatrix(int m);
+Box *frontGetBox(PageInfo *page, u16 id);
+void guiHGradient(int x1, int y1, int x2, int y2, u32 col, int a1, int a2);
+void textOutline(int x, int y, char *s, u32 col, int flags);
+u32 cheatsStory(void);
+u32 cheatsArcade(void);
+int textWidth(char *s);
+void menuitemHighlight(PageInfo *page);
+void pageSet(void *title, void *def);
+void frontfxTick(int a);
+int storyDifficultyAvail(int lvl, int diff);
+int levelAvailSTORY(int id, int coop);
+void setStates(int s);
+int std_menumake(void *boxes, MenuDef *m);
+ChallengeSetup *challengeGetSetupNum(int num);
+int challengeAvail(int num);
+__asm__(".include \"asm/data/front/front_mpg.c.0/data.s\"");
+__asm__(".include \"asm/data/front/front_mpg.c.0/rodata.s\"");
+__asm__(".include \"asm/data/front/front_mpg.c.0/lit4.s\"");
+__asm__(".include \"asm/data/front/front_mpg.c.0/sdata.s\"");
+__asm__(".include \"asm/data/front/front_mpg.c.0/sbss.s\"");
+__asm__(".include \"asm/data/front/front_mpg.c.0/bss.s\"");
+
+__asm__(".include \"asm/fn/setStates.s\"");
+__asm__(".include \"asm/fn/makemtreeTitle.s\"");
+__asm__(".include \"asm/fn/pageRoot.s\"");
+__asm__(".include \"asm/fn/pageOut.s\"");
+__asm__(".include \"asm/fn/pageIn.s\"");
+__asm__(".include \"asm/fn/pageSetTitle.s\"");
+__asm__(".include \"asm/fn/pageSet.s\"");
+static void menutick(PageInfo *page, MenuDef *m) __asm__("menutick__00230238");
+static void menutick(PageInfo *page, MenuDef *m) {
+    MenuItem *mi;
+    MenuBox *box;
+    int dir;
+    if (!page->cur) return;
+    mi = menuitem(m, page->cur);
+    if (mi) {
+        for (dir = 0; dir < 4; dir++) {
+            if (front->flags & (4 << dir)) {
+                if (mi->dir[dir]) {
+                    do {
+                        page->cur = mi->dir[dir];
+                        mi = menuitem(m, page->cur);
+                    } while ((mi->itemflags & 0x4000) && mi->dir[dir]);
+                    soundStart(140, 0);
+                    front->flags &= ~0x3c;
+                    break;
+                }
+            }
+        }
+        box = isinlist(m, page->cur);
+        if (box) {
+            u8 *curs = box->cur;
+            MenuItem *items = (MenuItem *)(box + 1);
+            int idx = mi - items;
+            int diff = idx - curs[front->unk0];
+            if (diff <= 0) {
+                int nv = idx - 1;
+                curs[front->unk0] = (nv >= 0) ? nv : 0;
+            } else if (diff >= box->h - 1) {
+                curs[front->unk0] = (idx - (u8)box->h) + 2;
+            }
+            if (idx >= box->w - 1) {
+                curs[front->unk0] = (u8)box->w - (u8)box->h;
+            }
+        }
+        if ((front->flags & 0x30) && (mi->itemflags & 4)) {
+            if (!(mi->itemflags & 0x40)) {
+                int step = front->joyhold;
+                if (((GvVal *)mi->data)->flags & 2) {
+                    step *= 655;
+                }
+                step >>= 5;
+                if (step) {
+                    soundStart(141, 0);
+                    gvSetValue((GvVal *)mi->data, ((GvVal *)mi->data)->step + step);
+                    return;
+                }
+            } else {
+                soundStart(142, 0);
+            }
+        }
+        if (joyNewBut(front->unk0) & 0x40) {
+            box = isinlist(m, page->cur);
+            if (box && (box->flags & 1)) {
+                if (!(mi->itemflags & 0x40)) {
+                    menuitemSelect(m, page->cur);
+                    box->cur_sel = page->cur;
+                    soundStart(142, 0);
+                    return;
+                }
+                front->flags &= ~0x3c;
+            }
+        }
+        if (joyNewBut(front->unk0) & 0x40) {
+            box = isinlist(m, page->cur);
+            if (box && (box->flags & 1)) {
+                if (!(mi->itemflags & 0x40)) {
+                    menuitemSelect(m, page->cur);
+                    box->cur_sel = page->cur;
+                    soundStart(142, 0);
+                    return;
+                } else {
+                    soundStart(142, 0);
+                }
+            } else if (mi->itemflags & 1) {
+                if (!(mi->itemflags & 0x40)) {
+                    if (mi->id != 0x8000) {
+                        frontPageSet(0, mi->data);
+                        pageIn(page);
+                    } else {
+                        pageOut();
+                    }
+                    return;
+                }
+                soundStart(142, 0);
+            }
+        }
+    }
+    if (!(joyNewBut(front->unk0) & 0x10)) {
+        return;
+    }
+    pageOut();
+}
+
+__asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
+
+static void pagebackgroundGfx(PageInfo *page) __asm__("pagebackgroundGfx__00230688");
+static void pagebackgroundGfx(PageInfo *page) {
+    int oldtext = textSelect(4);
+    int rect[4];
+    PageDef40 *def;
+    int mode;
+    dlSetBlend(1);
+    dlSetClip(window.x, window.y, window.w, window.h);
+    if (rect[2] - rect[0] < 240) {
+        rect[2] = rect[0] + 240;
+    }
+    def = page->def;
+    mode = (def == &nplayers_page);
+    if (def == &gametype_page) {
+        mode = 3;
+    }
+    if (def == &characterselect_page || def == &storychr_page || def == &challengechr_page) {
+        mode = 2;
+    }
+    frontfxGfx((page->def == &goodies_page) ? 4 : mode);
+    if (!frontfxFinished(0)) return;
+    dlSetDitherMatrix(2);
+    if (page->def != &characterselect_page && page->def != &storychr_page && page->def != &signon_page && page->def != &nplayers_page) {
+        Box *b = frontGetBox(page, page->cur);
+        if (b && b->data && !(((MenuItem *)b->data)->itemflags & 0x8000)) {
+            int extra = (((MenuItem *)b->data)->itemflags & 0x100) ? 15 : 11;
+            rect[0] = window.x + b->x;
+            rect[1] = window.y + b->y + 1;
+            rect[2] = window.x + b->x + b->w;
+            rect[3] = window.y + b->y + extra - 1;
+            dlSetBlend(2);
+            guiHGradient(window.x, rect[1], rect[0] + (b->w >> 1), rect[3], 0x28285040, 0, 128);
+            guiHGradient(rect[0] + (b->w >> 1), rect[1], window.w, rect[3], 0x28285040, 128, 0);
+            dlSetBlend(1);
+        }
+    }
+    if (page->def != &characterselect_page && page->def != &storychr_page && page->def != &nplayers_page) {
+        if (mtreetitle[0]) {
+            int x;
+            if (fontflags & 1) {
+                x = (curfont->width >> 1) + 12;
+            } else {
+                x = curfont->width + 12;
+            }
+            guiHGradient(0, 8, 192, x, 0x000a1480, 128, 0);
+            textOutline(32, 10, mtreetitle, 0x40787880, 20608);
+        }
+        if (mtreepos >= 3) {
+            int avail = 0;
+            if (mpg.gamemode == 2 && (cheatsStory() & selectedcheats)) {
+                avail = 1;
+            } else if (mpg.gamemode == 3 && (cheatsArcade() & selectedcheats)) {
+                avail = 1;
+            }
+            if (avail) {
+                u32 col = (tickframenum & 0x20) ? 0x7f7f7f80 : 0x40787880;
+                int x;
+                char *s;
+                fontflags |= 1;
+                textSelect(1);
+                s = languages[cur_language][407];
+                x = window.w - 111;
+                textOutline(x - (textWidth(s) / 2), 26, s, col, 20608);
+                fontflags &= ~1;
+            }
+        }
+    }
+    menuitemHighlight(page);
+    textSelect(oldtext);
+}
+
+__asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
+
+__asm__(".include \"asm/fn/splitMessageStart.s\"");
+__asm__(".include \"asm/fn/splitMessageClear.s\"");
+__asm__(".include \"asm/fn/splitMessageDraw.s\"");
+__asm__(".include \"asm/fn/splitMessageTick.s\"");
+__asm__(".include \"asm/fn/SetWindow.s\"");
+__asm__(".include \"asm/fn/splitpageDraw.s\"");
+__asm__(".include \"asm/fn/splitpageTick.s\"");
+__asm__(".include \"asm/fn/splitpageInit.s\"");
+__asm__(".include \"asm/fn/displayoffsetx_onchange.s\"");
+__asm__(".include \"asm/fn/musicvolume_onchange.s\"");
+__asm__(".include \"asm/fn/cheatOption.s\"");
+int messageGetState(int idx) __asm__("messageGetState__002312c0");
+int messageGetState(int idx) {
+    return msgboxes[idx].state;
+}
+
+__asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
+
+void message_pageDraw(void) __asm__("message_pageDraw__002312e0");
+void message_pageDraw(void) {
+    MsgBox *mb = &msgboxes[front->unk0];
+    zoomboxGfx(front->unk0);
+    if (zoomboxes[front->unk0].closing == 0) {
+        guiDrawFormattedText(mb, zoomboxes[front->unk0].x + (zoomboxes[front->unk0].w / 2), zoomboxes[front->unk0].y + 3, 1, mb->colour, menuitem_bgcol);
+    }
+}
+
+__asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
+
+int defaultmessagetick(int pad) __asm__("defaultmessagetick__00231388");
+int defaultmessagetick(int pad) {
+    return (unsigned int)(joyNewBut(pad) & 0x50) > 0;
+}
+
+__asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
+
+void message_pageTick(void) __asm__("message_pageTick__002313b0");
+void message_pageTick(void) {
+    MsgBox *mb = &msgboxes[front->unk0];
+    if (mb->func) {
+        mb->state = mb->func(mb->arg);
+    } else {
+        mb->state = defaultmessagetick(mb->arg);
+    }
+    if (messageGetState(front->unk0)) {
+        soundStart(140, 0);
+        front->numpages--;
+        joyClearAll(mb->arg);
+    } else {
+        zoomboxTick(front->unk0);
+    }
+}
+
+__asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
+
+__asm__(".include \"asm/fn/frontStartMessage.s\"");
+__asm__(".include \"asm/fn/GetPlayerDialogTitle.s\"");
+__asm__(".include \"asm/fn/GetPlayerSignOnMessage.s\"");
+__asm__(".include \"asm/fn/signonLoadRetry.s\"");
+__asm__(".include \"asm/fn/signonLoadStart.s\"");
+__asm__(".include \"asm/fn/corruptLoadMessage.s\"");
+__asm__(".include \"asm/fn/signonLoadTick.s\"");
+__asm__(".include \"asm/fn/signonUpdateStart.s\"");
+__asm__(".include \"asm/fn/signonUpdateTick.s\"");
+__asm__(".include \"asm/fn/signonDeleteStart.s\"");
+__asm__(".include \"asm/fn/signonDeleteTick.s\"");
+__asm__(".include \"asm/fn/frontmpgGetGunComboNum.s\"");
+__asm__(".include \"asm/fn/weaponsetAvail.s\"");
+__asm__(".include \"asm/fn/weaponSetDec.s\"");
+__asm__(".include \"asm/fn/weaponSetInc.s\"");
+__asm__(".include \"asm/fn/weapons_pageDraw.s\"");
+__asm__(".include \"asm/fn/checkNoGuns.s\"");
+__asm__(".include \"asm/fn/weapons_pageTick.s\"");
+__asm__(".include \"asm/fn/chrsets_pageDraw.s\"");
+__asm__(".include \"asm/fn/botsetInit.s\"");
+__asm__(".include \"asm/fn/chrsetDec.s\"");
+__asm__(".include \"asm/fn/chrsetInc.s\"");
+__asm__(".include \"asm/fn/chrsets_pageTick.s\"");
+__asm__(".include \"asm/fn/checkUnavailableThings.s\"");
+__asm__(".include \"asm/fn/numAllowedTeams.s\"");
+__asm__(".include \"asm/fn/checkAllowedTeams.s\"");
+__asm__(".include \"asm/fn/countBots.s\"");
+__asm__(".include \"asm/fn/selectableTeam.s\"");
+__asm__(".include \"asm/fn/onlyoneselectableteam.s\"");
+__asm__(".include \"asm/fn/checkOkToGo.s\"");
+__asm__(".include \"asm/fn/drawTeamPlayers.s\"");
+__asm__(".include \"asm/fn/drawTeamBots.s\"");
+__asm__(".include \"asm/fn/drawBotSet.s\"");
+__asm__(".include \"asm/fn/drawLittleGuys.s\"");
+__asm__(".include \"asm/fn/drawWarning.s\"");
+__asm__(".include \"asm/fn/audiovideo_pageDraw.s\"");
+__asm__(".include \"asm/fn/audiovideo_pageTick.s\"");
+__asm__(".include \"asm/fn/tlhAdjustChrPosition.s\"");
+__asm__(".include \"asm/fn/selectChar.s\"");
+__asm__(".include \"asm/fn/rotateChar.s\"");
+__asm__(".include \"asm/fn/drawChar.s\"");
+__asm__(".include \"asm/fn/drawSelectCharArrows.s\"");
+__asm__(".include \"asm/fn/drawCharName.s\"");
+__asm__(".include \"asm/fn/chrplayer_pageDraw.s\"");
+__asm__(".include \"asm/fn/resetchrprops.s\"");
+__asm__(".include \"asm/fn/chrplayer_pageTick.s\"");
+__asm__(".include \"asm/fn/characterselect_pageDraw.s\"");
+__asm__(".include \"asm/fn/characterselect_pageDrawAfter.s\"");
+__asm__(".include \"asm/fn/characterselect_pageTick.s\"");
+__asm__(".include \"asm/fn/fxCreateStage.s\"");
+__asm__(".include \"asm/fn/fxSelectCharReset.s\"");
+__asm__(".include \"asm/fn/fxSelectCharLeft.s\"");
+__asm__(".include \"asm/fn/fxSelectCharRight.s\"");
+__asm__(".include \"asm/fn/actingsoundStop.s\"");
+__asm__(".include \"asm/fn/fxSelectCharInit.s\"");
+__asm__(".include \"asm/fn/fxSelectCharTick.s\"");
+__asm__(".include \"asm/fn/fxSelectCharGfx.s\"");
+__asm__(".include \"asm/fn/fxSelectCharFlashInit.s\"");
+__asm__(".include \"asm/fn/gameoptionsMake.s\"");
+__asm__(".include \"asm/fn/getGameModeOptions.s\"");
+__asm__(".include \"asm/fn/storeGameModeOptions.s\"");
+__asm__(".include \"asm/fn/arcadeoptions_pageDraw.s\"");
+__asm__(".include \"asm/fn/arcadeoptions_pageTick.s\"");
+__asm__(".include \"asm/fn/cheatOnChange.s\"");
+__asm__(".include \"asm/fn/cheats_pageDraw.s\"");
+__asm__(".include \"asm/fn/cheats_pageTick.s\"");
+__asm__(".include \"asm/fn/arcade_mmload_pageDraw.s\"");
+__asm__(".include \"asm/fn/arcade_mmload_pageTick.s\"");
+__asm__(".include \"asm/fn/tileset_onchange.s\"");
+__asm__(".include \"asm/fn/arcade_pageDraw.s\"");
+__asm__(".include \"asm/fn/arcade_pageTick.s\"");
+__asm__(".include \"asm/fn/storychrsel_pageDraw.s\"");
+__asm__(".include \"asm/fn/storychrsel_pageTick.s\"");
+__asm__(".include \"asm/fn/storychr_pageDraw.s\"");
+__asm__(".include \"asm/fn/storychr_pageTick.s\"");
+__asm__(".include \"asm/fn/story_pageDraw.s\"");
+__asm__(".include \"asm/fn/storyDifficultyAvail.s\"");
+static void story_pageTick(PageInfo *page) __asm__("story_pageTick__0023bee8");
+static void story_pageTick(PageInfo *page) {
+    MenuItem *mi = menuitem(&story_menu, page->cur);
+    int prev, next;
+    mtree[mtreepos - 1].title = 0;
+    pageSet(languages[cur_language][121], &story_page);
+    frontfxTick(0);
+    if (!storyDifficultyAvail(mpg.story_lvl, 1)) {
+        i0440[2].itemflags |= 0x40;
+    } else {
+        i0440[2].itemflags &= ~0x40;
+    }
+    if (!storyDifficultyAvail(mpg.story_lvl, 2)) {
+        i0440[3].itemflags |= 0x40;
+    } else {
+        i0440[3].itemflags &= ~0x40;
+    }
+    {
+        void *txt = 0;
+        int cur = page->cur;
+        if (cur < 5) {
+            if (cur >= 2 && !(i0440[cur - 1].itemflags & 0x40)) {
+                txt = languages[cur_language][128];
+            }
+        }
+        i0440[5].text = txt;
+    }
+    i0440[6].text = (void *)(u32)cheatOption(cheatsStory());
+    prev = (mpg.story_lvl < 1) ? 8 : (mpg.story_lvl - 1);
+    next = (mpg.story_lvl + 1 > 8) ? 0 : (mpg.story_lvl + 1);
+    mpg.flags &= ~0x30;
+    if (levelAvailSTORY(storydata[prev].unk2, frontmpg_numplayers >= 2)) {
+        mpg.flags |= 0x10;
+    }
+    if (levelAvailSTORY(storydata[next].unk2, frontmpg_numplayers >= 2)) {
+        mpg.flags |= 0x20;
+    }
+    if (page->cur != 0) {
+        if (front->flags & 0x10) {
+            if (mpg.flags & 0x10) {
+                mpg.story_lvl = prev;
+                soundStart(140, 0);
+            } else {
+                soundStart(142, 0);
+            }
+        } else if (front->flags & 0x20) {
+            if (mpg.flags & 0x20) {
+                mpg.story_lvl = next;
+                soundStart(140, 0);
+            } else {
+                soundStart(142, 0);
+            }
+        }
+    }
+    if (cheatsStory() && (joyNewBut(0) & 0x20)) {
+        mpg.unk4 &= ~0x40;
+        frontPageSet(0, &cheats_page);
+        pageIn(page);
+    } else if (joyNewBut(0) & 0x840) {
+        if (page->cur == 1) {
+            int cur;
+            for (cur = 4; cur >= 2; cur--) {
+                if (!(i0440[cur - 1].itemflags & 0x40)) break;
+            }
+            page->cur = cur;
+        } else {
+            int cur = page->cur;
+            if (cur >= 2 && cur < 5 && !(mi->itemflags & 0x40)) {
+                mtree[mtreepos].title = languages[cur_language][258];
+                frontPageSet(0, &storychr_page);
+                setStates(1);
+                pageIn(page);
+                gameparms[19] = page->cur - 2;
+            }
+        }
+    }
+    menutick(page, &story_menu);
+    page->numboxes = std_menumake(page->boxes, &story_menu);
+}
+
+__asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
+
+__asm__(".include \"asm/fn/challengechr_pageDraw.s\"");
+__asm__(".include \"asm/fn/challengechr_pageTick.s\"");
+__asm__(".include \"asm/fn/challenge_pageDraw.s\"");
+static void challenge_pageTick(PageInfo *page) __asm__("challenge_pageTick__0023c808");
+static void challenge_pageTick(PageInfo *page) {
+    ChallengeSetup *cs;
+    mtree[mtreepos - 1].title = 0;
+    pageSet(languages[cur_language][122], &challenge_page);
+    frontfxTick(0);
+    cs = challengeGetSetupNum(mpg.challenge);
+    i0700[1].text = languages[cur_language][cs->name_idx];
+    mpg.flags |= 0x30;
+    if (front->flags & 0x10) {
+        soundStart(140, 0);
+        do {
+            mpg.challenge--;
+            if (mpg.challenge < 0) mpg.challenge = 26;
+        } while (!challengeAvail(mpg.challenge));
+    } else if (front->flags & 0x20) {
+        soundStart(140, 0);
+        do {
+            mpg.challenge++;
+            if (mpg.challenge >= 27) mpg.challenge = 0;
+        } while (!challengeAvail(mpg.challenge));
+    }
+    if (joyNewBut(0) & 0x840) {
+        frontPageSet(0, &challengechr_page);
+        setStates(1);
+        pageIn(page);
+    }
+    menutick(page, &challenge_menu);
+    page->numboxes = std_menumake(page->boxes, &challenge_menu);
+}
+
+__asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
+
+__asm__(".include \"asm/fn/statistics_pageDraw.s\"");
+__asm__(".include \"asm/fn/statistics_pageDrawInfo.s\"");
+__asm__(".include \"asm/fn/statistics_pageTick.s\"");
+__asm__(".include \"asm/fn/gametype_pageDraw.s\"");
+__asm__(".include \"asm/fn/gametype_pageTick.s\"");
+__asm__(".include \"asm/fn/makesignonmenu.s\"");
+__asm__(".include \"asm/fn/signonplr_pageDraw.s\"");
+__asm__(".include \"asm/fn/signonplr_pageTick.s\"");
+__asm__(".include \"asm/fn/signon_pageDrawBefore.s\"");
+__asm__(".include \"asm/fn/soZoomStart.s\"");
+__asm__(".include \"asm/fn/soZoomGfx.s\"");
+__asm__(".include \"asm/fn/signon_pageDrawAfter.s\"");
+__asm__(".include \"asm/fn/signon_pageTick.s\"");
+__asm__(".include \"asm/fn/nplayers_pageGfx.s\"");
+__asm__(".include \"asm/fn/nplayers_pageTick.s\"");
+__asm__(".include \"asm/fn/setlastgamemodepage.s\"");
+__asm__(".include \"asm/fn/setStatsUpdatePage.s\"");
+__asm__(".include \"asm/fn/statsupdate_pageDraw.s\"");
+__asm__(".include \"asm/fn/statsupdate_pageTick.s\"");
+__asm__(".include \"asm/fn/goodiesGetMisc.s\"");
+__asm__(".include \"asm/fn/goodiesGetLevels.s\"");
+__asm__(".include \"asm/fn/goodiesGetAvailableChrs.s\"");
+__asm__(".include \"asm/fn/goodiesGetPlayableChrs.s\"");
+__asm__(".include \"asm/fn/goodiesGetBotSets.s\"");
+__asm__(".include \"asm/fn/frontmpgStoreGoodies.s\"");
+__asm__(".include \"asm/fn/frontmpgNewGoodies.s\"");
+__asm__(".include \"asm/fn/getNextGoodieString.s\"");
+__asm__(".include \"asm/fn/goodieMessage.s\"");
+__asm__(".include \"asm/fn/goodieMessageGfx.s\"");
+__asm__(".include \"asm/fn/goodies_pageGfx.s\"");
+__asm__(".include \"asm/fn/goodies_pageTick.s\"");
+__asm__(".include \"asm/fn/frontmpgSetGoodiesPage.s\"");
+__asm__(".include \"asm/fn/demoplaybackTick.s\"");
+__asm__(".include \"asm/fn/frontmpgMake.s\"");
+__asm__(".include \"asm/fn/frontmpgPreload.s\"");
+__asm__(".include \"asm/fn/frontmpgReset.s\"");
+__asm__(".include \"asm/fn/frontmpgEnd.s\"");
+__asm__(".include \"asm/fn/frontmpgSetFlags.s\"");
+__asm__(".include \"asm/fn/settingsToMenus.s\"");
+__asm__(".include \"asm/fn/menusToSettings.s\"");
+__asm__(".include \"asm/fn/frontmpgStartGame.s\"");
+__asm__(".include \"asm/fn/animStopImmediately.s\"");
+__asm__(".include \"asm/fn/animTick.s\"");
+__asm__("\t.pushsection .text,\"ax\",@progbits\n\t.nop\n\t.popsection\n");

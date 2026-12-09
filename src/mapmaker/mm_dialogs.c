@@ -1,2 +1,82 @@
-/* TimeSplitters (USA) v2.00, mapmaker/mm_dialogs.c. Assembly stands as the body until C replaces it. */
-__asm__(".include \"asm/mapmaker/mm_dialogs.c.0.s\"");
+/* TimeSplitters (USA) v2.00, mapmaker/mm_dialogs.c. */
+
+extern int zoomtilewcx;
+extern int zoomtilewcy;
+extern int zoomtileww;
+extern int zoomtilewh;
+extern unsigned int zoomdestframes;
+extern int firsttile;
+
+void zoomboxDraw(int x1, int y1, int x2, int y2, int c1, int c2);
+
+__asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/data.s\"");
+__asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/rodata.s\"");
+__asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/lit4.s\"");
+__asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/sdata.s\"");
+__asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/sdata.p1.s\"");
+__asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/sbss.s\"");
+__asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/bss.s\"");
+
+__asm__(".include \"asm/fn/mmDialogsSetCurLightCol.s\"");
+__asm__(".include \"asm/fn/mmDialogsGetCurLightColRGB.s\"");
+__asm__(".include \"asm/fn/draw_neattext.s\"");
+__asm__(".include \"asm/fn/exitDialogs.s\"");
+__asm__(".include \"asm/fn/mmResetCursorPos.s\"");
+__asm__(".include \"asm/fn/mmPushCursorPos.s\"");
+__asm__(".include \"asm/fn/mmPopCursorPos.s\"");
+__asm__(".include \"asm/fn/mmDrawCursor.s\"");
+__asm__(".include \"asm/fn/zoomtilePreload.s\"");
+__asm__(".include \"asm/fn/zoomtileReset.s\"");
+__asm__(".include \"asm/fn/mm_makepadinfo.s\"");
+__asm__(".include \"asm/fn/mm_setpadicon.s\"");
+
+void zoomtileWindow(int x, int y, int w) {
+    zoomtilewcx = x;
+    zoomtilewcy = y;
+    zoomtileww = w;
+    zoomtilewh = (w * 224) / 640;
+    zoomdestframes = 0;
+}
+
+__asm__(".include \"asm/fn/zoomtileWindowDest.s\"");
+__asm__(".include \"asm/fn/zoomtileWindowTick.s\"");
+
+int zoomtileZoomed(void) {
+    return zoomdestframes < 1;
+}
+
+__asm__(".include \"asm/fn/zoomtileSizeToDist.s\"");
+__asm__(".include \"asm/fn/zoomtileTick.s\"");
+__asm__(".include \"asm/fn/findHighlightPad.s\"");
+__asm__(".include \"asm/fn/zoomtileGfx.s\"");
+__asm__(".include \"asm/fn/rotateMiniTile.s\"");
+__asm__(".include \"asm/fn/draw_colourwheel.s\"");
+__asm__(".include \"asm/fn/draw_colourslide.s\"");
+__asm__(".include \"asm/fn/makecolourdialog.s\"");
+
+void mapmakercolour_pageDraw(void) {
+    zoomboxDraw(54, 50, 313, 171, 10368, 0x7f7f7f7f);
+}
+
+__asm__(".include \"asm/fn/mapmakercolour_pageTick.s\"");
+__asm__(".include \"asm/fn/draw_selectbrick.s\"");
+__asm__(".include \"asm/fn/draw_colourbox.s\"");
+__asm__(".include \"asm/fn/makedialog.s\"");
+__asm__(".include \"asm/fn/mapmakermain_pageDraw.s\"");
+__asm__(".include \"asm/fn/mapmakermain_pageDrawAfter.s\"");
+
+void cycleTilePage(void) {
+    if (firsttile < 16) {
+        firsttile = 16;
+    } else if (firsttile == 16) {
+        firsttile = 0;
+    }
+}
+
+__asm__(".include \"asm/fn/mapmakermain_pageTick.s\"");
+__asm__(".include \"asm/fn/mmStartMainDialog.s\"");
+__asm__(".include \"asm/fn/zoomtile_pageDraw.s\"");
+__asm__(".include \"asm/fn/zoomtile_pageTick.s\"");
+__asm__(".include \"asm/fn/mmStartZoomTileView.s\"");
+__asm__(".include \"asm/fn/mmDialogsMake.s\"");
+__asm__(".include \"asm/fn/mmDialogsReset.s\"");

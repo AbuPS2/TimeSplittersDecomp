@@ -1,2 +1,295 @@
-/* TimeSplitters (USA) v2.00, mapmaker/mm_menus.c. Assembly stands as the body until C replaces it. */
-__asm__(".include \"asm/mapmaker/mm_menus.c.0.s\"");
+/* TimeSplitters (USA) v2.00, mapmaker/mm_menus.c. */
+
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef unsigned int u32;
+
+typedef struct {
+    u8 pad0[20];
+    int x, y, w, h, closing;
+} ZoomBox;
+
+typedef struct {
+    u16 x, y, w, h;
+} FrontBox;
+
+typedef struct {
+    u16 text;
+    u16 unk2;
+    u16 flags;
+    u16 pad6;
+    u16 id;
+    u16 itemflags;
+    void *data;
+    u16 dir[4];
+    u32 unk18;
+    u32 unk1c;
+} MenuItem;
+
+typedef struct {
+    u16 w;
+    u16 h;
+    u16 id;
+    u16 flags;
+    u32 unk8;
+    u8 cur[4];
+} MenuBox;
+
+typedef struct {
+    int step;
+    int min;
+    int max;
+    u32 flags;
+} GvVal;
+
+typedef struct {
+    u16 *pageptr;
+    u16 cur;
+    u16 unk6;
+    int unk8;
+    int unkc;
+} PageInfo;
+
+typedef struct {
+    int curpage_idx;
+    PageInfo *pages;
+    int unk8;
+    u32 flags;
+    int joyhold;
+    int numpages;
+} FrontState;
+
+typedef struct {
+    int x;
+    int pad4[4];
+    int y_or_pad;
+} WindowInfo;
+
+#define window_w (*(int *)((u8 *)&window + 20))
+
+extern ZoomBox zoomboxes[];
+extern char msgbox_msg[] __asm__("msgbox_msg__01fc3a00");
+extern int msgbox_state;
+extern int msgbox_colour __asm__("msgbox_colour__003b002c");
+extern int (*msgbox_func)(void) __asm__("msgbox_func__003b0028");
+extern int msgbox_saveflags;
+extern u32 editflags;
+extern FrontState *front;
+extern int menusize[];
+extern int pagemargins[];
+extern u8 flashalpha;
+extern WindowInfo window;
+
+void zoomboxGfx(int idx);
+void guiDrawFormattedText(char *s, int x, int y, int align, int col, int maxw);
+int joyNewBut(int pad);
+void mmClampMouse(int *rect);
+int soundStart(int id, int a1);
+void zoomboxTick(int idx);
+FrontBox *frontGetBox(PageInfo *page, u16 id);
+void frontGetPageSize(PageInfo *page, int *sz);
+void zoomboxDraw(int x1, int y1, int x2, int y2, int c1, int col);
+void dlFillRectangle(int x1, int y1, int x2, int y2, int col);
+void menuitemHighlight(PageInfo *page);
+void guiDrawImage(int img, float x, float y, int col);
+MenuItem *menuitem(void *m, u16 id);
+MenuBox *isinlist(void *m, u16 id);
+void gvSetValue(GvVal *gv, int val);
+void mmExitMenu(PageInfo *page);
+void frontPageSet(int idx, void *pd);
+
+__asm__(".include \"asm/data/mapmaker/mm_menus.c.0/data.s\"");
+__asm__(".include \"asm/data/mapmaker/mm_menus.c.0/rodata.s\"");
+__asm__(".include \"asm/data/mapmaker/mm_menus.c.0/sdata.s\"");
+__asm__(".include \"asm/data/mapmaker/mm_menus.c.0/sbss.s\"");
+__asm__(".include \"asm/data/mapmaker/mm_menus.c.0/bss.s\"");
+
+__asm__(".include \"asm/fn/mmExitMenu.s\"");
+__asm__(".include \"asm/fn/drawmenuitemtext.s\"");
+__asm__(".include \"asm/fn/draw_mi.s\"");
+__asm__(".include \"asm/fn/menuitemmake.s\"");
+__asm__(".include \"asm/fn/menulistmake.s\"");
+__asm__(".include \"asm/fn/menumake.s\"");
+static void menutick(PageInfo *page, void *m) __asm__("menutick__0024c3a8");
+static void menutick(PageInfo *page, void *m) {
+    MenuItem *mi;
+    MenuBox *box;
+    int dir;
+    if (!page->cur) return;
+    mi = menuitem(m, page->cur);
+    if (!mi) return;
+    for (dir = 0; dir < 4; dir++) {
+        if (front->flags & (4 << dir)) {
+            if (mi->dir[dir]) {
+                soundStart(140, 0);
+                page->cur = mi->dir[dir];
+                break;
+            }
+        }
+    }
+    box = isinlist(m, page->cur);
+    if (box) {
+        u8 *curs = box->cur;
+        MenuItem *items = (MenuItem *)(box + 1);
+        int idx = mi - items;
+        int diff = idx - curs[front->curpage_idx];
+        if (diff < 2) {
+            int nv = idx - 2;
+            curs[front->curpage_idx] = (nv >= 0) ? nv : 0;
+        } else if (diff >= box->h - 2) {
+            curs[front->curpage_idx] = (idx - (u8)box->h) + 3;
+        }
+        if (idx >= box->w - 2) {
+            curs[front->curpage_idx] = (u8)box->w - (u8)box->h;
+        }
+    }
+    if ((front->flags & 0x30) && (mi->itemflags & 4)) {
+        if (!(mi->itemflags & 0x40)) {
+            int step = front->joyhold;
+            if (((GvVal *)mi->data)->flags & 2) {
+                step *= 655;
+            }
+            step >>= 5;
+            if (step) {
+                soundStart(141, 0);
+                gvSetValue((GvVal *)mi->data, ((GvVal *)mi->data)->step + step);
+                return;
+            }
+        } else {
+            soundStart(142, 0);
+        }
+    }
+    if (!(mi->itemflags & 0x40) && (joyNewBut(0) & 0x40)) {
+        if (mi->id == 0x8000) {
+            soundStart(142, 0);
+            mmExitMenu(page);
+            return;
+        }
+        if (mi->itemflags & 1) {
+            soundStart(140, 0);
+            frontPageSet(front->numpages, mi->data);
+            page->pageptr[4] = page->cur;
+        }
+        return;
+    }
+    if (!(joyNewBut(0) & 0x10)) {
+        return;
+    }
+    if (!menuitem(m, 0x8000)) {
+        return;
+    }
+    soundStart(142, 0);
+    mmExitMenu(page);
+}
+
+static void pagebackgroundGfx(PageInfo *page) __asm__("pagebackgroundGfx__0024c670");
+static void pagebackgroundGfx(PageInfo *page) {
+    FrontBox *b = frontGetBox(page, page->cur);
+    if (page->unkc > 0) {
+        int col;
+        frontGetPageSize(page, menusize);
+        menusize[3] += 2;
+        if (front->flags & 2) {
+            int h = menusize[3];
+            pagemargins[0] = menusize[1] << 16;
+            pagemargins[1] = h << 16;
+            pagemargins[2] = menusize[0] << 16;
+            pagemargins[3] = menusize[2] << 16;
+        }
+        menusize[0] -= 36;
+        menusize[2] += 10;
+        col = ((page - front->pages) == (front->numpages - 1)) ? 0x7f7f7f7f : 0x3f3f3f7f;
+        zoomboxDraw(menusize[0], menusize[1], menusize[2], menusize[3], 10368, col);
+    }
+    if ((page - front->pages) == (front->numpages - 1)) {
+        if (b != 0) {
+            int r[4];
+            r[0] = menusize[0] + 2;
+            r[1] = window.y_or_pad + b->y + 1;
+            r[2] = menusize[2] - 2;
+            r[3] = window.y_or_pad + b->y + b->h - 1;
+            dlFillRectangle(r[0], r[1], r[2], r[3], flashalpha | 0x8000);
+            if (0) { *(volatile int *)r; }
+        }
+        menuitemHighlight(page);
+        if (b != 0 && page->cur != 0x8000) {
+            guiDrawImage(3, (float)(window.x + b->x - 30), (float)(window.y_or_pad + b->y + 2), flashalpha | 0x7f7f7f00);
+        }
+    }
+}
+
+__asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
+
+__asm__(".include \"asm/fn/mmGetTuneNum.s\"");
+__asm__(".include \"asm/fn/mmSetTuneNum.s\"");
+int messageGetState(void) __asm__("messageGetState__0024c908");
+int messageGetState(void) { return msgbox_state; }
+
+void message_pageDraw(void) __asm__("message_pageDraw__0024c910");
+void message_pageDraw(void) {
+    zoomboxGfx(0);
+    if (zoomboxes[0].closing == 0) {
+        guiDrawFormattedText(msgbox_msg, zoomboxes[0].x + 16, zoomboxes[0].y + 3, 1, msgbox_colour, 80);
+    }
+}
+
+int defaultmessagetick(void) __asm__("defaultmessagetick__0024c968");
+int defaultmessagetick(void) {
+    return ((unsigned int)(joyNewBut(0) & 0x50)) > 0;
+}
+
+void message_pageTick(void) __asm__("message_pageTick__0024c990");
+void message_pageTick(void) {
+    int rect[4];
+    int res;
+    ZoomBox *zb = &zoomboxes[0];
+    rect[0] = zb->y << 16;
+    rect[1] = (zb->y + zb->h) << 16;
+    rect[2] = zb->x << 16;
+    rect[3] = (zb->x + zb->w) << 16;
+    mmClampMouse(rect);
+    if (msgbox_func != 0) {
+        res = msgbox_func();
+    } else {
+        res = defaultmessagetick();
+    }
+    msgbox_state = res;
+    if (res != 0) {
+        if (res == 1) {
+            soundStart(140, 0);
+        } else {
+            soundStart(142, 0);
+        }
+        front->numpages--;
+        editflags &= ~0x4000;
+        front->flags = msgbox_saveflags;
+    } else {
+        zoomboxTick(0);
+    }
+}
+
+__asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
+
+__asm__(".include \"asm/fn/mmStartMessage.s\"");
+__asm__(".include \"asm/fn/settings_pageTick.s\"");
+__asm__(".include \"asm/fn/mmenterdesc_pageDraw.s\"");
+__asm__(".include \"asm/fn/mmenterdesc_pageTick.s\"");
+__asm__(".include \"asm/fn/mapsettings_pageTick.s\"");
+__asm__(".include \"asm/fn/testmap_pageDraw.s\"");
+__asm__(".include \"asm/fn/testmap_pageTick.s\"");
+__asm__(".include \"asm/fn/mapnameedit_pageDraw.s\"");
+__asm__(".include \"asm/fn/mapnameedit_pageTick.s\"");
+__asm__(".include \"asm/fn/confirmyesno.s\"");
+__asm__(".include \"asm/fn/CircleYesTriangleNo.s\"");
+__asm__(".include \"asm/fn/updateDir.s\"");
+__asm__(".include \"asm/fn/mapfile_pageDraw.s\"");
+__asm__(".include \"asm/fn/mapfile_pageTick.s\"");
+__asm__(".include \"asm/fn/mmStartMainMenu.s\"");
+__asm__(".include \"asm/fn/exitmapmaker.s\"");
+__asm__(".include \"asm/fn/quitconfirmfunc.s\"");
+__asm__(".include \"asm/fn/clearmapconfirmfunc.s\"");
+__asm__(".include \"asm/fn/menu_pageDrawAfter.s\"");
+__asm__(".include \"asm/fn/mmmain_pageTick.s\"");
+__asm__(".include \"asm/fn/rollmenumake.s\"");
+__asm__(".include \"asm/fn/padact_pageDraw.s\"");
+__asm__(".include \"asm/fn/padact_pageTick.s\"");

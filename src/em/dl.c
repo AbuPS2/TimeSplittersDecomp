@@ -1,2 +1,252 @@
-/* TimeSplitters (USA) v2.00, em/dl.c. Assembly stands as the body until C replaces it. */
-__asm__(".include \"asm/em/dl.c.0.s\"");
+/* TimeSplitters (USA) v2.00, em/dl.c. */
+
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef unsigned int u32;
+
+typedef struct {
+    u16 qwc;
+    u8 pad2;
+    u8 id;
+    u32 next;
+    u32 pad8[2];
+} DmaTag;
+
+typedef struct {
+    u32 pad[8];
+    void *kick;
+    u32 pad24;
+} TexBufEntry;
+
+typedef struct {
+    u32 pad0;
+    TexBufEntry *entries;
+} TexBuf;
+
+extern DmaTag *gfxtag;
+extern TexBuf *thistexbuf;
+
+void *memdbAlloc(int size);
+
+typedef struct { u32 w[12]; } ClipTagVif;
+typedef struct { u32 w[20]; } BlendVif;
+extern unsigned int startucode[48];
+extern unsigned int ucode_loadgif[6];
+extern unsigned int ucode_loadxyzw[6];
+extern unsigned int ucode_loadst[6];
+extern unsigned int ucode_loadrgba[6];
+extern unsigned int ucode_loadnorm[6];
+extern unsigned int ucode_loadbind[6];
+extern unsigned int texturekick[24];
+extern ClipTagVif cliptagvifpackets[2];
+extern unsigned int zbvifpackets[64];
+extern unsigned int dmvifpackets[36];
+extern BlendVif dlSetBlendVif[3];
+extern unsigned int texrect_begin[8];
+extern unsigned int texrect_end[4];
+
+__asm__(".include \"asm/data/em/dl.c.0/data.s\"");
+
+int zbmode __attribute__((section(".sdata"))) = -1;
+int dlBlendMode __attribute__((section(".sdata"))) = -1;
+int dlDitherMode __attribute__((section(".sdata"))) = -1;
+DmaTag *pushgfxtag __attribute__((section(".sdata"))) = 0;
+static int sdata_pad __attribute__((section(".sdata"))) = 0;
+u32 fixed_rgba __attribute__((section(".sbss")));
+
+void dlFinish(void) {
+    u32 *p = (u32 *)memdbAlloc(48);
+    ((u8 *)gfxtag)[3] = 48;
+    *p = 0x6c028000;
+    gfxtag->next = (u32)p;
+    p++;
+    *p++ = 0x8001;
+    *p++ = 0x10000000;
+    *p++ = 14;
+    gfxtag->qwc = 3;
+    *p++ = 0;
+    gfxtag++;
+    *p++ = 0;
+    *p++ = 0;
+    *p++ = 96;
+    *p++ = 0;
+    *p++ = 0x140007fc;
+    *p++ = 0x11000000;
+    *p = 0;
+}
+
+void dlSelectTextureKick(int idx) {
+    void *kick;
+    if (idx < 0) idx = 0;
+    kick = thistexbuf->entries[idx].kick;
+    ((u8 *)gfxtag)[3] = 48;
+    gfxtag->next = (u32)kick;
+    gfxtag->qwc = 8;
+    gfxtag++;
+    ((u8 *)gfxtag)[3] = 48;
+    gfxtag->next = (u32)texturekick;
+    gfxtag->qwc = 6;
+    gfxtag++;
+}
+
+__asm__(".include \"asm/fn/dlLoadTexture.s\"");
+
+void dlSetClipTag(int id) {
+    int tag = 48;
+    ((u8 *)gfxtag)[3] = tag;
+    gfxtag->next = (u32)&cliptagvifpackets[id];
+    gfxtag->qwc = 3;
+    gfxtag++;
+}
+
+__asm__(".include \"asm/fn/dlSetZB.s\"");
+
+void dlLabel(u32 label) {
+    u32 *p = (u32 *)memdbAlloc(48);
+    ((u8 *)gfxtag)[3] = 48;
+    *p = 0x6c028000;
+    gfxtag->next = (u32)p;
+    p++;
+    *p++ = 0x8001;
+    *p++ = 0x10000000;
+    *p++ = 14;
+    gfxtag->qwc = 3;
+    *p++ = 0;
+    gfxtag++;
+    *p++ = label;
+    *p++ = 0;
+    *p++ = 98;
+    *p++ = 0;
+    *p++ = 0x140007fc;
+    *p++ = 0x11000000;
+    *p = 0;
+}
+
+int dlSetDitherMatrix(int mode) {
+    int prev = dlDitherMode;
+    if (mode != prev && mode != -1) {
+        switch (mode) {
+        case 0:
+            gfxtag->id = 48;
+            gfxtag->next = (u32)&dmvifpackets[0];
+            gfxtag->qwc = 3;
+            gfxtag++;
+            break;
+        case 1:
+            gfxtag->id = 48;
+            gfxtag->next = (u32)&dmvifpackets[12];
+            gfxtag->qwc = 3;
+            gfxtag++;
+            break;
+        case 2:
+            gfxtag->id = 48;
+            gfxtag->next = (u32)&dmvifpackets[24];
+            gfxtag->qwc = 3;
+            gfxtag++;
+            break;
+        }
+        dlDitherMode = mode;
+    }
+    return prev;
+}
+
+void dlSetFixedRGBA(u32 rgba) {
+    fixed_rgba = rgba;
+}
+
+int dlSetBlend(int mode) {
+    int prev = dlBlendMode;
+    if (mode != prev && mode != -1) {
+        dlBlendMode = mode;
+        if (mode < 3) {
+            u32 offset = (u32)mode * 80;
+            ((u8 *)gfxtag)[3] = 48;
+            gfxtag->next = offset + (u32)dlSetBlendVif;
+            gfxtag->qwc = 5;
+            gfxtag++;
+        } else {
+            u32 *p = (u32 *)memdbAlloc(80);
+            ((u8 *)gfxtag)[3] = 48;
+            *p = 0x6c048000;
+            gfxtag->next = (u32)p;
+            p++;
+            *p++ = 0x8003;
+            gfxtag->qwc = 5;
+            *p++ = 0x10000000;
+            gfxtag++;
+            *p++ = 14;
+            *p++ = 0;
+            switch (mode) {
+            case 3:
+                *p++ = 100;
+                break;
+            case 4:
+                *p++ = 104;
+                break;
+            }
+            *p++ = fixed_rgba;
+            *p++ = 66;
+            *p++ = 0;
+            *p++ = 0;
+            *p++ = 0;
+            *p++ = 73;
+            *p++ = 0;
+            *p++ = 0;
+            *p++ = 0;
+            *p++ = 59;
+            *p++ = 0;
+            *p++ = 0x140007fc;
+            *p++ = 0x11000000;
+            *p = 0;
+        }
+    }
+    return prev;
+}
+void dlSetClip(int x1, int y1, int x2, int y2) {
+    u32 *p = (u32 *)memdbAlloc(48);
+    ((u8 *)gfxtag)[3] = 48;
+    *p = 0x6c028000;
+    gfxtag->next = (u32)p;
+    p++;
+    if (x2 >= 640) x2 = 639;
+    *p++ = 0x8001;
+    if (x1 < 0) x1 = 0;
+    *p++ = 0x10000000;
+    if (y2 >= 224) y2 = 223;
+    *p++ = 14;
+    *p++ = 0;
+    *p++ = x1 | (x2 << 16);
+    if (y1 < 0) y1 = 0;
+    *p++ = y1 | (y2 << 16);
+    *p++ = 64;
+    gfxtag->qwc = 3;
+    *p++ = 0;
+    gfxtag++;
+    *p++ = 0x140007fc;
+    *p++ = 0x11000000;
+    *p = 0;
+}
+__asm__(".include \"asm/fn/dlClearFB.s\"");
+__asm__(".include \"asm/fn/dlSetFBMSK.s\"");
+__asm__(".include \"asm/fn/dlFillRectangle.s\"");
+__asm__(".include \"asm/fn/dlFillRectangleFloat.s\"");
+__asm__(".include \"asm/fn/dlDrawPoint.s\"");
+__asm__(".include \"asm/fn/dlDrawLine.s\"");
+__asm__(".include \"asm/fn/dlDrawTriangleStrip.s\"");
+__asm__(".include \"asm/fn/dlTextureRectangle.s\"");
+__asm__(".include \"asm/fn/dlTextureRectangleFloat.s\"");
+
+void dlPushDmaTag(DmaTag *tag) {
+    pushgfxtag = gfxtag;
+    gfxtag = tag;
+}
+
+void dlPopDmaTag(void) {
+    DmaTag *t;
+    ((u8 *)gfxtag)[3] = 96;
+    t = gfxtag;
+    t->next = 0;
+    gfxtag = pushgfxtag;
+    t->qwc = 0;
+    pushgfxtag = 0;
+}

@@ -1,2 +1,132 @@
-/* TimeSplitters (USA) v2.00, enemy/enemy.c. Assembly stands as the body until C replaces it. */
-__asm__(".include \"asm/enemy/enemy.c.0.s\"");
+/* TimeSplitters (USA) v2.00, enemy/enemy.c. */
+
+void enemyRestart(void);
+
+__asm__(".include \"asm/data/enemy/enemy.c.0/data.s\"");
+__asm__(".include \"asm/data/enemy/enemy.c.0/rodata.s\"");
+__asm__(".include \"asm/data/enemy/enemy.c.0/lit4.s\"");
+__asm__(".include \"asm/data/enemy/enemy.c.0/sdata.s\"");
+__asm__(".include \"asm/data/enemy/enemy.c.0/sbss.s\"");
+__asm__(".include \"asm/data/enemy/enemy.c.0/bss.s\"");
+
+__asm__(".include \"asm/fn/enemyRestart.s\"");
+void enemyReset(void) {
+    enemyRestart();
+}
+
+__asm__(".include \"asm/fn/enemyPreload.s\"");
+__asm__(".include \"asm/fn/enemySetup.s\"");
+__asm__(".include \"asm/fn/aiTickBefore.s\"");
+__asm__(".include \"asm/fn/enemyTick.s\"");
+void enemyEnd(void) {
+}
+
+__asm__(".include \"asm/fn/enemyCheckSpawnfx.s\"");
+__asm__(".include \"asm/fn/updatePos.s\"");
+__asm__(".include \"asm/fn/rotateChr.s\"");
+__asm__(".include \"asm/fn/setAnimation.s\"");
+__asm__(".include \"asm/fn/setZombieAnimation.s\"");
+__asm__(".include \"asm/fn/setTimeSplitterAnimation.s\"");
+__asm__(".include \"asm/fn/findNextPad.s\"");
+__asm__(".include \"asm/fn/updatePlayerPadPos.s\"");
+__asm__(".include \"asm/fn/enemyCheckValidPad.s\"");
+__asm__(".include \"asm/fn/updateNPCPadPos.s\"");
+__asm__(".include \"asm/fn/checkProgress.s\"");
+__asm__(".include \"asm/fn/enemyGunUpdate.s\"");
+__asm__(".include \"asm/fn/enemyDetonateMines.s\"");
+__asm__(".include \"asm/fn/trackTarget.s\"");
+__asm__(".include \"asm/fn/enemyDefend.s\"");
+__asm__(".include \"asm/fn/enemyCycleThroughTargets.s\"");
+__asm__(".include \"asm/fn/enemyChooseDefendPad.s\"");
+__asm__(".include \"asm/fn/enemyOnPad.s\"");
+__asm__(".include \"asm/fn/enemyReselectTarget.s\"");
+__asm__(".include \"asm/fn/enemyGetTargetPad.s\"");
+__asm__(".include \"asm/fn/selectDrop.s\"");
+__asm__(".include \"asm/fn/followTarget.s\"");
+__asm__(".include \"asm/fn/enemyReactTime.s\"");
+__asm__(".include \"asm/fn/attack.s\"");
+__asm__(".include \"asm/fn/enemyAttackObject.s\"");
+__asm__(".include \"asm/fn/enemyTimeSplitterAttack.s\"");
+__asm__(".include \"asm/fn/dying.s\"");
+__asm__(".include \"asm/fn/spawn.s\"");
+__asm__(".include \"asm/fn/findweapon.s\"");
+__asm__(".include \"asm/fn/selectWeaponPad.s\"");
+__asm__(".include \"asm/fn/enemyCheckHealth.s\"");
+__asm__(".include \"asm/fn/selectTarget.s\"");
+__asm__(".include \"asm/fn/suggestTarget.s\"");
+__asm__(".include \"asm/fn/findbearings.s\"");
+__asm__(".include \"asm/fn/findmypad.s\"");
+__asm__(".include \"asm/fn/awareOfTarget.s\"");
+__asm__(".include \"asm/fn/checkInFront.s\"");
+__asm__(".include \"asm/fn/checkInFrontOfPad.s\"");
+__asm__(".include \"asm/fn/checkInFrontOfDir.s\"");
+__asm__(".include \"asm/fn/checkAimingFront.s\"");
+__asm__(".include \"asm/fn/checkSide.s\"");
+__asm__(".include \"asm/fn/enemyDie.s\"");
+__asm__(".include \"asm/fn/enemyInformHit.s\"");
+__asm__(".include \"asm/fn/robotAI.s\"");
+__asm__(".include \"asm/fn/drawLine.s\"");
+__asm__(".include \"asm/fn/enemyAddToWeaponList.s\"");
+__asm__(".include \"asm/fn/enemyAddToBagList.s\"");
+__asm__(".include \"asm/fn/enemyAddToHealthList.s\"");
+__asm__(".include \"asm/fn/enemyAddToDropList.s\"");
+__asm__(".include \"asm/fn/enemyAddToPropList.s\"");
+__asm__(".include \"asm/fn/enemyGetNumBases.s\"");
+__asm__(".include \"asm/fn/enemyGetBase.s\"");
+__asm__(".include \"asm/fn/enemyAddToEscortList.s\"");
+__asm__(".include \"asm/fn/enemySetRoom.s\"");
+__asm__(".include \"asm/fn/enemySetMoveMode.s\"");
+__asm__(".include \"asm/fn/enemyPatrol.s\"");
+__asm__(".include \"asm/fn/enemyAmbushRight.s\"");
+__asm__(".include \"asm/fn/enemyAmbushLeft.s\"");
+__asm__(".include \"asm/fn/enemyAmbushWallRight.s\"");
+__asm__(".include \"asm/fn/enemyAmbushWallLeft.s\"");
+__asm__(".include \"asm/fn/enemyTriggered.s\"");
+__asm__(".include \"asm/fn/enemyAmbushCrouch.s\"");
+__asm__(".include \"asm/fn/enemyPillarAlien.s\"");
+__asm__(".include \"asm/fn/enemySnipe1.s\"");
+__asm__(".include \"asm/fn/enemyWindow.s\"");
+__asm__(".include \"asm/fn/enemyNoRoute.s\"");
+__asm__(".include \"asm/fn/enemySleep.s\"");
+__asm__(".include \"asm/fn/enemyFromSleepToAwake.s\"");
+__asm__(".include \"asm/fn/enemyAwake.s\"");
+__asm__(".include \"asm/fn/enemyPlayActivationSound.s\"");
+__asm__(".include \"asm/fn/enemySetIdleAnimation.s\"");
+__asm__(".include \"asm/fn/enemyInformOthers.s\"");
+__asm__(".include \"asm/fn/enemyStoryPlayerAtPad.s\"");
+__asm__(".include \"asm/fn/enemyAIDefaultSpawnHandler1.s\"");
+__asm__(".include \"asm/fn/enemyAITombHandler1.s\"");
+__asm__(".include \"asm/fn/enemyAIChineseHandler1.s\"");
+__asm__(".include \"asm/fn/enemyAIMansionHandler1.s\"");
+void enemyAIDocksHandler1(void) {
+}
+
+__asm__(".include \"asm/fn/enemyAIScifiHandler1.s\"");
+__asm__(".include \"asm/fn/enemyAIVillageHandler1.s\"");
+__asm__(".include \"asm/fn/enemyAILaunchHandler1.s\"");
+__asm__(".include \"asm/fn/enemyFiredAt.s\"");
+__asm__(".include \"asm/fn/enemyDeleteNPC.s\"");
+__asm__(".include \"asm/fn/enemyCreateNPC.s\"");
+__asm__(".include \"asm/fn/debugPrintStateInfo.s\"");
+__asm__(".include \"asm/fn/enemyAIFutureLastStandHandler.s\"");
+void aiEndTick(void) {
+}
+
+__asm__(".include \"asm/fn/enemyPreCalcEnemyRoutes.s\"");
+void enemyCheckAllRoutes(void) {
+}
+
+void enemyAddToExplosionList(void) {
+}
+
+void enemyRemoveFromExplosionList(void) {
+}
+
+__asm__(".include \"asm/fn/enemyExplosionNearby.s\"");
+__asm__(".include \"asm/fn/playerCampingDetection.s\"");
+__asm__(".include \"asm/fn/campingPad.s\"");
+__asm__(".include \"asm/fn/enemyRoomDrawn.s\"");
+__asm__(".include \"asm/fn/enemyGetPadProp.s\"");
+__asm__(".include \"asm/fn/checkCoopTarget.s\"");
+
+__asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");

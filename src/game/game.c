@@ -1,2 +1,199 @@
-/* TimeSplitters (USA) v2.00, game/game.c. Assembly stands as the body until C replaces it. */
-__asm__(".include \"asm/game/game.c.0.s\"");
+/* TimeSplitters (USA) v2.00, game/game.c. */
+
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef unsigned int u32;
+
+typedef struct {
+    u8 pad0[72];
+    int gametype;
+    int pad4c;
+    int flags;
+    int pad54[3];
+    int scorelimit;
+    int pad64[3];
+} GameParms;
+
+typedef struct {
+    int pad0;
+    int id;
+    u8 pad8[8];
+} RankEntry;
+
+typedef struct {
+    int id;
+    u8 pad4[16];
+} LastStandInfo;
+
+typedef struct {
+    u8 pad0[248];
+    int alive;
+    u8 padfc[4624 - 252];
+} ChrInfo;
+
+typedef struct {
+    u8 pad0[680];
+    int destpad;
+} EscortData;
+
+typedef struct {
+    u8 pad0[8];
+    int mode;
+    u8 padc[340];
+    EscortData *data;
+} Prop;
+
+extern int restart;
+extern int lvnumplayers;
+extern int numactivechars;
+extern ChrInfo *chrinfo;
+extern Prop *escort;
+
+void frontmpgSetFlags(int f);
+void timePause(int pause);
+void gameEndLevelSound(void);
+void ingamemenuStart(int p);
+int gameStatusUpdated(void);
+int teamGetScore(int t);
+void lvEnd(void);
+
+__asm__(".include \"asm/data/game/game.c.0/data.s\"");
+__asm__(".include \"asm/data/game/game.c.0/rodata.s\"");
+__asm__(".include \"asm/data/game/game.c.0/lit4.s\"");
+__asm__(".include \"asm/data/game/game.c.0/sdata.s\"");
+
+extern GameParms curgameparms;
+extern RankEntry *gameranksteam[108];
+extern RankEntry *gamerankschr[108];
+extern LastStandInfo lsdesc[5];
+
+extern int gameframe;
+extern int gamestate;
+extern int gameranksizeteam;
+extern int gameranksizechr;
+
+__asm__(".include \"asm/data/game/game.c.0/sdata.p1.s\"");
+
+int bagowner __attribute__((section(".sbss")));
+int numkobagpos __attribute__((section(".sbss")));
+int bagspawntimer __attribute__((section(".sbss")));
+int kobagpropnum __attribute__((section(".sbss")));
+int escortee_destpad __attribute__((section(".sbss")));
+int endlevelcount __attribute__((section(".sbss")));
+
+static char timestr_pad[24] __attribute__((section(".bss")));
+u8 kobagpos[80] __attribute__((section(".bss")));
+RankEntry ranktableteam[54] __attribute__((section(".bss")));
+RankEntry ranktablechr[54] __attribute__((section(".bss")));
+GameParms deferedgameparms __attribute__((section(".bss")));
+
+__asm__(".include \"asm/fn/gameGetTeamName.s\"");
+__asm__(".include \"asm/fn/gameFormatBagTagTime.s\"");
+__asm__(".include \"asm/fn/gameFormatTime.s\"");
+__asm__(".include \"asm/fn/gameModeDisplayRank.s\"");
+
+int UnlockCombo(void) {
+    return 0;
+}
+
+int UnlockCombo2(void) {
+    return 0;
+}
+
+__asm__(".include \"asm/fn/gameStatusUpdated.s\"");
+__asm__(".include \"asm/fn/gameEndLevelSound.s\"");
+
+void gameLevelRestart(void) {
+    restart = 1;
+    gamestate = 5;
+}
+
+void gameLevelQuit(void) {
+    restart = 0;
+    gamestate = 5;
+}
+
+void gameLevelCompleted(void) {
+    int i;
+    if (gameStatusUpdated()) {
+        frontmpgSetFlags(0x10000);
+    }
+    gamestate = 4;
+    timePause(1);
+    gameEndLevelSound();
+    if (curgameparms.gametype < 8) {
+        if (curgameparms.gametype > 0) {
+            for (i = 0; i < lvnumplayers; i++) {
+                ingamemenuStart(i);
+            }
+        }
+    }
+}
+
+void gmStoryTick(void) {
+    int i = 0;
+    while (i < lvnumplayers + numactivechars) {
+        if (chrinfo[i].alive > 0) {
+            curgameparms.flags |= 0x10000000;
+            gameLevelCompleted();
+            break;
+        }
+        i++;
+    }
+    if (UnlockCombo()) {
+        curgameparms.flags |= 0x10000000;
+        gameLevelCompleted();
+    }
+}
+
+__asm__(".include \"asm/fn/gmDeathmatchTick.s\"");
+__asm__(".include \"asm/fn/gmBagTagTick.s\"");
+
+__asm__(".include \"asm/fn/gmCtfTick.s\"");
+
+__asm__(".include \"asm/fn/knockoutSetup.s\"");
+__asm__(".include \"asm/fn/gmKnockOutTick.s\"");
+__asm__(".include \"asm/fn/gmEscortSetup.s\"");
+
+__asm__(".include \"asm/fn/gmEscorteeReachedDest.s\"");
+
+__asm__(".include \"asm/fn/gmEscortTick.s\"");
+
+__asm__(".include \"asm/fn/getLastStandInfo.s\"");
+
+__asm__(".include \"asm/fn/gmLastStandAllBasesDestroyed.s\"");
+__asm__(".include \"asm/fn/gmLastStandTick.s\"");
+
+int gameGetRankTeam(int id) {
+    int i;
+    for (i = 0; i < gameranksizeteam; i++) {
+        if (gameranksteam[i]->id == id) {
+            return i;
+        }
+    }
+    return 0;
+}
+
+int gameGetRankChr(int id) {
+    int i;
+    for (i = 0; i < gameranksizechr; i++) {
+        if (gamerankschr[i]->id == id) {
+            return i;
+        }
+    }
+    return 0;
+}
+
+__asm__(".include \"asm/fn/gameLevelTick.s\"");
+__asm__(".include \"asm/fn/gameDeferedReset.s\"");
+__asm__(".include \"asm/fn/gameRestart.s\"");
+__asm__(".include \"asm/fn/gameReset.s\"");
+__asm__(".include \"asm/fn/gameResetAfter.s\"");
+__asm__(".include \"asm/fn/gameTick.s\"");
+
+void gameEnd(void) {
+    gamestate = 2;
+    lvEnd();
+}
+
+__asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");

@@ -1,2 +1,117 @@
-/* TimeSplitters (USA) v2.00, em/em.c. Assembly stands as the body until C replaces it. */
-__asm__(".include \"asm/em/em.c.0.s\"");
+/* TimeSplitters (USA) v2.00, em/em.c. */
+
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef unsigned int u32;
+
+typedef struct {
+    void *entries;
+    void *texs;
+    u8 map[6144];
+    u8 flags[512];
+    int nextid;
+    int start;
+    int count;
+    int maxtex;
+} TexBuf;
+
+extern int lvlevelnum;
+
+void *memAlloc(int size, int align);
+void memset(void *dst, int val, int size);
+int sprintf(char *s, const char *fmt, ...);
+void emLoadTexture();
+
+__asm__(".include \"asm/data/em/em.c.0/data.s\"");
+__asm__(".include \"asm/data/em/em.c.0/data.p1.0000_04d0.s\"");
+
+TexBuf texbuf[5] __attribute__((section(".data.p1"))) = {{0}};
+u32 pTex[38] __attribute__((section(".data.p1"))) = {0};
+
+TexBuf *thistexbuf __attribute__((section(".sdata"))) = &texbuf[0];
+static int em_sdata_pad __attribute__((section(".sdata"))) = 0;
+__asm__(".include \"asm/data/em/em.c.0/sdata.0008_000c.s\"");
+
+short texids[5008] __attribute__((section(".bss")));
+
+__asm__(".include \"asm/fn/emResetTexBuffer.s\"");
+__asm__(".include \"asm/fn/emCreateTexBuffer.s\"");
+
+void emSelectTexBuffer(int idx) {
+    thistexbuf = &texbuf[idx];
+}
+
+void emRestart(void) {
+    emSelectTexBuffer(0);
+}
+
+void emReset(void) {
+    int i;
+    for (i = 0; i < 5000; i++) {
+        texids[i] = -1;
+    }
+    if (lvlevelnum == 102) {
+        emCreateTexBuffer(0, 160, 288, 200);
+        emCreateTexBuffer(1, 448, 16, 16);
+        emCreateTexBuffer(2, 464, 16, 16);
+        emCreateTexBuffer(3, 480, 16, 16);
+        emCreateTexBuffer(4, 496, 16, 16);
+    } else {
+        emCreateTexBuffer(0, 160, 352, 512);
+    }
+    emRestart();
+}
+
+__asm__("\t.p2align 3\n");
+
+__asm__(".include \"asm/fn/emPrintStats.s\"");
+__asm__(".include \"asm/fn/emGetNextPos.s\"");
+
+int GSBufferWidth(int *tex) {
+    int w = tex[1];
+    int res;
+    if ((u32)w > 64) {
+        res = (u32)w >> 6;
+    } else {
+        res = (((u8 *)tex)[36] & 1) ? 2 : 1;
+    }
+    return res;
+}
+
+__asm__(".include \"asm/data/em/em.c.0/rodata.0000_0080.s\"");
+
+__asm__(".include \"asm/fn/sjeGsExecLoadImage.s\"");
+__asm__(".include \"asm/fn/emLoadTexture.s\"");
+
+void emLoadTextureAddr(int a0, int a1, int *outid) {
+    TexBuf *tb = thistexbuf;
+    *outid = tb->nextid--;
+    emLoadTexture(*outid, (char *)a0, (void *)a1);
+}
+
+void emLoadTextureNum(int num, u8 *tex, int *outid) {
+    char buf[1008];
+    if (texids[num] >= 0) {
+        if (outid) {
+            *outid = texids[num];
+        }
+        return;
+    }
+    thistexbuf->flags[thistexbuf->nextid] = tex[12];
+    texids[num] = thistexbuf->nextid--;
+    sprintf(buf, "host0:textures/%04d.qpm", num);
+    emLoadTexture(texids[num], buf, tex);
+    if (outid) {
+        *outid = texids[num];
+    }
+}
+
+__asm__(".include \"asm/fn/emLoadTextureName.s\"");
+__asm__(
+    "\t.pushsection .text,\"ax\",@progbits\n"
+    "\t.p2align 3\n"
+    "\t.popsection\n"
+    "\t.pushsection .rodata,\"a\",@progbits\n"
+    "\t.align 4\n"
+    "\t.popsection\n"
+);

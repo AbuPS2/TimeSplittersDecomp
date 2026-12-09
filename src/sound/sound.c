@@ -1,2 +1,232 @@
-/* TimeSplitters (USA) v2.00, sound/sound.c. Assembly stands as the body until C replaces it. */
-__asm__(".include \"asm/sound/sound.c.0.s\"");
+/* TimeSplitters (USA) v2.00, sound/sound.c. */
+
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef unsigned int u32;
+
+typedef struct {
+    u32 start;
+    u32 size;
+    u32 cur;
+    u32 rem;
+} SoundBuffer;
+
+typedef struct {
+    u16 cmd;
+    u16 reg;
+    u32 val;
+} SoundBatchEntry;
+
+typedef struct {
+    void *snd;
+    int active;
+    float pos[3];
+    float dist;
+} LoopSound;
+
+typedef struct {
+    int active;
+    int snd;
+    u16 haspos;
+    u16 delay;
+    float pos[3];
+    int vol;
+    int ch;
+} DelaySound;
+
+extern u8 sounds[];
+
+void sceSifInitIopHeap(void);
+int sceSifAllocIopHeap(int size);
+void exit(int code);
+void sceSdRemoteInit(void);
+int sceSdRemote(int mode, int cmd, ...);
+int sceSdTransToIOP(void *src, int dst, int size, int flag);
+void preloadAddFile(u32 name, int flag);
+
+int soundStartRange(int snd, float *pos, int range, float dist);
+int soundStartLoopRange(int snd, float *pos, float dist);
+
+__asm__(".include \"asm/data/sound/sound.c.0/rodata.s\"");
+
+u8 soundsplayed_buf[400] __attribute__((section(".bss")));
+SoundBuffer soundbuffers[5] __attribute__((section(".bss")));
+LoopSound loopsounds[6] __attribute__((section(".bss")));
+DelaySound delaysounds[10] __attribute__((section(".bss")));
+static u8 delaysounds_pad[16] __attribute__((section(".bss")));
+SoundBatchEntry soundbatch[200] __attribute__((section(".bss")));
+
+SoundBuffer *thissoundbuf __attribute__((section(".sdata"))) = &soundbuffers[0];
+int transinprogress __attribute__((section(".sdata"))) = 0;
+int lastannounce __attribute__((section(".sdata"))) = -1;
+int announcecountdown __attribute__((section(".sdata"))) = -1;
+int sound_core __attribute__((section(".sdata"))) = -1;
+int sound_voice __attribute__((section(".sdata"))) = -1;
+int soundbatchlen __attribute__((section(".sdata"))) = 0;
+static float s_sdata_fltmax __attribute__((section(".sdata"))) = 3.4028234663852886e+38f;
+static int s_demandbuf __attribute__((section(".sdata"))) = 0;
+static int s_c __attribute__((section(".sdata"))) = 0;
+static int s_v __attribute__((section(".sdata"))) = 11;
+static int s_lastsoundframenum __attribute__((section(".sdata"))) = -1;
+static int s_numsounds __attribute__((section(".sdata"))) = 0;
+
+int ioploadbuf __attribute__((section(".sbss")));
+int iopcmdbuf __attribute__((section(".sbss")));
+int numloopsounds __attribute__((section(".sbss")));
+
+void soundMake(void) {
+    int p;
+    sceSifInitIopHeap();
+    p = sceSifAllocIopHeap(0x40000);
+    ioploadbuf = p;
+    if (p < 0) exit(-1);
+    p = sceSifAllocIopHeap(1600);
+    iopcmdbuf = p;
+    if (p < 0) exit(-1);
+    sceSdRemoteInit();
+    sceSdRemote(1, 0x8000, 0);
+    sceSdRemote(1, 0x8070, 10, 2048);
+}
+
+void soundSelectBuffer(int idx) {
+    thissoundbuf = &soundbuffers[idx];
+}
+
+void soundResetBuffer(int idx) {
+    SoundBuffer *b = &soundbuffers[idx];
+    b->cur = b->start;
+    b->rem = b->size;
+}
+
+void soundCreateBuffer(int idx, u32 start, u32 end) {
+    SoundBuffer *b = &soundbuffers[idx];
+    b->start = start;
+    b->size = end - start;
+    soundResetBuffer(idx);
+}
+
+__asm__(".include \"asm/fn/soundRestart.s\"");
+__asm__(".include \"asm/fn/soundReset.s\"");
+
+void soundRestartAfter(void) {
+}
+
+__asm__(".include \"asm/fn/soundResetAfter.s\"");
+__asm__(".include \"asm/fn/soundPreload.s\"");
+
+void soundEnd(void) {
+    sceSdRemote(1, 0x8030, 5632, 0xffffff);
+    sceSdRemote(1, 0x8030, 5633, 0xffffff);
+}
+
+void soundSetChannel(int core, int voice) {
+    sound_core = core;
+    sound_voice = voice;
+}
+
+void soundBatchAdd(u16 cmd, u16 reg, u32 val) {
+    int n = soundbatchlen;
+    if (n < 200) {
+        SoundBatchEntry *e = (SoundBatchEntry *)((u32)&soundbatch[n] | 0x20000000);
+        e->cmd = cmd;
+        e->reg = reg;
+        e->val = val;
+        soundbatchlen = n + 1;
+    }
+}
+
+void soundBatchExec(void) {
+    int n = soundbatchlen;
+    if (n > 0) {
+        sceSdTransToIOP(soundbatch, iopcmdbuf, ((u32)(n * 8 + 15)) & 0xfffffff0, 1);
+        sceSdRemote(0, 0x80b0, iopcmdbuf, 0, soundbatchlen);
+    }
+}
+
+void soundBatchReset(void) {
+    soundbatchlen = 0;
+}
+
+__asm__(".include \"asm/fn/soundCalcVol.s\"");
+__asm__(".include \"asm/fn/announceTick.s\"");
+__asm__(".include \"asm/fn/soundTick.s\"");
+__asm__(".include \"asm/fn/soundLoad.s\"");
+
+void soundStop(int ch) {
+    soundBatchAdd(2, 0x1600 | (ch & 1), 1 << (ch >> 1));
+}
+
+void soundDelayStop(int idx) {
+    if (idx >= 0) {
+        if (delaysounds[idx].ch >= 0) {
+            soundStop(delaysounds[idx].ch);
+        }
+        delaysounds[idx].delay = 0;
+    }
+}
+
+int soundStart(int snd, float *pos) {
+    return soundStartRange(snd, pos, 1024, 50.0f);
+}
+
+void getNextChannel(int *pc, int *pv) {
+    *pc = s_c;
+    *pv = s_v;
+    if (++s_v >= 24) {
+        if (++s_c >= 2) {
+            s_c = 0;
+        }
+        s_v = (s_c != 0) ? 0 : 11;
+    }
+}
+
+__asm__(".include \"asm/fn/soundStartRange.s\"");
+
+int soundDelayStartEx(int snd, float *pos, int vol, int delay) {
+    int i;
+    DelaySound *d;
+    for (i = 0; i < 10; i++) {
+        if (delaysounds[i].active == 0 && delaysounds[i].delay == 0) {
+            break;
+        }
+    }
+    if (i < 10) {
+        d = &delaysounds[i];
+        d->active = 1;
+        d->snd = snd;
+        d->vol = vol;
+        d->ch = -1;
+        d->delay = delay;
+        if (pos) {
+            d->haspos = 1;
+            d->pos[0] = pos[0];
+            d->pos[1] = pos[1];
+            d->pos[2] = pos[2];
+        } else {
+            d->haspos = 0;
+        }
+        return i;
+    }
+    return -1;
+}
+
+int soundStartLoop(int snd, float *pos) {
+    return soundStartLoopRange(snd, pos, 50.0f);
+}
+
+__asm__(".include \"asm/fn/soundStartLoopRange.s\"");
+
+void soundSetLoopPos(int ch, float *pos) {
+    LoopSound *l = &loopsounds[ch - 5];
+    l->pos[0] = pos[0];
+    l->active = 1;
+    l->pos[1] = pos[1];
+    l->pos[2] = pos[2];
+}
+
+void soundAddPreLoad(int snd) {
+    u32 *entry = (u32 *)(sounds + snd * 36);
+    u16 *flags = (u16 *)((u8 *)entry + 22);
+    preloadAddFile(entry[1], 0);
+    *flags |= 0x80;
+}

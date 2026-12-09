@@ -1,2 +1,63 @@
-/* TimeSplitters (USA) v2.00, hittest/hittest.c. Assembly stands as the body until C replaces it. */
-__asm__(".include \"asm/hittest/hittest.c.0.s\"");
+/* TimeSplitters (USA) v2.00, hittest/hittest.c. */
+
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef unsigned int u32;
+
+float sqrtf(float x);
+
+__asm__(".include \"asm/data/hittest/hittest.c.0/rodata.s\"");
+__asm__(".include \"asm/data/hittest/hittest.c.0/lit4.s\"");
+__asm__(".include \"asm/data/hittest/hittest.c.0/sdata.s\"");
+
+__asm__(".include \"asm/fn/hittestMoveCircleToPoint.s\"");
+__asm__(".include \"asm/fn/hittestMoveCircleToLine.s\"");
+
+float hittestMoveCircleToPoint(float x1, float y1, float r, float dx, float dy, float px, float py, float *norm);
+
+__asm__(".include \"asm/fn/hittestMoveCircleToCircle.s\"");
+
+int hittestBoxBox(float *min1, float *max1, float *min2, float *max2) {
+    if (min1[0] > max2[0] || max1[0] < min2[0] ||
+        min1[1] > max2[1] || max1[1] < min2[1] ||
+        min1[2] > max2[2] || max1[2] < min2[2]) {
+        return 0;
+    }
+    return 1;
+}
+
+__asm__(".include \"asm/fn/hittestLineBox.s\"");
+__asm__(".include \"asm/fn/hittestLineTri.s\"");
+__asm__(".include \"asm/fn/hittestLinePoly.s\"");
+__asm__(".include \"asm/fn/hittestLineCyl.s\"");
+__asm__(".include \"asm/fn/HitTestLineCylinder.s\"");
+__asm__(".include \"asm/fn/HitTestLineSphere.s\"");
+__asm__(".include \"asm/fn/HitTestLineBox.s\"");
+
+float HitTestDistancePointToLineSquared(float *pt, float *lp, float *ld, float *closest) {
+    float diff[3];
+    float proj[3];
+    float t;
+    diff[0] = pt[0] - lp[0];
+    diff[1] = pt[1] - lp[1];
+    diff[2] = pt[2] - lp[2];
+    t = diff[0] * ld[0] + diff[1] * ld[1] + diff[2] * ld[2];
+    proj[0] = t * ld[0];
+    proj[1] = t * ld[1];
+    proj[2] = t * ld[2];
+    if (closest) {
+        closest[0] = lp[0] + proj[0];
+        closest[1] = lp[1] + proj[1];
+        closest[2] = lp[2] + proj[2];
+    }
+    diff[0] -= proj[0];
+    diff[1] -= proj[1];
+    diff[2] -= proj[2];
+    return diff[0] * diff[0] + diff[1] * diff[1] + diff[2] * diff[2];
+}
+
+__asm__(".include \"asm/fn/HitTestDistancePointToLineSegmentSquared.s\"");
+
+__asm__(".include \"asm/fn/HitTestDistanceLineSegmentToPlane.s\"");
+__asm__(".include \"asm/fn/HitTestDistanceLineSegmentToLineSegmentSquared.s\"");
+__asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");

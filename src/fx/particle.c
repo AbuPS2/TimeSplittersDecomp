@@ -1,2 +1,78 @@
-/* TimeSplitters (USA) v2.00, fx/particle.c. Assembly stands as the body until C replaces it. */
-__asm__(".include \"asm/fx/particle.c.0.s\"");
+/* TimeSplitters (USA) v2.00, fx/particle.c. */
+
+__asm__(".include \"asm/data/fx/particle.c.0/data.s\"");
+__asm__(".include \"asm/data/fx/particle.c.0/rodata.s\"");
+__asm__(".include \"asm/data/fx/particle.c.0/lit4.s\"");
+__asm__(".include \"asm/data/fx/particle.c.0/sdata.s\"");
+__asm__(".include \"asm/data/fx/particle.c.0/sdata.p1.s\"");
+__asm__(".include \"asm/data/fx/particle.c.0/sbss.s\"");
+__asm__(".include \"asm/data/fx/particle.c.0/bss.s\"");
+
+__asm__(".include \"asm/fn/particleGetScale.s\"");
+__asm__(".include \"asm/fn/particleGetNum.s\"");
+__asm__(".include \"asm/fn/particlePreload.s\"");
+__asm__(".include \"asm/fn/particleRestart.s\"");
+__asm__(".include \"asm/fn/particleReset.s\"");
+__asm__(".include \"asm/fn/particleEnd.s\"");
+__asm__(".include \"asm/fn/particleprintlist.s\"");
+__asm__(".include \"asm/fn/particleprintsizes.s\"");
+__asm__(".include \"asm/fn/particleFree.s\"");
+__asm__(".include \"asm/fn/getlastinusedlist.s\"");
+__asm__(".include \"asm/fn/particledebug.s\"");
+__asm__(".include \"asm/fn/getgroup.s\"");
+void particleSetViewmask(int *p, int m) {
+    if (p != 0) {
+        p[12] = m;
+    }
+}
+
+__asm__(".include \"asm/fn/particleUpdateRate.s\"");
+__asm__(".include \"asm/fn/particleUpdatePos.s\"");
+void particleUpdateGroundHeight(float *p, float h) {
+    if (p != 0) {
+        p[10] = h;
+    }
+}
+
+__asm__(".include \"asm/fn/particleNewSparks.s\"");
+__asm__(".include \"asm/fn/particleNewGunSparks.s\"");
+__asm__(".include \"asm/fn/particleNewSpriteSparks.s\"");
+__asm__(".include \"asm/fn/particleNewExplosion.s\"");
+__asm__(".include \"asm/fn/particleNewSmoke.s\"");
+__asm__(".include \"asm/fn/particleNewPulse.s\"");
+__asm__(".include \"asm/fn/particleNewRay.s\"");
+__asm__(".include \"asm/fn/particleNewTracer.s\"");
+__asm__(".include \"asm/fn/particleNewTrail.s\"");
+__asm__(".include \"asm/fn/particleNewManual.s\"");
+__asm__(".include \"asm/fn/particleNewBurst.s\"");
+__asm__(".include \"asm/fn/particleNewStream.s\"");
+__asm__(".include \"asm/fn/glassSetQuad.s\"");
+__asm__(".include \"asm/fn/particleNewGlass.s\"");
+__asm__(".include \"asm/fn/particleTrailTick.s\"");
+void particleManualTick(void) {
+}
+
+__asm__(".include \"asm/fn/particleBurstTick.s\"");
+__asm__(".include \"asm/fn/particleStreamTick.s\"");
+__asm__(".include \"asm/fn/particleGlassTick.s\"");
+__asm__(".include \"asm/fn/particleTick.s\"");
+__asm__(".include \"asm/fn/particleSparkGroupGfx.s\"");
+__asm__(".include \"asm/fn/particleGunSparkGroupGfx.s\"");
+__asm__(".include \"asm/fn/particleSpriteSparkGroupGfx.s\"");
+__asm__(".include \"asm/fn/particleExplosionTick.s\"");
+__asm__(".include \"asm/fn/particleExplosionGfx.s\"");
+__asm__(".include \"asm/fn/particleSmokeGfx.s\"");
+__asm__(".include \"asm/fn/particleTracerGfx.s\"");
+__asm__(".include \"asm/fn/particlePulseGfx.s\"");
+__asm__(".include \"asm/fn/particleRayGfx.s\"");
+__asm__(".include \"asm/fn/particleTrailGfx.s\"");
+__asm__(".include \"asm/fn/particleBurstGfx.s\"");
+__asm__(".include \"asm/fn/particleStreamGfx.s\"");
+__asm__(".include \"asm/fn/particleManualGfx.s\"");
+__asm__(".include \"asm/fn/particleRender.s\"");
+__asm__(".include \"asm/fn/particleGlassGfx.s\"");
+__asm__(".include \"asm/fn/particleGroupIsVisible.s\"");
+__asm__(".include \"asm/fn/particleGfx.s\"");
+__asm__(".include \"asm/fn/particleGetClosestExplosion.s\"");
+
+__asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");

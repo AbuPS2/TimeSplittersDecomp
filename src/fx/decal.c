@@ -1,2 +1,50 @@
-/* TimeSplitters (USA) v2.00, fx/decal.c. Assembly stands as the body until C replaces it. */
-__asm__(".include \"asm/fx/decal.c.0.s\"");
+/* TimeSplitters (USA) v2.00, fx/decal.c. */
+
+typedef unsigned char u8;
+
+typedef struct {
+    int unk0[2];
+    int type;
+    int room;
+} PropRoom;
+
+extern u8 *s_Decals;
+extern int s_MovingPropRoom;
+
+__asm__(".include \"asm/data/fx/decal.c.0/data.s\"");
+__asm__(".include \"asm/data/fx/decal.c.0/rodata.s\"");
+__asm__(".include \"asm/data/fx/decal.c.0/lit4.s\"");
+__asm__(".include \"asm/data/fx/decal.c.0/sdata.s\"");
+__asm__(".include \"asm/data/fx/decal.c.0/bss.s\"");
+
+__asm__(".include \"asm/fn/decalPreload.s\"");
+__asm__(".include \"asm/fn/decalRestart.s\"");
+__asm__(".include \"asm/fn/decalReset.s\"");
+__asm__(".include \"asm/fn/decalEnd.s\"");
+__asm__(".include \"asm/fn/decalClipToPoly.s\"");
+
+__asm__(".include \"asm/fn/decalGetRoomFromProp.s\"");
+
+__asm__(".include \"asm/fn/decalAddToDrawList.s\"");
+__asm__(".include \"asm/fn/decalRemoveFromDrawList.s\"");
+__asm__(".include \"asm/fn/decalAddNewDecal.s\"");
+__asm__(".include \"asm/fn/decalNewDecalMain.s\"");
+__asm__(".include \"asm/fn/decalNewDecal.s\"");
+__asm__(".include \"asm/fn/decalGetBulletTexScaleCol.s\"");
+__asm__(".include \"asm/fn/decalNewGlassDecal.s\"");
+__asm__(".include \"asm/fn/decalRemoveDecal.s\"");
+__asm__(".include \"asm/fn/decalRemoveDecalsFromProp.s\"");
+
+void decalSetAlphaScale(int idx, float alpha) {
+    *(float *)(s_Decals + idx * 240 + 220) = alpha;
+}
+
+__asm__(".include \"asm/fn/decalTick.s\"");
+__asm__(".include \"asm/fn/decalDraw.s\"");
+__asm__(".include \"asm/fn/decalGfx.s\"");
+__asm__(".include \"asm/fn/decalGfxMoving.s\"");
+
+__asm__("	.pushsection .text,\"ax\",@progbits
+	.p2align 3
+	.popsection
+");
