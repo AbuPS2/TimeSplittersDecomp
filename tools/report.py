@@ -79,6 +79,11 @@ def main():
     code_total = sum(b - a for _p, _o, s, a, b in units if s in CODE)
     data_total = sum(b - a for _p, _o, s, a, b in units if s in DATA)
     data_hand = sum(b - a for p, _o, s, a, b in units if p in done and s in DATA)
+    # asm counts only what is hand written assembly in the original, never matched C
+    hand_only = [(a, b) for p, _o, sec, a, b in units if p.endswith(HAND) and sec in CODE]
+    asm_code = sum(b - a for a, b in hand_only)
+    asm_fn = sum(1 for _n, a, _s in funcs if any(x <= a < y for x, y in hand_only))
+    assert asm_code <= hand_code and asm_fn <= len(funcs)
     header = 52 + 32 * elf.phnum
     blobs_total = rom_size - header - code_total - data_total
     in_hand = lambda addr: any(a <= addr < b for a, b in hand_ranges)  # noqa: E731
@@ -87,9 +92,9 @@ def main():
     disc = "SLUS-20090" if v["disc_id"] == "SLUS_200.90" else disc
     cart = {
         "id": disc, "version": version, "kind": "disc", "rom_size": rom_size,
-        "code": {"matched": hand_code, "asm": hand_code, "total": code_total},
+        "code": {"matched": hand_code, "asm": asm_code, "total": code_total},
         "data": {"matched": data_hand, "total": data_total},
-        "functions": {"matched": fn_hand, "asm": fn_hand, "total": len(funcs)},
+        "functions": {"matched": fn_hand, "asm": asm_fn, "total": len(funcs)},
         "blobs": {"decoded": 0, "total": blobs_total},
         "header": {"kind": "elf", "bytes": header, "entry_point": elf.entry, "name": "TIMESPLITTERS",
                    "game_id": disc, "country": v["region"], "release": "2.00", "sections": elf.shnum,

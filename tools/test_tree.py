@@ -59,6 +59,13 @@ def main():
         want = {(q, o) for (q, o), secs in objects.items() if q == p and secs}
         if found and found != want:
             errors.append("%s includes the assembly of other objects" % p)
+    pj = os.path.join(root, "progress.json")
+    if os.path.exists(pj):
+        import json
+        for c in json.load(open(pj))["carts"]:
+            for k in ("code", "functions"):
+                if c[k]["asm"] > c[k]["matched"]:
+                    errors.append("progress.json %s asm exceeds matched" % k)
     for e in errors:
         print("test_tree: " + e)
     if errors:
