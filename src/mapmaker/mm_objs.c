@@ -1,2 +1,207 @@
-/* TimeSplitters (USA) v2.00, mapmaker/mm_objs.c. Assembly stands as the body until C replaces it. */
-__asm__(".include \"asm/mapmaker/mm_objs.c.0.s\"");
+/* TimeSplitters (USA) v2.00, mapmaker/mm_objs.c. */
+typedef struct MMItem {
+	unsigned short unk00;
+	unsigned short type;
+	struct MMItem *next;
+} MMItem;
+
+typedef struct MMObj {
+	int type;
+	int unk04;
+	int cost;
+	int x;
+	int y;
+	int z;
+	int rot;
+	int unk1c;
+	int unk20;
+	void *tile;
+	void *unk28;
+	void *unk2c;
+	void *unk30;
+	MMItem *items;
+	struct MMObj *next;
+} MMObj;
+
+typedef struct {
+	int pad[6];
+	int cost;
+	int pad2[21];
+	void *unk70;
+} TileDef;
+
+typedef struct {
+	short name_id;
+	short pad;
+	int group;
+	int pad2[2];
+} ItemDef;
+
+extern void *memset(void *s, int c, unsigned int n);
+
+extern TileDef *tiles[];
+extern ItemDef itemdefs[];
+
+static const unsigned int sdata_pad[5] __attribute__((section(".sdata"))) = {
+	0x00000000, 0x63697242, 0x0000006b, 0x4f525245, 0x00000052
+};
+
+extern int nummapobjects;
+extern MMObj *mapobjects;
+extern MMObj *objects;
+extern MMItem *itemspool;
+extern int numfreeobjs;
+
+__asm__(
+	".pushsection .sdata.p1,\"aw\",@progbits\n"
+	"\t.align 2\n"
+	"\t.globl nummapobjects\n"
+	"nummapobjects:\n"
+	"\t.word 0\n"
+	"\t.globl mapobjects\n"
+	"mapobjects:\n"
+	"\t.word 0\n"
+	"\t.globl objects\n"
+	"objects:\n"
+	"\t.word 0\n"
+	"\t.globl itemspool\n"
+	"itemspool:\n"
+	"\t.word 0\n"
+	"\t.globl numfreeobjs\n"
+	"numfreeobjs:\n"
+	"\t.word 0\n"
+	"\t.popsection\n"
+);
+
+MMObj *freeobjs __attribute__((section(".sbss")));
+MMItem *freeitems __attribute__((section(".sbss")));
+int numfreeitems __attribute__((section(".sbss")));
+
+void mmFreeSingleObject(MMObj *obj);
+MMItem *mmAllocItem(void);
+void mmFreeItem(MMObj *obj, MMItem *item);
+int mmMapCost(void);
+int mmItemListCount(MMItem *list, int type);
+
+int debugitems(void)
+{
+	return numfreeitems;
+}
+
+void mmDebugObjects(void)
+{
+	MMObj *p = mapobjects;
+	while (p) {
+		p = p->next;
+	}
+}
+
+__asm__(".include \"asm/fn/mmClearObjects.s\"");
+
+MMObj *mmAllocObject(void)
+{
+	MMObj *obj = freeobjs;
+	if (obj) {
+		freeobjs = obj->next;
+		memset(obj, 0, 60);
+		numfreeobjs--;
+	}
+	return obj;
+}
+
+__asm__(".include \"asm/fn/mmFreeSingleObject.s\"");
+
+void mmFreeObject(MMObj *obj)
+{
+	while (obj) {
+		MMObj *next = obj->next;
+		mmFreeSingleObject(obj);
+		obj = next;
+	}
+}
+
+__asm__(".include \"asm/fn/mmPlaceObject.s\"");
+__asm__(".include \"asm/fn/mmNewTile.s\"");
+__asm__(".include \"asm/fn/mmAllocItem.s\"");
+__asm__(".include \"asm/fn/mmFreeItem.s\"");
+
+void mmDuplicateItems(MMObj *src, MMObj *dst)
+{
+	MMItem *s = src->items;
+	MMItem *head = dst->items;
+	while (s) {
+		MMItem *it = mmAllocItem();
+		if (!it) {
+			break;
+		}
+		it->unk00 = s->unk00;
+		it->type = s->type;
+		it->next = head;
+		head = it;
+		s = s->next;
+	}
+	dst->items = head;
+}
+
+__asm__(".include \"asm/fn/mmNewItem.s\"");
+__asm__(".include \"asm/fn/objFindItem.s\"");
+
+int mmObjCount(int type)
+{
+	int count = 0;
+	MMObj *p;
+	if (!nummapobjects) {
+		return 0;
+	}
+	p = mapobjects;
+	while (p) {
+		if (p->type == type) {
+			count++;
+		}
+		p = p->next;
+	}
+	return count;
+}
+
+int mmMapCost(void)
+{
+	int cost = 0;
+	if (nummapobjects) {
+		MMObj *p = mapobjects;
+		while (p) {
+			cost += p->cost;
+			if (p->type == 1) {
+				cost += mmItemListCount(p->items, -1);
+			}
+			p = p->next;
+		}
+	}
+	return cost;
+}
+
+int mmItemListCount(MMItem *list, int type)
+{
+	int count = 0;
+	while (list) {
+		if (type < 0) {
+			count++;
+		} else if (list->type == type) {
+			count++;
+		}
+		list = list->next;
+	}
+	return count;
+}
+
+__asm__(".include \"asm/fn/mmItemCount.s\"");
+
+void mmItemGroupCount(MMItem *list, int *counts)
+{
+	while (list) {
+		counts[itemdefs[list->type].group]++;
+		list = list->next;
+	}
+}
+
+__asm__(".include \"asm/fn/mmItemGroupName.s\"");
+__asm__(".pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection");

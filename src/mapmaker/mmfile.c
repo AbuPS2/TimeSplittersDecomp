@@ -1,2 +1,153 @@
-/* TimeSplitters (USA) v2.00, mapmaker/mmfile.c. Assembly stands as the body until C replaces it. */
-__asm__(".include \"asm/mapmaker/mmfile.c.0.s\"");
+/* TimeSplitters (USA) v2.00, mapmaker/mmfile.c. */
+typedef struct {
+	short text_id;
+	const char *filename;
+} BuiltinMap;
+
+typedef struct {
+	int unk0;
+	int unk4;
+	int numentries;
+	struct {
+		char name[32];
+		int unk20;
+		unsigned short block;
+		unsigned short unk26;
+	} entries[100];
+} MapDir;
+
+typedef struct {
+	int magic;
+	int version;
+} MapHeader;
+
+typedef struct {
+	int type;
+	void *next;
+	int sector;
+	void *name;
+	void *arg;
+	int loaded;
+} Preload;
+
+extern int cur_language;
+extern int **languages[];
+extern unsigned char *mmtempbuffer;
+extern int lvlevelnum;
+
+extern char *strncpy(char *dst, const char *src, unsigned int n);
+extern void preloadAddFile(const char *name, void *arg);
+extern void *memset(void *s, int c, unsigned int n);
+extern Preload *preloadGetFile(const char *name);
+extern void *memcpy(void *dst, const void *src, unsigned int n);
+extern void *memAlloc(int size, int eter);
+
+BuiltinMap builtinmaps[11] __attribute__((section(".data"))) = {
+	{0x400, "host0:mapmaker/builtinmaps/001.dat"},
+	{0x401, "host0:mapmaker/builtinmaps/002.dat"},
+	{0x402, "host0:mapmaker/builtinmaps/003.dat"},
+	{0x403, "host0:mapmaker/builtinmaps/004.dat"},
+	{0x404, "host0:mapmaker/builtinmaps/005.dat"},
+	{0x405, "host0:mapmaker/builtinmaps/006.dat"},
+	{0x406, "host0:mapmaker/builtinmaps/007.dat"},
+	{0x407, "host0:mapmaker/builtinmaps/008.dat"},
+	{0x408, "host0:mapmaker/builtinmaps/009.dat"},
+	{0x409, "host0:mapmaker/builtinmaps/010.dat"},
+	{0, 0}
+};
+
+static const unsigned int rodata_pad[10] __attribute__((section(".rodata"))) = {
+	0x00000000, 0x00000000,
+	0x7f7fffff, 0x7f7fffff, 0x7f7fffff, 0x00000000,
+	0xff7fffff, 0xff7fffff, 0xff7fffff, 0x00000000
+};
+
+MapDir *mapdir1 __attribute__((section(".sdata"))) = 0;
+
+void mmfileDirBuiltinMaps(void)
+{
+	int i;
+	mapdir1->numentries = 10;
+	for (i = 0; i < 10; i++) {
+		strncpy(mapdir1->entries[i].name, (const char *)languages[cur_language][builtinmaps[i].text_id], 31);
+		mapdir1->entries[i].name[31] = 0;
+	}
+}
+
+void mmfilePreloadBuiltinMaps(void)
+{
+	int i;
+	for (i = 0; i < 10; i++) {
+		preloadAddFile(builtinmaps[i].filename, 0);
+	}
+}
+
+int mmfileLoadBuiltinMap(int n)
+{
+	Preload *p;
+	memset(mmtempbuffer, 0, 8188);
+	p = preloadGetFile(builtinmaps[n].filename);
+	if (!p) {
+		return 0;
+	}
+	memcpy(mmtempbuffer, p->arg, p->loaded);
+	{
+		MapHeader *hdr = (MapHeader *)mmtempbuffer;
+		if (hdr->magic != 0x1324626 || hdr->version != 114) {
+			hdr->magic = 0;
+			return 0;
+		}
+	}
+	return 1;
+}
+
+__asm__(".include \"asm/fn/mmfileGetInfo.s\"");
+__asm__(".include \"asm/fn/mmfileGetItemCount.s\"");
+
+int mmfileDirSize(void)
+{
+	return 4016;
+}
+
+int mmfileMaxSize(void)
+{
+	return mmfileDirSize() + 0xc8000;
+}
+
+void mmfileDirReset(void)
+{
+	memset(mapdir1, 0, mmfileDirSize());
+	mapdir1->unk4 = 0;
+	mapdir1->numentries = 0;
+}
+
+void mmfileReset(void)
+{
+	int size = (lvlevelnum == 103) ? mmfileMaxSize() : mmfileDirSize();
+	mapdir1 = memAlloc(size, 1);
+	mmfileDirReset();
+}
+
+int mmfileOffset(int block)
+{
+	return mmfileDirSize() + (block << 13);
+}
+
+void mmfileDirLoaded(void *buf)
+{
+	memcpy(mapdir1, buf, mmfileDirSize());
+}
+
+__asm__(".include \"asm/fn/mmfileGetFreeBlock.s\"");
+__asm__(".include \"asm/fn/mmfileEntryNew.s\"");
+
+void mmfileEntryDelete(int idx)
+{
+	int n = mapdir1->numentries;
+	if ((unsigned int)idx < (unsigned int)n) {
+		if (idx < n - 1) {
+			memcpy(&mapdir1->entries[idx], &mapdir1->entries[idx + 1], (n - idx - 1) * 40);
+		}
+		mapdir1->numentries--;
+	}
+}
