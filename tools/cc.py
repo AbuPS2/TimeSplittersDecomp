@@ -13,6 +13,59 @@ import subprocess
 import sys
 
 
+BRANCH = re.compile(r"^(b\w*|j|jr|jal|jalr)$")
+STORE = re.compile(r"^(s[bhwdq]|sw[cl]\d|sd[cl]\d|s\.s|s\.d|mtc[012]|dmtc[012]|c\.\w+\.\w|mult\w*|div\w*)$")
+LOADS = re.compile(r"^(lwc1|li\.s|l\.s|mfc1)$")
+
+
+def insn(line):
+    """Mnemonic and operand words of an instruction line, or None."""
+    t = line.split("#")[0].strip()
+    if not t or t.endswith(":") or t.startswith("."):
+        return None
+    m = t.split(None, 1)
+    ops = [o.strip() for o in m[1].split(",")] if len(m) > 1 else []
+    return m[0], ops
+
+
+def reads(i, reg):
+    op, ops = i
+    src = ops if (BRANCH.match(op) or STORE.match(op)) else ops[1:]
+    return any(reg in re.split(r"[(),\s]+", o) for o in src)
+
+
+def hazards(body):
+    """The Sony assembler puts nops where an instruction reads a register at once after a coprocessor load or a
+    move from the coprocessor: two after lwc1, li.s and l.s, one after mfc1. The GNU assembler for mips4 puts
+    none. When the delay slot of j or jr reads the loaded register, the Sony assembler moves it ahead of the
+    jump and leaves a nop in the slot."""
+    out = list(body)
+    n = len(out) - 1
+    while n >= 0:
+        i = insn(out[n])
+        if i and LOADS.match(i[0]):
+            reg = i[1][0]
+            want = 1 if i[0] == "mfc1" else 2
+            idx = []
+            j = n + 1
+            while j < len(out) and len(idx) < 2:
+                if insn(out[j]):
+                    idx.append(j)
+                elif out[j].strip().endswith(":"):
+                    break
+                j += 1
+            if idx:
+                k1 = insn(out[idx[0]])
+                k2 = insn(out[idx[1]]) if len(idx) > 1 else None
+                if reads(k1, reg):
+                    out[idx[0]:idx[0]] = ["\tnop"] * want
+                elif k2 and BRANCH.match(k1[0]) and k1[0] in ("j", "jr") and reads(k2, reg):
+                    d, br = out[idx[1]], out[idx[0]]
+                    out[idx[0]:idx[1] + 1] = ["\tnop"] * want + [d, br, "\tnop"]
+        n -= 1
+    return out
+
+
 def main():
     out, src = sys.argv[1], sys.argv[2]
     rest = sys.argv[3:]
@@ -25,6 +78,7 @@ def main():
     body = [l for l in lines if not l.lstrip().startswith(".extern")]
     # The Sony assembler makes move as daddu rd,rs,zero. The GNU assembler makes or.
     body = [re.sub(r"^(\s*)move\t(\$\w+),(\$\w+)", r"\1daddu\t\2,\3,$0", l) for l in body]
+    body = hazards(body)
     open(s, "w").write("\n".join(ext + body))
     subprocess.run(asm + [s, "-o", out], check=True)
     # The assembler is run for mips4, which leaves out the nop after mtc1 that the Sony assembler also leaves out.
