@@ -107,10 +107,27 @@ def main():
     text = elf.by_name[".text"]
     fns = []
     for n, a, s in funcs:
-        fns.append([n, a - text.addr + text.offset, s, 100.0 if in_hand(a) else 0.0, None, None])
+        path, line = None, None
+        for p, _o, sec, x, y in units:
+            if sec in CODE and x <= a < y and not p.endswith(HAND) and (p in done or n in fn_c):
+                # the 1 based line where the definition starts
+                pat = re.compile(r"^[A-Za-z_][\w\s\*]*\b%s\s*\(" % re.escape(n))
+                for i, text_line in enumerate(open(os.path.join(root, "src", p)).read().split("\n"), 1):
+                    if pat.match(text_line) and not text_line.rstrip().endswith(";"):
+                        path, line = "src/" + p, i
+                        break
+        fns.append([n, a - text.addr + text.offset, s, 100.0 if in_hand(a) else 0.0, path, line])
+    data_spans = sorted((elf.by_name[sec].offset, elf.by_name[sec].offset + elf.by_name[sec].size) for sec in DATA)
+    merged = []
+    for a, b in data_spans:
+        if merged and a <= merged[-1][1]:
+            merged[-1][1] = max(merged[-1][1], b)
+        else:
+            merged.append([a, b])
     os.makedirs(os.path.join(root, "docs"), exist_ok=True)
     with open(os.path.join(root, "docs", "map-%s.json" % version), "w") as f:
-        json.dump({"blobs": [], "fns": fns}, f)
+        json.dump({"schema": 1, "version": version, "rom_size": rom_size, "fns": fns, "blobs": [],
+                   "spans": {"data": merged, "platform": [[0, header]]}}, f)
         f.write("\n")
     # the overview: 12 rows of the file, 180 cells a row
     rows, cells = 12, 180
