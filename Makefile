@@ -26,7 +26,7 @@ export OBJDUMP AS
 export WINEDEBUG ?= -all
 ASFLAGS := -EL -march=r5900 -mabi=eabi -mno-pdr -G0 --no-pad-sections
 CFLAGS := -O2 -G8
-CASFLAGS := -EL -march=r5900 -mabi=eabi -mgp64 -mno-pdr -G8 --no-pad-sections
+CASFLAGS := -EL -march=mips4 -mabi=eabi -mgp64 -mno-pdr -G8 --no-pad-sections
 LDFLAGS := -EL -m elf32ltsmip -e 0x200008
 SHA := $(shell $(PYTHON) -c 'import tomllib;print(tomllib.load(open("config.toml","rb"))["version"]["$(VERSION)"]["sha256"])')
 B := build/$(VERSION)
