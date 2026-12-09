@@ -7,13 +7,13 @@ A matching decompilation of *TimeSplitters* for the PlayStation 2.
 ## Progress
 
 <!-- progress -->
-<pre><code>all  [░░░░░░░░░░░░░░░░░░░░]   0.82%  21,292 of 2,606,981 bytes</code><br><code>us   [░░░░░░░░░░░░░░░░░░░░]   0.82%  21,292 of 2,606,981 bytes</code></pre>
+<pre><code>all  [░░░░░░░░░░░░░░░░░░░░]   0.86%  22,444 of 2,606,981 bytes</code><br><code>us   [░░░░░░░░░░░░░░░░░░░░]   0.86%  22,444 of 2,606,981 bytes</code></pre>
 
 <a href="https://itsmo.me/attic/cake-unbake/slus-20090/"><img src="docs/overview-us.svg" width="720"></a>
 
 | us (SLUS-20090, North America). NTSC release. SHA256 `19f3adca55a338d75ec7acbf56a808ec1a3e62eb567971867a7d38e1e39938c2` |
 |---|
-| <pre><code>code      [░░░░░░░░░░░░░░░░░░░░]   0.60%  5,856 of 978,924</code><br><code>data      [░░░░░░░░░░░░░░░░░░░░]   1.95%  15,436 of 789,700</code><br><code>functions [█░░░░░░░░░░░░░░░░░░░]   6.18%  165 of 2,669</code><br><code>blobs     [░░░░░░░░░░░░░░░░░░░░]   0.00%  0 of 838,273</code></pre> |
+| <pre><code>code      [░░░░░░░░░░░░░░░░░░░░]   0.61%  5,984 of 978,924</code><br><code>data      [░░░░░░░░░░░░░░░░░░░░]   2.08%  16,460 of 789,700</code><br><code>functions [█░░░░░░░░░░░░░░░░░░░]   6.26%  167 of 2,669</code><br><code>blobs     [░░░░░░░░░░░░░░░░░░░░]   0.00%  0 of 838,273</code></pre> |
 <!-- /progress -->
 
 ## Development & Contributions
@@ -29,6 +29,6 @@ For detailed instructions please see [CONTRIBUTING.md](CONTRIBUTING.md).
 ## Dependencies
 
 <!-- dependencies -->
-- [GCC 2.95.2](https://github.com/decompme/compilers)
+- [GCC 2.9 ee-991111](https://github.com/decompme/compilers)
 - [GNU binutils](https://www.gnu.org/software/binutils/)
 <!-- /dependencies -->

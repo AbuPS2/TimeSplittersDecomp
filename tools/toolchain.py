@@ -2,9 +2,10 @@
 
     python3 -I tools/toolchain.py ROOT
 
-The binary names the compiler's build tree (/usr/local/sce/ee/gcc, gcc2_compiled) and no version, so the 2.95.2
-release of the decomp.me compiler set is the working choice. The archive holds Windows programs: run them with wine
-(CC in local.mk).
+The binary names the compiler's build tree (/usr/local/sce/ee/gcc, gcc2_compiled) and no version. The program saves
+registers with sd in every frame, as ee-gcc2.9-991111 of the decomp.me compiler set does and 2.95.2-273a does not
+(it writes sq). crcCalc and crcCheck of util/crc.c come out byte for byte. The archive holds Windows programs: run
+them with wine (CC in local.mk).
 """
 import hashlib
 import io
@@ -13,8 +14,8 @@ import sys
 import tarfile
 import urllib.request
 
-URL = "https://github.com/decompme/compilers/releases/download/compilers/ee-gcc2.95.2-273a.tar.gz"
-SHA256 = "ee9d9a7fccb59aebfa78a5587f6f8059660b91f705acddbc292ad2243c8e562e"
+URL = "https://github.com/decompme/compilers/releases/download/compilers/ee-gcc2.9-991111.tar.gz"
+SHA256 = "9ebbb042eb1e5d33d772293c5e9286a54dbec29865a3d7fbb398c97436f33583"
 
 
 def main():
