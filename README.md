@@ -7,13 +7,13 @@ A matching decompilation of *TimeSplitters* for the PlayStation 2.
 ## Progress
 
 <!-- progress -->
-<pre><code>all  [░░░░░░░░░░░░░░░░░░░░]   2.33%  60,821 of 2,606,981 bytes</code><br><code>us   [░░░░░░░░░░░░░░░░░░░░]   2.33%  60,821 of 2,606,981 bytes</code></pre>
+<pre><code>all  [░░░░░░░░░░░░░░░░░░░░]   2.43%  63,425 of 2,606,981 bytes</code><br><code>us   [░░░░░░░░░░░░░░░░░░░░]   2.43%  63,425 of 2,606,981 bytes</code></pre>
 
 <a href="https://itsmo.me/attic/cake-unbake/slus-20090/"><img src="docs/overview-us.svg" width="720"></a>
 
 | us (SLUS-20090, North America). NTSC release. SHA256 `19f3adca55a338d75ec7acbf56a808ec1a3e62eb567971867a7d38e1e39938c2` |
 |---|
-| <pre><code>code      [░░░░░░░░░░░░░░░░░░░░]   3.58%  35,028 of 978,924</code><br><code>data      [░░░░░░░░░░░░░░░░░░░░]   3.27%  25,793 of 789,700</code><br><code>functions [████░░░░░░░░░░░░░░░░]  20.98%  560 of 2,669</code><br><code>blobs     [░░░░░░░░░░░░░░░░░░░░]   0.00%  0 of 838,273</code></pre> |
+| <pre><code>code      [░░░░░░░░░░░░░░░░░░░░]   3.84%  37,632 of 978,924</code><br><code>data      [░░░░░░░░░░░░░░░░░░░░]   3.27%  25,793 of 789,700</code><br><code>functions [████░░░░░░░░░░░░░░░░]  22.48%  600 of 2,669</code><br><code>blobs     [░░░░░░░░░░░░░░░░░░░░]   0.00%  0 of 838,273</code></pre> |
 <!-- /progress -->
 
 ## Development & Contributions

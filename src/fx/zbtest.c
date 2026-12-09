@@ -46,115 +46,12 @@ extern int lvlevelnum;
 extern int restart;
 extern int lastfrbuf;
 
-extern const char ro_flare7[];
-extern const char ro_flare6[];
-extern const char ro_flare5[];
-extern const char ro_flare4[];
-extern const char ro_flare3[];
-extern const char ro_flare2[];
-extern const char ro_flare1[];
-extern const char ro_glow128[];
+extern const char *flareTexturenames[8] __asm__("flareTexturenames__0036a290");
+extern ZBPoint *zbval[4];
+extern int flareTextureNum[8] __asm__("flareTextureNum__0036a5b8");
 
-__asm__(
-	".pushsection .rodata,\"a\",@progbits\n"
-	"ro_flare7: .asciz \"host0:textures/misc/flare7.qpm\"\n\t.p2align 3\n"
-	"ro_flare6: .asciz \"host0:textures/misc/flare6.qpm\"\n\t.p2align 3\n"
-	"ro_flare5: .asciz \"host0:textures/misc/flare5.qpm\"\n\t.p2align 3\n"
-	"ro_flare4: .asciz \"host0:textures/misc/flare4.qpm\"\n\t.p2align 3\n"
-	"ro_flare3: .asciz \"host0:textures/misc/flare3.qpm\"\n\t.p2align 3\n"
-	"ro_flare2: .asciz \"host0:textures/misc/flare2.qpm\"\n\t.p2align 3\n"
-	"ro_flare1: .asciz \"host0:textures/misc/flare1.qpm\"\n\t.p2align 3\n"
-	"\t.word 0x002a63ec, 0x002a63f8, 0x002a6408, 0x002a6424\n"
-	"\t.word 0x002a6424, 0x002a6424, 0x002a6424, 0x002a6424\n"
-	"\t.word 0x002a6424, 0x002a6424, 0x002a6408, 0x002a6424\n"
-	"\t.word 0x002a6424, 0x002a6424, 0x002a6424, 0x002a6424\n"
-	"\t.word 0x002a6424, 0x002a6424, 0x002a6424, 0x002a6414\n"
-	"\t.word 0x002a641c, 0x002a6424, 0x002a6424, 0x002a6424\n"
-	"\t.word 0x002a6424, 0x002a6424, 0x002a6424, 0x002a6414\n"
-	"\t.word 0x002a6424, 0x002a6424, 0x002a6424, 0x002a6424\n"
-	"\t.word 0x002a6424, 0x002a6424, 0x002a6424, 0x002a6424\n"
-	"\t.word 0x002a641c, 0x002a6424, 0x002a6424, 0x002a6424\n"
-	"\t.word 0x002a6424, 0x002a6424, 0x002a6424, 0x002a6424\n"
-	"\t.word 0x002a641c, 0x002a6424, 0x002a6424, 0x002a6424\n"
-	"\t.word 0x002a63ec, 0x002a63f8, 0x002a6408, 0x002a6424\n"
-	"\t.word 0x002a6424, 0x002a6424, 0x002a6424, 0x002a6424\n"
-	"\t.word 0x002a6424, 0x002a6424, 0x002a6408, 0x00000000\n"
-	"ro_glow128: .asciz \"host0:textures/misc/glow_128.qpm\"\n\t.p2align 3\n"
-	"\t.popsection\n"
-);
-
-const char *flareTexturenames[8] __attribute__((section(".data"))) = {
-	ro_flare1,
-	ro_flare2,
-	ro_flare3,
-	ro_flare4,
-	ro_flare5,
-	ro_flare6,
-	ro_flare7,
-	0
-};
-
-unsigned int flaredata[54] __attribute__((section(".data"))) = {
-	0x00000008, 0xbfc00000, 0xbf99999a, 0xbf333333,
-	0xbecccccd, 0xbe4ccccd, 0x3ecccccd, 0x3f19999a,
-	0x3f800000, 0x00000000, 0x00000000, 0x3e99999a,
-	0x3dcccccd, 0x3e19999a, 0x3dcccccd, 0x3d4ccccd,
-	0x3d8f5c29, 0x3dcccccd, 0x3f19999a, 0x00000000,
-	0x00000000, 0x00000003, 0x00000004, 0x00000003,
-	0x00000002, 0x00000005, 0x00000004, 0x00000005,
-	0x00000006, 0x00000000, 0x00000000, 0x3e99999a,
-	0x3f800000, 0x3e99999a, 0x3e99999a, 0x3f800000,
-	0x3f000000, 0x3f000000, 0x3f000000, 0x3f800000,
-	0x3f4ccccd, 0x3f4ccccd, 0x3f800000, 0x3f800000,
-	0x3f800000, 0x3f800000, 0x3f000000, 0x3f400000,
-	0x3f800000, 0x3f000000, 0x3f000000, 0x3f800000,
-	0x3e99999a, 0x3e99999a
-};
-
-unsigned int flaredata2[108] __attribute__((section(".data"))) = {
-	0x3f4ccccd, 0x00000000, 0x00000000, 0x00000000,
-	0x00000000, 0x00000000, 0x00000000, 0x00000005,
-	0xbf333333, 0xbecccccd, 0x3ecccccd, 0x3f19999a,
-	0x3f800000, 0x3f8ccccd, 0x00000000, 0x00000000,
-	0x00000000, 0x00000000, 0x3e99999a, 0x3eb33333,
-	0x3d4ccccd, 0x3dcccccd, 0x3f19999a, 0x3ecccccd,
-	0x00000000, 0x00000000, 0x00000000, 0x00000000,
-	0x00000003, 0x00000000, 0x00000005, 0x00000004,
-	0x00000006, 0x00000003, 0x00000000, 0x00000000,
-	0x00000000, 0x00000000, 0x3e99999a, 0x3f000000,
-	0x3f333333, 0x3f000000, 0x3f000000, 0x3f4ccccd,
-	0x3f000000, 0x3f000000, 0x3f800000, 0x3e99999a,
-	0x3f333333, 0x3f800000, 0x3f800000, 0x3f800000,
-	0x3f800000, 0x3f000000, 0x3f400000, 0x3f800000,
-	0x00000000, 0x00000000, 0x00000000, 0x00000000,
-	0x00000000, 0x00000000, 0x00000000, 0x00000000,
-	0x00000000, 0x00000000, 0x00000000, 0x00000000,
-	0x00000007, 0xbfc00000, 0xbf99999a, 0xbf333333,
-	0xbecccccd, 0xbe4ccccd, 0x3ecccccd, 0x3f19999a,
-	0x00000000, 0x00000000, 0x00000000, 0x3e99999a,
-	0x3dcccccd, 0x3e19999a, 0x3dcccccd, 0x3d4ccccd,
-	0x3d8f5c29, 0x3dcccccd, 0x00000000, 0x00000000,
-	0x00000000, 0x00000003, 0x00000004, 0x00000003,
-	0x00000002, 0x00000005, 0x00000004, 0x00000005,
-	0x00000000, 0x00000000, 0x00000000, 0x3e99999a,
-	0x3f800000, 0x3e99999a, 0x3e99999a, 0x3f800000,
-	0x3f000000, 0x3f000000, 0x3f000000, 0x3f800000
-};
-
-unsigned int flaredata3[18] __attribute__((section(".data"))) = {
-	0x3f4ccccd, 0x3f4ccccd, 0x3f800000, 0x3f800000,
-	0x3f800000, 0x3f800000, 0x3f000000, 0x3f400000,
-	0x3f800000, 0x3f000000, 0x3f000000, 0x3f800000,
-	0x00000000, 0x00000000, 0x00000000, 0x00000000,
-	0x00000000, 0x00000000
-};
-
-unsigned int flaredata4[4] __attribute__((section(".data"))) = {0, 0, 0, 0};
-
-ZBPoint *zbval[4] __attribute__((section(".data"))) = {0};
-static unsigned int init_mp3[4] __attribute__((section(".data"))) = {0x06000000, 0, 0, 0};
-const char *glowtextures[2] __attribute__((section(".data"))) = {ro_glow128, 0};
-int flareTextureNum[8] __attribute__((section(".data"))) = {0};
+__asm__(".include \"asm/data/fx/zbtest.c.0/data.s\"");
+__asm__(".include \"asm/data/fx/zbtest.c.0/rodata.s\"");
 
 static const float lit4_vals[4] __attribute__((section(".lit4"))) = {
 	0.3f, 1.4f, 0.46666667f, 0.46666667f

@@ -103,6 +103,30 @@ def write_if_changed(path, text):
         f.write(text)
 
 
+def section_directive(op, name, sec):
+    if sec in NOBITS:
+        return '\t%s %s,"aw",@nobits' % (op, name)
+    if sec == ".text" or sec == ".vutext":
+        return '\t%s %s,"ax",@progbits' % (op, name)
+    if sec == ".rodata":
+        return '\t%s %s,"a",@progbits' % (op, name)
+    return '\t%s %s,"aw",@progbits' % (op, name)
+
+
+def data_asm(splitter, name, sec, a, b, lo=None, hi=None):
+    """Render a non-code piece or slice [lo, hi) for inclusion in a C unit."""
+    lo = a if lo is None else lo
+    hi = b if hi is None else hi
+    lines = ["\t.set push", "\t.set noreorder", "\t.set noat",
+             section_directive(".pushsection", name, sec), "\t.align 0"]
+    if sec in NOBITS:
+        splitter.emit_zero(lines, lo, hi)
+    else:
+        splitter.emit_data(lines, sec, lo, hi)
+    lines.extend(["\t.popsection", "\t.set pop"])
+    return lines
+
+
 def function_asm(name, start, end, insn, symbols, auto, word):
     """Render a function body for inclusion in a C translation unit."""
     prefix = re.sub(r"[^A-Za-z0-9_]", "_", name)
@@ -203,14 +227,7 @@ class Splitter:
                  "\t.set noreorder", "\t.set noat", "\t.set nomacro"]
         linemap = {}
         for name, sec, a, b in self.piece_names(pcs):
-            if sec in NOBITS:
-                lines.append('\t.section %s,"aw",@nobits' % name)
-            elif sec == ".text" or sec == ".vutext":
-                lines.append('\t.section %s,"ax",@progbits' % name)
-            elif sec == ".rodata":
-                lines.append('\t.section %s,"a",@progbits' % name)
-            else:
-                lines.append('\t.section %s,"aw",@progbits' % name)
+            lines.append(section_directive(".section", name, sec))
             lines.append("\t.align 0")
             if sec == ".text":
                 self.emit_code(lines, linemap, sec, a, b, bad)
@@ -366,8 +383,38 @@ class Splitter:
                     stats["words as .word"] += vu
                     stats["words as .word in .vutext"] += vu
                 stats["objects"] += 1
+                self.write_data_includes(asm_root, path, ob, pcs)
         self.write_build(bdir)
         return stats
+
+    def write_data_includes(self, asm_root, path, ob, pcs):
+        data_dir = os.path.join(asm_root, "data", "%s.%d" % (path, ob))
+        by_tag = {}
+        for name, sec, a, b in self.piece_names(pcs):
+            if sec == ".text":
+                continue
+            tag = name.lstrip(".")
+            by_tag[tag] = (name, sec, a, b)
+            os.makedirs(data_dir, exist_ok=True)
+            body = data_asm(self, name, sec, a, b)
+            write_if_changed(os.path.join(data_dir, "%s.s" % tag), "\n".join(body) + "\n")
+        src_path = os.path.join(self.root, "src", path)
+        if not by_tag or not os.path.exists(src_path):
+            return
+        with open(src_path) as f:
+            stub = f.read()
+        prefix = "asm/data/%s.%d/" % (path, ob)
+        pat = re.compile(r'\.include\s+\\?"' + re.escape(prefix) + r'([A-Za-z0-9_.]+)\.([0-9a-fA-F]+)_([0-9a-fA-F]+)\.s\\?"')
+        for m in pat.finditer(stub):
+            tag, lo_s, hi_s = m.group(1), m.group(2), m.group(3)
+            if tag not in by_tag:
+                continue
+            name, sec, a, b = by_tag[tag]
+            lo, hi = a + int(lo_s, 16), a + int(hi_s, 16)
+            if lo < a or hi > b or lo > hi:
+                raise SystemExit("data slice %s out of bounds for %s piece %s (0x%x..0x%x)" % (m.group(0), path, name, a, b))
+            body = data_asm(self, name, sec, a, b, lo, hi)
+            write_if_changed(os.path.join(data_dir, "%s.%s_%s.s" % (tag, lo_s, hi_s)), "\n".join(body) + "\n")
 
     def write_build(self, bdir):
         asm_objs, c_objs = [], []

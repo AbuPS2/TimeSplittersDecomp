@@ -19,6 +19,13 @@ MAX_BYTES = 2 * 1024 * 1024
 MARKER = b"Generated from the owner's " b"dump by tools/split.py"
 DATA_LINE = re.compile(rb"^\s*\.(word|byte|4byte|half|2byte|quad|long)\b")
 RUN = 64
+ASM_HEX_LINE = re.compile(
+    rb'^\s*"(?:\\t|\s)*\.(?:word|byte|4byte|half|2byte|quad|long)(?:\\t|\s)+(?:0x[0-9a-fA-F]+(?:,|\\t|\\n|"|\s)*)+$')
+ASM_HEX_RUN = 16
+HEX_WORD_LINE = re.compile(rb"^\s*(?:0x[0-9a-fA-F]{4,8}\s*,\s*){5,}")
+HEX_LINE_RUN = 4
+SECTION_HEX_ARRAY = re.compile(
+    rb"__attribute__\s*\(\s*\(\s*section\s*\([^)]+\)\s*\)\s*\)\s*=\s*\{([^{}]*)\}", re.S)
 
 
 def tracked(root):
@@ -69,10 +76,24 @@ def refuse(path, data):
     if MARKER in data:
         return "generated assembly"
     run = 0
+    asm_hex_run = 0
+    hex_line_run = 0
+    is_c = low.endswith((".c", ".h"))
     for line in data.split(b"\n"):
         run = run + 1 if DATA_LINE.match(line) else 0
         if run >= RUN:
             return "a run of %d data lines, which is assembly of game data" % RUN
+        if is_c:
+            asm_hex_run = asm_hex_run + 1 if ASM_HEX_LINE.match(line) else 0
+            if asm_hex_run >= ASM_HEX_RUN:
+                return "a run of %d inline asm hex data lines in C source" % ASM_HEX_RUN
+            hex_line_run = hex_line_run + 1 if HEX_WORD_LINE.match(line) else 0
+            if hex_line_run >= HEX_LINE_RUN:
+                return "raw hex word array dump in C source"
+    if is_c:
+        for m in SECTION_HEX_ARRAY.finditer(data):
+            if len(re.findall(rb"\b0x[0-9a-fA-F]{8}\b", m.group(1))) >= 12:
+                return "raw hex word array dump in C source"
     return None
 
 

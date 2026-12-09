@@ -35,6 +35,7 @@ ifeq ($(CHECK),tree)
 check:
 	$(Q)$(PYTHON) tools/check_tree.py .
 	$(Q)$(PYTHON) tools/test_tree.py .
+	$(Q)$(PYTHON) tools/test_check_tree.py
 	$(Q)$(PYTHON) tools/test_split.py
 else
 check: $(B)/SLUS_200.90
@@ -58,13 +59,14 @@ split:
 -include $(B)/units.mk
 
 FN_ASM := $(wildcard asm/fn/*.s)
+DATA_ASM := $(wildcard asm/data/*/*/*.s asm/data/*/*/*/*.s)
 
 $(B)/obj/%.o: asm/%.s
 	$(Q)mkdir -p $(dir $@)
 	$(Q)$(AS) $(ASFLAGS) $< -o $@
 
 define C_RULE
-$(1): src/$(basename $(patsubst $(B)/obj/%,%,$(basename $(1)))) tools/cc.py $(FN_ASM)
+$(1): src/$(basename $(patsubst $(B)/obj/%,%,$(basename $(1)))) tools/cc.py $(FN_ASM) $(DATA_ASM)
 	$$(Q)mkdir -p $$(dir $$@)
 	$$(Q)$$(PYTHON) tools/cc.py $$@ $$< -- $$(CC) $$(CFLAGS) -- $$(AS) $$(CASFLAGS)
 endef

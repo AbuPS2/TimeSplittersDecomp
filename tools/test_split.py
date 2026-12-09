@@ -4,7 +4,7 @@ import sys
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from split import code_words, function_asm, vu_words  # noqa: E402
+from split import code_words, data_asm, function_asm, vu_words  # noqa: E402
 
 
 class CodeWords(unittest.TestCase):
@@ -41,6 +41,37 @@ class FunctionAssembly(unittest.TestCase):
         self.assertIn("\t.set noreorder", lines)
         self.assertEqual(lines[-4:], ["\t.popsection", "\t.set pop", "\t.set reorder", "\t.set at"])
 
+
+class DataAssembly(unittest.TestCase):
+    def test_data_asm_wraps_slice_in_pushsection(self):
+        class Stub:
+            def __init__(self):
+                self.sec_addr = {".data": 0x1000}
+                self.sec_bytes = {".data": b"\x01\x00\x00\x00\x02\x00\x00\x00"}
+                self.symbols = {0x1000: ["tbl"]}
+                self.auto = {}
+
+            def label_cuts(self, a, b):
+                return []
+
+            def labels_at(self, addr):
+                return self.symbols.get(addr, [])
+
+            def emit_labels(self, lines, addr):
+                for n in self.labels_at(addr):
+                    lines.extend(["\t.globl " + n, n + ":"])
+
+            def word(self, sec, addr):
+                o = addr - self.sec_addr[sec]
+                return int.from_bytes(self.sec_bytes[sec][o:o + 4], "little")
+
+            def emit_data(self, lines, sec, a, b):
+                lines.append("\t.word\t0x%08x" % self.word(sec, a))
+
+        lines = data_asm(Stub(), ".data", ".data", 0x1000, 0x1008, 0x1000, 0x1004)
+        self.assertIn('\t.pushsection .data,"aw",@progbits', lines)
+        self.assertEqual(lines[-2:], ["\t.popsection", "\t.set pop"])
+
     def test_unrecognized_instruction_keeps_its_word(self):
         lines = function_asm("odd", 0x200, 0x204, {0x200: ("(bad)", "")}, {}, {},
                              lambda _addr: 0x12345678)
@@ -52,6 +83,37 @@ class FunctionAssembly(unittest.TestCase):
         self.assertIn("\t.set arch=r5900", lines)
         self.assertIn("\tmult\t$4,$4,$3", lines)
         self.assertEqual(lines[-4:], ["\t.popsection", "\t.set pop", "\t.set reorder", "\t.set at"])
+
+
+class DataAssembly(unittest.TestCase):
+    def test_data_asm_wraps_slice_in_pushsection(self):
+        class Stub:
+            def __init__(self):
+                self.sec_addr = {".data": 0x1000}
+                self.sec_bytes = {".data": b"\x01\x00\x00\x00\x02\x00\x00\x00"}
+                self.symbols = {0x1000: ["tbl"]}
+                self.auto = {}
+
+            def label_cuts(self, a, b):
+                return []
+
+            def labels_at(self, addr):
+                return self.symbols.get(addr, [])
+
+            def emit_labels(self, lines, addr):
+                for n in self.labels_at(addr):
+                    lines.extend(["\t.globl " + n, n + ":"])
+
+            def word(self, sec, addr):
+                o = addr - self.sec_addr[sec]
+                return int.from_bytes(self.sec_bytes[sec][o:o + 4], "little")
+
+            def emit_data(self, lines, sec, a, b):
+                lines.append("\t.word\t0x%08x" % self.word(sec, a))
+
+        lines = data_asm(Stub(), ".data", ".data", 0x1000, 0x1008, 0x1000, 0x1004)
+        self.assertIn('\t.pushsection .data,"aw",@progbits', lines)
+        self.assertEqual(lines[-2:], ["\t.popsection", "\t.set pop"])
 
 
 if __name__ == "__main__":
