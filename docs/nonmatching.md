@@ -6,3 +6,5 @@ One line per function that stays assembly after honest tries.
 - mem/mem.c: every function matches except memAlloc and the ones after it, where the program keeps the size in a2 and the result in a3 and the compiler swaps them. Not matched, unit stays asm.
 - timer/timers.c: timerTick matches as C but timerNew and timerRelease differ in address register reuse (the program repeats the array address in three registers and takes the last slot as base minus 24). Many tries with inline helpers and pointers. Unit stays asm.
 - libm sf_fabs, s_finite and sf_isnan: the compiler copies the float through a second register or schedules dsra32 later than the program does. Tried the newlib union macros and plain casts. Units stay asm.
+- libc stdio sscanf: the data pointer takes a1 in the compiler and a2 in the program, and the copy of the format string moves later. Tried many store orders. Unit stays asm.
+- libc string strcasecmp and stdlib mbtowc_r: the compiler picks other branch forms and sign extension than the program. Units stay asm.

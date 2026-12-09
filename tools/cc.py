@@ -66,6 +66,28 @@ def hazards(body):
     return out
 
 
+def label_nops(body):
+    """A load, then a label, then an instruction that reads the loaded register: the Sony assembler puts a nop
+    ahead of the label when that instruction is a branch."""
+    out = list(body)
+    n = 0
+    while n < len(out):
+        i = insn(out[n])
+        if i and i[0] == "lw":
+            k = n + 1
+            while k < len(out) and not insn(out[k]) and not out[k].strip().endswith(":"):
+                k += 1
+            if k < len(out) and out[k].strip().endswith(":"):
+                m = k + 1
+                while m < len(out) and (not insn(out[m])):
+                    m += 1
+                j = insn(out[m]) if m < len(out) else None
+                if j and BRANCH.match(j[0]) and reads(j, i[1][0]):
+                    out.insert(k, "\tnop")
+        n += 1
+    return out
+
+
 def compare_nops(body):
     """The compiler marks the delay after a float compare with a #nop comment. The Sony assembler makes it a nop."""
     out = list(body)
@@ -141,7 +163,7 @@ def main():
     body = [l for l in lines if not l.lstrip().startswith(".extern")]
     # The Sony assembler makes move as daddu rd,rs,zero. The GNU assembler makes or.
     body = [re.sub(r"^(\s*)move\t(\$\w+),(\$\w+)", r"\1daddu\t\2,\3,$0", l) for l in body]
-    body = div_nops(hazards(compare_nops(body)))
+    body = div_nops(hazards(label_nops(compare_nops(body))))
     body = [r5900_mult(re.sub(r"^(\s*)break\t(\d+)$", r"\1break\t0,\2", l)) for l in body]
     open(s, "w").write("\n".join(ext + body))
     subprocess.run(asm + [s, "-o", out], check=True)
