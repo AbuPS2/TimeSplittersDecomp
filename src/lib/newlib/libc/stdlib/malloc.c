@@ -1,2 +1,13 @@
-/* TimeSplitters (USA) v2.00, lib/newlib/libc/stdlib/malloc.c. Assembly stands as the body until C replaces it. */
-__asm__(".include \"asm/lib/newlib/libc/stdlib/malloc.c.0.s\"");
+extern int *_impure_ptr __attribute__((section(".data")));
+extern void *_malloc_r(int *reent, unsigned long n);
+extern void _free_r(int *reent, void *p);
+
+void *malloc(unsigned long n)
+{
+	return _malloc_r(_impure_ptr, n);
+}
+
+void free(void *p)
+{
+	_free_r(_impure_ptr, p);
+}

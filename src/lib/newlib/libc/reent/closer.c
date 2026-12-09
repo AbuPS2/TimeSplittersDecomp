@@ -1,2 +1,13 @@
-/* TimeSplitters (USA) v2.00, lib/newlib/libc/reent/closer.c. Assembly stands as the body until C replaces it. */
-__asm__(".include \"asm/lib/newlib/libc/reent/closer.c.0.s\"");
+struct _reent { int _errno; };
+extern int errno __attribute__((section(".bss")));
+extern int close(int fd);
+
+int _close_r(struct _reent *ptr, int fd)
+{
+	int ret;
+
+	errno = 0;
+	if ((ret = close(fd)) == -1 && errno != 0)
+		ptr->_errno = errno;
+	return ret;
+}
