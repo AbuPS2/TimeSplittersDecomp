@@ -102,7 +102,7 @@ def function_asm(name, start, end, insn, symbols, auto, word):
             target = Splitter.target(ops)
             if target is not None and start <= target < end:
                 targets.add(target)
-    lines = ["\t.set noreorder", "\t.set noat", "\t.globl " + name, name + ":"]
+    lines = ["\t.set noreorder", "\t.set noat", "\t.p2align 3", "\t.globl " + name, name + ":"]
     for addr in range(start, end, 4):
         if addr in targets:
             lines.append(".L%s_%08x:" % (prefix, addr))
@@ -124,7 +124,12 @@ def function_asm(name, start, end, insn, symbols, auto, word):
             text += "\t" + ops
         if text.startswith(".word") or not mn or mn in (".word", "(bad)") or mn.startswith("."):
             text = ".word\t0x%08x" % word(addr)
-        lines.append("\t" + text)
+        rendered = "\t" + text
+        if re.match(r"\s*(mult|multu)1?\t\$\d+,\$\d+,\$\d+$", rendered) or re.match(
+                r"\s*(div|divu)1\t|\s*(mflo|mfhi|mtlo|mthi)1\t", rendered):
+            lines.extend(["\t.set push", "\t.set arch=r5900", rendered, "\t.set pop"])
+        else:
+            lines.append(rendered)
     lines.extend(["\t.set reorder", "\t.set at"])
     return lines
 

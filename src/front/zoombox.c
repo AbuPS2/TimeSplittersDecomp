@@ -1,2 +1,51 @@
-/* TimeSplitters (USA) v2.00, front/zoombox.c. Assembly stands as the body until C replaces it. */
-__asm__(".include \"asm/front/zoombox.c.0.s\"");
+/* TimeSplitters (USA) v2.00, front/zoombox.c. */
+typedef struct {
+	int x0, y0, x1, y1;
+} Rect;
+
+typedef struct {
+	Rect rect;
+	int fill;
+	int x, y, w, h;
+	int timer;
+} ZoomBox;
+
+typedef struct {
+	int pad0[5];
+	int tex;
+} TexName;
+
+extern void preloadAddTexName(char *name, int flags);
+extern TexName *preloadGetTexName(char *name);
+extern void dlFillRectangle(int x0, int y0, int x1, int y1);
+extern void dlSelectTextureKick(int tex);
+extern void dlTextureRectangle(int x0, int y0, int x1, int y1, int u0, int v0, int u1, int v1, int col);
+
+char texturefile[] = "host0:textures/misc/mm_edge.qpm";
+ZoomBox zoomboxes[4] = {{{0}}};
+static int texturenum;
+
+void zoomboxPreload(void)
+{
+	preloadAddTexName(texturefile, 0);
+}
+
+void zoomboxReset(void)
+{
+	texturenum = preloadGetTexName(texturefile)->tex;
+}
+
+__asm__(".include \"asm/fn/zoomboxDraw.s\"");
+
+__asm__(".include \"asm/fn/zoomboxInit.s\"");
+
+__asm__(".include \"asm/fn/zoomboxSet.s\"");
+
+__asm__(".include \"asm/fn/zoomboxTick.s\"");
+
+void zoomboxGfx(int n)
+{
+	ZoomBox *z = &zoomboxes[n];
+
+	zoomboxDraw(z->x, z->y, z->x + z->w - 1, z->y + z->h - 1, z->fill, 0x7f7f7f7f);
+}
