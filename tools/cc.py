@@ -15,7 +15,7 @@ import sys
 
 BRANCH = re.compile(r"^(b\w*|j|jr|jal|jalr)$")
 STORE = re.compile(r"^(s[bhwdq]|sw[cl]\d|sd[cl]\d|s\.s|s\.d|mtc[012]|dmtc[012]|c\.\w+\.\w|mult\w*|div\w*)$")
-LOADS = re.compile(r"^(lwc1|li\.s|l\.s|mfc1)$")
+LOADS = re.compile(r"^(mfc1)$")
 
 
 def insn(line):
@@ -36,8 +36,8 @@ def reads(i, reg):
 
 def hazards(body):
     """The Sony assembler puts nops where an instruction reads a register at once after a coprocessor load or a
-    move from the coprocessor: two after lwc1, li.s and l.s, one after mfc1. The GNU assembler for mips4 puts
-    none. When the delay slot of j or jr reads the loaded register, the Sony assembler moves it ahead of the
+    move from the coprocessor: one after mfc1. Loads with lwc1, li.s and l.s get none. The GNU assembler for mips4
+    puts none. When the delay slot of j or jr reads the loaded register, the Sony assembler moves it ahead of the
     jump and leaves a nop in the slot."""
     out = list(body)
     n = len(out) - 1
@@ -66,6 +66,43 @@ def hazards(body):
     return out
 
 
+def div_nops(body):
+    """The Sony assembler puts two nops before every div.s. When div.s fills the delay slot of a call, it moves
+    the div.s ahead of the call behind the two nops and the instruction before the call takes the slot."""
+    out = []
+    n = 0
+    while n < len(body):
+        i = insn(body[n])
+        if i and i[0] in ("jal", "jalr", "j", "jr") and n + 1 < len(body):
+            d = insn(body[n + 1])
+            if d and d[0] == "div.s":
+                k = len(out) - 1
+                while k >= 0:
+                    c = insn(out[k])
+                    if out[k].strip().endswith(":") or (c and BRANCH.match(c[0])):
+                        k = -1
+                    elif c and c[1][0] not in d[1][1:]:
+                        break
+                    else:
+                        k -= 1
+                prev = out[k] if k >= 0 else "\tnop"
+                if prev != "\tnop":
+                    del out[k]
+                out += ["\tnop", "\tnop", body[n + 1], body[n], prev]
+                n += 2
+                continue
+        if i and i[0] == "div.s":
+            have = 0
+            k = len(out) - 1
+            while k >= 0 and have < 2 and out[k].strip() == "nop":
+                have += 1
+                k -= 1
+            out += ["\tnop"] * (2 - have)
+        out.append(body[n])
+        n += 1
+    return out
+
+
 def r5900_mult(line):
     """The three operand mult, multu, mult1 and multu1 of the R5900 need its architecture in the GNU assembler.
     Only that line is assembled for it, so no nop follows mtc1 and mflo. The Sony assembler writes break N in
@@ -87,7 +124,7 @@ def main():
     body = [l for l in lines if not l.lstrip().startswith(".extern")]
     # The Sony assembler makes move as daddu rd,rs,zero. The GNU assembler makes or.
     body = [re.sub(r"^(\s*)move\t(\$\w+),(\$\w+)", r"\1daddu\t\2,\3,$0", l) for l in body]
-    body = hazards(body)
+    body = div_nops(hazards(body))
     body = [r5900_mult(re.sub(r"^(\s*)break\t(\d+)$", r"\1break\t0,\2", l)) for l in body]
     open(s, "w").write("\n".join(ext + body))
     subprocess.run(asm + [s, "-o", out], check=True)
