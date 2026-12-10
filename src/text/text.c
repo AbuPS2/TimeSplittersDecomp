@@ -51,6 +51,7 @@ Font fonts[5] = {
 	{ itckabelfont, itckabelfontextra, itckabelgrid, 17, -1, 12 },
 };
 
+#ifndef VERSION_US110
 __asm__(
 	".pushsection .data,\"aw\",@progbits\n"
 	"\t.globl ascii8to7\n"
@@ -80,9 +81,35 @@ __asm__(
 	"\t.word 0x530c0f41, 0x00000000\n"
 	"\t.popsection\n"
 );
+#endif
 
 int texnum_text_gfx[10] = { 0 };
 
+#ifdef VERSION_EU
+__asm__(".include \"asm/data/text/text.c.0/sdata.s\"");
+__asm__(
+	".pushsection .sbss,\"aw\",@nobits\n"
+	"\t.align 0\n"
+	"\t.globl fontcaps_texnum\n"
+	"fontcaps_texnum:\n"
+	"\t.space 4\n"
+	"\t.popsection\n"
+);
+#elif defined(VERSION_US110)
+int h09fontentries = 0x60;
+int h07fontentries = 0x60;
+Font *curfont __attribute__((section(".sdata"))) = fonts;
+__asm__(
+	".pushsection .sdata,\"aw\",@progbits\n"
+	"\t.globl done.96\n"
+	"done.96:\n"
+	"\t.byte 0x00\n"
+	"\t.globl fontflags\n"
+	"fontflags:\n"
+	"\t.byte 0x00, 0x00, 0x00\n"
+	"\t.popsection\n"
+);
+#else
 int h09fontentries = 0x60;
 int h07fontentries = 0x60;
 Font *curfont __attribute__((section(".sdata"))) = 0;
@@ -108,8 +135,18 @@ __asm__(
 	"\t.space 4\n"
 	"\t.popsection\n"
 );
+#endif
 
 void textPreload(void) {
+#ifdef VERSION_US110
+	preloadAddTexName("host0:textures/misc/font07.qpm", 0);
+	preloadAddTexName("host0:textures/misc/newsfont.qpm", 0);
+	if (lvlevelnum != 104) {
+		preloadAddTexName("host0:textures/misc/font09.qpm", 0);
+		preloadAddTexName("host0:textures/misc/squarefont.qpm", 0);
+		preloadAddTexName("host0:textures/misc/itckabelfont.qpm", 0);
+	}
+#else
 	preloadAddTexName(s_font07, 0);
 	preloadAddTexName(s_newsfont, 0);
 	preloadAddTexName(s_squarefont, 0);
@@ -117,9 +154,21 @@ void textPreload(void) {
 		preloadAddTexName(s_font09, 0);
 		preloadAddTexName(s_itckabelfont, 0);
 	}
+#endif
 }
 
 void textRestart(void) {
+#ifdef VERSION_US110
+	fonts[1].texnum = preloadGetTexName("host0:textures/misc/font07.qpm")->texnum;
+	fonts[2].texnum = preloadGetTexName("host0:textures/misc/newsfont.qpm")->texnum;
+	if (lvlevelnum != 104) {
+		fonts[0].texnum = preloadGetTexName("host0:textures/misc/font09.qpm")->texnum;
+		fonts[3].texnum = preloadGetTexName("host0:textures/misc/squarefont.qpm")->texnum;
+		fonts[4].texnum = preloadGetTexName("host0:textures/misc/itckabelfont.qpm")->texnum;
+	}
+	fontflags = 0;
+	textSelect(1);
+#else
 	fonts[1].texnum = preloadGetTexName(s_font07)->texnum;
 	fonts[2].texnum = preloadGetTexName(s_newsfont)->texnum;
 	fonts[3].texnum = preloadGetTexName(s_squarefont)->texnum;
@@ -131,6 +180,7 @@ void textRestart(void) {
 	fontflags = 0;
 	textSelect(1);
 	curfont = fonts;
+#endif
 }
 
 __asm__(
@@ -172,9 +222,16 @@ int textHeight(const char *s) {
 
 __asm__(
 	".pushsection .rodata,\"a\",@progbits\n"
+#ifdef VERSION_US110
+	"\t.p2align 3\n"
+#else
 	"\t.p2align 4\n"
+#endif
 	"\t.popsection\n"
 	".pushsection .text,\"ax\",@progbits\n"
 	"\t.include \"asm/fn/textSize.s\"\n"
+#ifdef VERSION_US110
+	"\t.p2align 3\n"
+#endif
 	"\t.popsection\n"
 );

@@ -131,7 +131,9 @@ u16 pitches[576] __attribute__((section(".bss")));
 char msgbox_msg[1048] __asm__("msgbox_msg__01fb2528") __attribute__((section(".bss")));
 int (*msgbox_func)(void) __asm__("msgbox_func__003afe2c") __attribute__((section(".sbss")));
 int msgbox_colour __asm__("msgbox_colour__003afe30") __attribute__((section(".sbss")));
+#ifndef VERSION_US110
 int msgbox_colour2 __attribute__((section(".sbss")));
+#endif
 
 void *malloc(int size);
 void free(void *ptr);
@@ -159,7 +161,11 @@ FrontBox *frontGetBox(PageInfo *p, int id);
 void makebox(void *box, short x, short y, short w, short h, int col, int flag, void *fn);
 int std_menumake(void *boxes, Menu *m);
 
+#ifdef VERSION_US110
+static void menutick(PageInfo *page, Menu *m) __asm__("menutick__00206060");
+#else
 static void menutick(PageInfo *page, Menu *m) __asm__("menutick__002062c0");
+#endif
 void pagedrawbg(PageInfo *page, char *title);
 void soundselect_pageDraw(PageInfo *page);
 void soundselect_pageTick(PageInfo *page);
@@ -174,7 +180,33 @@ static void main_pageTick(PageInfo *page) __asm__("main_pageTick__002073c0");
 
 extern ZoomBox zoomboxes[];
 
+#ifdef VERSION_US110
+__asm__(".include \"asm/data/sound/soundtool.c.0/data.s\"");
+__asm__("\t.pushsection .rodata,\"a\",@progbits\n_st_rodata_start:\n\t.popsection\n.include \"asm/data/sound/soundtool.c.0/rodata.s\"");
+__asm__(".include \"asm/data/sound/soundtool.c.0/sdata.s\"");
+__asm__(".include \"asm/data/sound/soundtool.c.0/lit4.s\"");
+extern const char _st_rodata_start[];
+
+typedef struct {
+    int cursound;
+    short *adsr;
+    int pad0[2];
+    int c0;
+    int pad1;
+    char bak[8];
+} SndToolState;
+extern SndToolState snd __attribute__((section(".sdata")));
+extern int first_sound __attribute__((section(".sdata")));
+extern int envmax[6];
+extern GvVal gv_volume;
+extern Menu main_menu;
+extern MenuItem i0000[12];
+#else
+#ifdef VERSION_EU
+__asm__(".include \"asm/data/sound/soundtool.c.0/rodata.0000_0218.s\"");
+#else
 __asm__(".include \"asm/data/sound/soundtool.c.0/rodata.0000_0220.s\"");
+#endif
 __asm__(".include \"asm/data/sound/soundtool.c.0/lit4.s\"");
 
 int envmax[6] __attribute__((section(".data"))) = {
@@ -211,6 +243,7 @@ struct {
     int pad1;
     char bak[8];
 } snd __attribute__((section(".sdata"))) = {0, 0, {0, 0}, 0x000a3b7d, 0, "%s.bak"};
+#endif
 
 __asm__(".include \"asm/fn/calcPitches.s\"");
 
@@ -300,6 +333,7 @@ static void menutick(PageInfo *page, Menu *m) {
 
 __asm__(".include \"asm/fn/pagedrawbg.s\"");
 
+#ifndef VERSION_US110
 int first_sound __attribute__((section(".sdata"))) = 0;
 
 Menu soundselect_menu __attribute__((section(".data"))) = {
@@ -340,12 +374,17 @@ void soundselect_pageDraw(PageInfo *page) {
     dlSetBlend(1);
     pagedrawbg(page, "SOUND SELECT");
 }
+#else
+__asm__(".include \"asm/fn/soundselect_pageDraw.s\"");
+#endif
 
 __asm__(".include \"asm/fn/soundselect_pageTick.s\"");
 
+#ifndef VERSION_US110
 PageDef message_page __asm__("message_page__00329538") __attribute__((section(".data"))) = {
     (void (*)(PageInfo *))message_pageTick, (void (*)(PageInfo *))message_pageDraw, 0, 0
 };
+#endif
 
 static void message_pageDraw(void) {
     zoomboxGfx(0);
@@ -372,6 +411,7 @@ static void message_pageTick(void) {
 
 __asm__(".include \"asm/fn/startMessage.s\"");
 
+#ifndef VERSION_US110
 DispVal disp_vol __attribute__((section(".data"))) = {
     100, 0x485, 0, 0
 };
@@ -402,12 +442,22 @@ MenuItem i0000[12] __attribute__((section(".data"))) = {
 PageDef main_page __asm__("main_page__00329710") __attribute__((section(".data"))) = {
     main_pageTick, main_pageDraw, 2, 0
 };
+#endif
 
 __asm__(".include \"asm/fn/envelope_draw.s\"");
 
-__asm__(".include \"asm/data/sound/soundtool.c.0/rodata.02a0_0320.s\"");
+#ifdef VERSION_US110
 __asm__(".include \"asm/fn/adsrvalue_draw.s\"");
 __asm__(".include \"asm/fn/main_pageDraw.s\"");
+#else
+#ifdef VERSION_EU
+__asm__(".include \"asm/data/sound/soundtool.c.0/rodata.0298_0318.s\"");
+#else
+__asm__(".include \"asm/data/sound/soundtool.c.0/rodata.02a0_0320.s\"");
+#endif
+__asm__(".include \"asm/fn/adsrvalue_draw.s\"");
+__asm__(".include \"asm/fn/main_pageDraw.s\"");
+#endif
 
 static void main_pageTick(PageInfo *page) {
     int note;
@@ -435,7 +485,11 @@ static void main_pageTick(PageInfo *page) {
     } else if (joyNewBut(0) & 0x40) {
         if (page->cur == 12) {
             sounddataSave();
+#ifdef VERSION_US110
+            startMessage((char *)(_st_rodata_start + 0x3758), 0x7f7f7f80U, 0);
+#else
             startMessage("Sound data saved.", 0x7f7f7f80U, 0);
+#endif
         } else if (page->cur == 2) {
             first_sound = 0x80000000;
         }
@@ -471,6 +525,54 @@ static void main_pageTick(PageInfo *page) {
     page->numboxes += std_menumake(page->boxes + page->numboxes, &main_menu);
 }
 
+#ifdef VERSION_EU
+__asm__(
+    "\t.pushsection .sdata,\"aw\",@progbits\n"
+    "\t.p2align 3\n"
+    "\t.asciz \"%d\"\n"
+    "\t.p2align 3\n"
+    "st_s_save:\n"
+    "\t.asciz \"SAVE!\"\n"
+    "\t.p2align 3\n"
+    "st_s_vol:\n"
+    "\t.asciz \"Volume\"\n"
+    "\t.p2align 3\n"
+    "st_s_pitch:\n"
+    "\t.asciz \"Pitch\"\n"
+    "\t.p2align 3\n"
+    "st_s_rr:\n"
+    "\t.asciz \"RR\"\n"
+    "\t.p2align 3\n"
+    "st_s_sl:\n"
+    "\t.asciz \"SL\"\n"
+    "\t.p2align 3\n"
+    "st_s_sr:\n"
+    "\t.asciz \"SR\"\n"
+    "\t.p2align 3\n"
+    "st_s_dr:\n"
+    "\t.asciz \"DR\"\n"
+    "\t.p2align 3\n"
+    "st_s_ar:\n"
+    "\t.asciz \"AR\"\n"
+    "\t.p2align 3\n"
+    "st_s_sound:\n"
+    "\t.asciz \"Sound:\"\n"
+    "\t.p2align 3\n"
+    "\t.asciz \"%.2f\"\n"
+    "\t.p2align 3\n"
+    "\t.asciz \"Orig.\"\n"
+    "\t.p2align 3\n"
+    "\t.asciz \"N +%d\"\n"
+    "\t.p2align 3\n"
+    "\t.asciz \"N %d\"\n"
+    "\t.p2align 3\n"
+    "\t.asciz \"O +%d\"\n"
+    "\t.p2align 3\n"
+    "\t.asciz \"O %d\"\n"
+    "\t.p2align 3\n"
+    "\t.popsection\n"
+);
+#elif !defined(VERSION_US110)
 __asm__(
     ".include \"asm/data/sound/soundtool.c.0/sdata.p1.0000_000c.s\"\n"
     "\t.pushsection .sdata.p1,\"aw\",@progbits\nst_s_save:\n\t.popsection\n"
@@ -492,5 +594,6 @@ __asm__(
     "\t.pushsection .sdata.p1,\"aw\",@progbits\nst_s_sound:\n\t.popsection\n"
     ".include \"asm/data/sound/soundtool.c.0/sdata.p1.004c_0084.s\""
 );
+#endif
 
 __asm__(".include \"asm/fn/soundtoolStart.s\"");

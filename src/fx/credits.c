@@ -19,6 +19,21 @@ void creditsBgGfx(void);
 void creditsTextGfx(void);
 void creditsSetQuad(TunnelData *td, int s0, int s1, int quad);
 
+#ifdef VERSION_US110
+__asm__(".include \"asm/data/fx/credits.c.0/data.s\"");
+__asm__(".include \"asm/data/fx/credits.c.0/rodata.s\"");
+__asm__(".include \"asm/data/fx/credits.c.0/sdata.s\"");
+__asm__(".include \"asm/data/fx/credits.c.0/lit4.s\"");
+
+extern TunnelData *currenttunneldata;
+extern TunnelData *tunnelDataHead;
+extern float creditstime;
+void creditsTextReset(void);
+void creditsRestartTunnel(void);
+void creditsTextTick(void);
+
+__asm__(".include \"asm/fn/creditsPreload.s\"");
+#else
 CreditsTextEntry creditsText[183] __attribute__((section(".data"))) = {
 	{0x00000000, 0x00000000, 0x00000000, 0x00000004, 0x00000000, 0.0f, 0.0f},
 	{0x00000004, 0x80808080, 0x00000080, 0x00000002, 0x000001f2, 0.0f, 0.0f},
@@ -295,6 +310,9 @@ __asm__("
 \t.word 0x54442d18, 0x401921fb, 0x54442d18, 0x400921fb\n
 \t.word 0x54442d18, 0x400921fb\n
 ");
+#ifdef VERSION_EU
+__asm__("\t.section .rodata,\"a\",@progbits\n\t.asciz \"cyberbrain\"\n\t.p2align 3\n");
+#endif
 
 extern float creditstime;
 void creditsTextReset(void);
@@ -309,11 +327,17 @@ void creditsPreload(void)
 		preloadAddTexName(*p++, 0);
 	} while (--i >= 0);
 }
+#endif
 
 void creditsReset(void)
 {
+#ifdef VERSION_US110
+	currenttunneldata = (TunnelData *)memAlloc(sizeof(TunnelData) * 40, 1);
+	memset(currenttunneldata, 0, sizeof(TunnelData) * 40);
+#else
 	tunnelDataHead = (TunnelData *)memAlloc(sizeof(TunnelData) * 40, 1);
 	memset(tunnelDataHead, 0, sizeof(TunnelData) * 40);
+#endif
 	creditsBgReset();
 	creditsTextReset();
 	creditstime = 0.0f;
@@ -321,12 +345,24 @@ void creditsReset(void)
 
 void creditsEnd(void)
 {
+#ifdef VERSION_US110
+	currenttunneldata = 0;
+#else
 	tunnelDataHead = 0;
+#endif
 }
 
+#ifdef VERSION_US110
+__asm__(".include \"asm/fn/creditsTick.s\"");
+__asm__(".include \"asm/fn/creditsGfx.s\"");
+#else
 void creditsTick(void)
 {
+#ifdef VERSION_EU
+	creditstime += updateframesf * (1.0f / 50.0f);
+#else
 	creditstime += updateframesf * (1.0f / 60.0f);
+#endif
 	creditsBgTick();
 	creditsTextTick();
 }
@@ -340,7 +376,11 @@ void creditsGfx(void)
 	ipMotionBlur(blur);
 	if (creditstime < 1.9f) {
 		dlSetBlend(1);
+#ifdef VERSION_EU
+		dlFillRectangle(0, 0, 640, 256, 127);
+#else
 		dlFillRectangle(0, 0, 640, 224, 127);
+#endif
 	}
 }
 
@@ -357,6 +397,7 @@ int currenttunnelsection __attribute__((section(".sdata"))) = 0;
 float randomsinewavetime __attribute__((section(".sdata"))) = 0.0f;
 float randomsinewaveintensity __attribute__((section(".sdata"))) = 0.0f;
 float creditstime __attribute__((section(".sdata"))) = 0.0f;
+#endif
 
 __asm__(".include \"asm/fn/creditsRestartTunnel.s\"");
 __asm__(".include \"asm/fn/creditsBgReset.s\"");
@@ -371,9 +412,20 @@ __asm__(".include \"asm/fn/creditsTextTick.s\"");
 __asm__(".include \"asm/fn/creditsCalcTextWave.s\"");
 __asm__(".include \"asm/fn/creditsTextGfx.s\"");
 
+#ifndef VERSION_US110
+#ifdef VERSION_EU
+__asm__("
+\t.section .lit4\n
+\t.word 0x3f99999a, 0x4883d600, 0x3dcccccd, 0x3f266666\n
+\t.word 0x3c23d70a, 0x3f99999a, 0x3bc49ba6, 0x3b03126f\n
+\t.word 0x40490fdb, 0x43a2f983, 0x40490fdb\n
+");
+#else
 __asm__("
 \t.section .lit4\n
 \t.word 0x3f99999a, 0x4883d600, 0x3dcccccd, 0x3f266666\n
 \t.word 0x3c23d70a, 0x3bc49ba6, 0x3b03126f, 0x40490fdb\n
 \t.word 0x43a2f983, 0x40490fdb\n
 ");
+#endif
+#endif

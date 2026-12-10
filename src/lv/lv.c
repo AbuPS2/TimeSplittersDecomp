@@ -5,7 +5,11 @@ typedef unsigned short u16;
 typedef unsigned int u32;
 
 typedef struct {
+#ifdef VERSION_US110
+    const char *name;
+#else
     short textid;
+#endif
     int levelid;
     int tune;
     int skyprop;
@@ -33,7 +37,49 @@ extern int joy_justdisconnected;
 extern Player *currentplayer;
 extern void *mmtempbuffer;
 
+int lvgamenum __attribute__((section(".sdata"))) = 2;
+static int lv_sdata_pad __attribute__((section(".sdata"))) = 0;
+
 LvInfo lvinfo[] __attribute__((section(".data"))) = {
+#ifdef VERSION_US110
+    { "Prison", 1, 0, -1, 0, 0x00000080 },
+    { "Village", 2, 14, 204, 0, 0x00000080 },
+    { "NSA1", 3, 0, -1, 0, 0x00000080 },
+    { "Outskirts", 4, 0, -1, 0, 0x00000080 },
+    { "Chemical Plant", 5, 24, -1, 0, 0x50c8ff80 },
+    { "Test", 6, 0, -1, 0, 0x00000080 },
+    { "Asylum", 7, 0, -1, 0, 0x00000080 },
+    { "Mansion", 8, 11, 208, 0, 0x00000080 },
+    { "Planet-X", 9, 12, 210, 0, 0x00000080 },
+    { "Compound", 10, 23, 205, 0, 0x00000080 },
+    { "Streets", 11, 6, 206, 0, 0x00000080 },
+    { "Warzone", 12, 16, 205, 0, 0x00000080 },
+    { "Site", 13, 17, 207, 0, 0x00000080 },
+    { "Cyberden", 14, 10, -1, 0, 0x00000080 },
+    { "Bank", 15, 7, -1, 0, 0x50c8ff80 },
+    { "Graveyard", 16, 9, 211, 0, 0x00000080 },
+    { "Spaceship", 17, 22, -1, 0, 0x00000080 },
+    { "Mall", 18, 26, -1, 0, 0x50c8ff80 },
+    { "spare12", 19, 0, -1, 0, 0x00000080 },
+    { "spare11", 20, 0, -1, 0, 0x00000080 },
+    { "Chinese", 21, 8, 212, 0, 0x00000080 },
+    { "Castle", 22, 13, 206, 0, 0x00000080 },
+    { "Tomb", 23, 15, 209, 0, 0x00000080 },
+    { "Docks", 24, 18, 203, 0, 0x00000080 },
+    { "Ron", 25, 3, -1, 0, 0x00000080 },
+    { "Tomb", 26, 15, -1, 0, 0x00000080 },
+    { "Spaceways", 27, 20, 209, 0, 0x50c8ff80 },
+    { "Tech", 28, 5, -1, 0, 0x00000080 },
+    { "spare2", 29, 0, -1, 0, 0x00000080 },
+    { "spare1", 30, 0, -1, 0, 0x00000080 },
+    { "tileset", 100, 0, -1, 0, 0x00000080 },
+    { "frontred", 101, 0, -1, 0, 0x00000080 },
+    { "frontmpg", 102, 27, -1, 0, 0x00000080 },
+    { "mapmaker", 103, 25, -1, 0, 0x00000080 },
+    { "dummy", 104, 0, -1, 0, 0x00000080 },
+    { "credits", 105, 21, -1, 0, 0x00000080 },
+    { 0, 0, 0, -1, 0, 0x00000080 },
+#else
     { 0x0330,   1,  0,   -1, 0, 0x00000080 },
     { 0x0331,   2, 14,  204, 0, 0x00000080 },
     { 0x0332,   3,  0,   -1, 0, 0x00000080 },
@@ -71,10 +117,8 @@ LvInfo lvinfo[] __attribute__((section(".data"))) = {
     { 0x0352, 104,  0,   -1, 0, 0x00000080 },
     { 0x0353, 105, 21,   -1, 0, 0x00000080 },
     { 0x0000,   0,  0,   -1, 0, 0x00000080 },
+#endif
 };
-
-int lvgamenum __attribute__((section(".sdata"))) = 2;
-static int lv_sdata_pad __attribute__((section(".sdata"))) = 0;
 
 int strcasecmp(const char *s1, const char *s2);
 int atoi(const char *s);
@@ -260,11 +304,19 @@ void propTickPlayer(void);
 
 int lvGetNumFromName(const char *name) {
     int i;
+#ifdef VERSION_US110
+    for (i = 0; lvinfo[i].name; i++) {
+        if (strcasecmp(name, lvinfo[i].name) == 0) {
+            return lvinfo[i].levelid;
+        }
+    }
+#else
     for (i = 0; languages[cur_language][lvinfo[i].textid]; i++) {
         if (strcasecmp(name, languages[cur_language][lvinfo[i].textid]) == 0) {
             return lvinfo[i].levelid;
         }
     }
+#endif
     return atoi(name);
 }
 
@@ -291,11 +343,19 @@ int lvGetTuneNum(void) {
         }
         return 0;
     }
+#ifdef VERSION_US110
+    for (i = 0; lvinfo[i].name; i++) {
+        if (lvinfo[i].levelid == lvlevelnum) {
+            return lvinfo[i].tune;
+        }
+    }
+#else
     for (i = 0; languages[cur_language][lvinfo[i].textid]; i++) {
         if (lvinfo[i].levelid == lvlevelnum) {
             return lvinfo[i].tune;
         }
     }
+#endif
     return 0;
 }
 
@@ -304,7 +364,11 @@ int lvnumplayers __attribute__((section(".sdata"))) = 0;
 
 int lvGetSkyPropNum(void) {
     int i = 0;
+#ifdef VERSION_US110
+    while (lvinfo[i].name) {
+#else
     while (languages[cur_language][lvinfo[i].textid]) {
+#endif
         if (lvinfo[i].levelid == lvlevelnum) {
             return lvinfo[i].skyprop;
         }
@@ -315,7 +379,11 @@ int lvGetSkyPropNum(void) {
 
 int lvGetGlowTexNum(void) {
     int i = 0;
+#ifdef VERSION_US110
+    while (lvinfo[i].name) {
+#else
     while (languages[cur_language][lvinfo[i].textid]) {
+#endif
         if (lvinfo[i].levelid == lvlevelnum) {
             return lvinfo[i].glowtex;
         }
@@ -326,7 +394,11 @@ int lvGetGlowTexNum(void) {
 
 u32 lvGetBgCol(void) {
     int i = 0;
+#ifdef VERSION_US110
+    while (lvinfo[i].name) {
+#else
     while (languages[cur_language][lvinfo[i].textid]) {
+#endif
         if (lvinfo[i].levelid == lvlevelnum) {
             return lvinfo[i].bgcol;
         }
@@ -380,6 +452,13 @@ void lvResetBefore(void) {
     bglightReset();
 }
 
+#ifdef VERSION_US110
+char loadingtexfilenames[3][100] __attribute__((section(".bss"), aligned(8)));
+int loadingtexnum[4] __attribute__((section(".bss"), aligned(16)));
+int sprintf(char *s, const char *fmt, ...);
+void preloadAddTexName(const char *name, int flag);
+#endif
+
 void lvPreload(void) {
     textPreload();
     switch (lvlevelnum) {
@@ -392,7 +471,17 @@ void lvPreload(void) {
         mapmakerPreload();
         break;
     case 104:
+#ifdef VERSION_US110
+    {
+        int i;
+        for (i = 0; i < 3; i++) {
+            sprintf(loadingtexfilenames[i], "host0:textures/misc/loading%db.qpm", i + 1);
+            preloadAddTexName(loadingtexfilenames[i], 0);
+        }
+    }
+#else
         loadingPreload();
+#endif
         break;
     case 105:
         creditsPreload();
@@ -470,7 +559,9 @@ void lvResetAfter(void) {
         memdbReset(1);
         playerReset();
         musicReset();
+#ifndef VERSION_US110
         loadingReset();
+#endif
         break;
     case 105:
         memdbReset(2);
@@ -620,7 +711,9 @@ void lvTickAfter(void) {
     case 104:
         windowTick();
         windowSet(currentplayer->x1, currentplayer->y1, currentplayer->x2, currentplayer->y2);
+#ifndef VERSION_US110
         loadingTick();
+#endif
         break;
     case 103:
         windowTick();
@@ -696,12 +789,21 @@ void lvTickPlayer(void) {
     }
 }
 
+#ifdef VERSION_US110
+__asm__(
+    "\t.pushsection .rodata,\"a\",@progbits\n"
+    "\t.p2align 3\n"
+    "\t.popsection\n"
+    ".include \"asm/data/lv/lv.c.0/rodata.01a8_0400.s\""
+);
+#else
 __asm__(
     "\t.pushsection .rodata,\"a\",@progbits\n"
     "\t.align 4\n"
     "\t.popsection\n"
     ".include \"asm/data/lv/lv.c.0/rodata.00e0_0180.s\""
 );
+#endif
 
 __asm__(".include \"asm/fn/lvGfx.s\"");
 

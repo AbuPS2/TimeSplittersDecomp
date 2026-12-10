@@ -7,14 +7,12 @@ front/front.c
 front/front_mpg.c
 front/mcseq.c
 front/zoombox.c
-fx/credits.c
 fx/decal.c
 fx/particle.c
 fx/specialfx.c
 game/challenge.c
 game/game.c
 gun/bullet.c
-lv/lv.c
 mapmaker/mm_dialogs.c
 mapmaker/mm_main.c
 mapmaker/mm_menus.c
@@ -23,5 +21,3 @@ menu/ingame.c
 ob/ob.c
 pad/pad.c
 player/player.c
-sound/soundtool.c
-text/text.c
