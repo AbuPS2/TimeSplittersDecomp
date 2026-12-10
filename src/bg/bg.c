@@ -11,7 +11,8 @@ typedef struct {
     void *floors;
     void *walls;
     BgGlass **glass;
-    unsigned char pad14[24];
+    float bbmin[3];
+    float bbmax[3];
 } BgRoom;
 
 typedef struct {
@@ -162,7 +163,15 @@ int isRoomVisibleByAnyPlayer(int room) {
     return 0;
 }
 __asm__(".include \"asm/fn/bgRoomBBIntersectionNumRooms.s\"");
-__asm__(".include \"asm/fn/bgCalcRoomArray.s\"");
+void bgCalcRoomArray(int *rooms, float minx, float maxx, float miny, float maxy, float minz, float maxz) {
+    int i;
+    for (i = 0; i < bgNumRooms; i++) {
+        BgRoom *r = &levelrooms[i + 1];
+        rooms[i] = !(maxx < r->bbmin[0] || r->bbmax[0] < minx ||
+                     maxy < r->bbmin[1] || r->bbmax[1] < miny ||
+                     maxz < r->bbmin[2] || r->bbmax[2] < minz);
+    }
+}
 int bgIsAnyRoomsVisibleByPlayer(int *rooms, int player) {
     int i;
     for (i = 0; i < bgNumRooms; i++) {

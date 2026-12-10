@@ -32,7 +32,26 @@ typedef struct {
 typedef struct {
     unsigned char pad0[48];
     int *chrs;
+    int pad34;
+    int startgun;
 } PlayerChallengeSetup;
+
+typedef struct {
+    unsigned char pad0[260];
+    int combo;
+    unsigned char pad108[224];
+    int combos[33];
+} PlayerStartGunChr;
+
+typedef struct {
+    unsigned char pad0[352];
+    PlayerStartGunChr *chr;
+} PlayerStartGunProp;
+
+typedef struct {
+    unsigned char pad0[384];
+    PlayerStartGunProp *prop;
+} PlayerStartGun;
 
 typedef struct {
     unsigned char pad0[116];
@@ -50,6 +69,8 @@ void propAddPreLoad(int prop);
 PlayerChallengeSetup *challengeGetSetup(void);
 int signonGet(int idx);
 void chrPreload(int chr, int head);
+int *lvGetGunComboNums(void);
+void gunSetAmmoToMax(PlayerStartGunChr *chr, int combo);
 
 void playerSetWindow(PlayerWin *w) {
 #ifdef VERSION_EU
@@ -84,7 +105,24 @@ void playerSetWindow(PlayerWin *w) {
     }
 }
 
-__asm__(".include \"asm/fn/playerSetStartGun.s\"");
+void playerSetStartGun(PlayerStartGun *p) {
+    PlayerStartGunChr *chr = p->prop->chr;
+    int combo = 0;
+    if (curgameparms[20] & 0x20) {
+        combo = challengeGetSetup()->startgun;
+    } else if (curgameparms[20] & 0x200) {
+        int g = lvGetGunComboNums()[0];
+        combo = 1;
+        if (g >= 1) {
+            combo = g;
+        }
+    }
+    if ((unsigned int)(combo - 1) < 32) {
+        chr->combos[combo] = 1;
+        chr->combo = combo;
+        gunSetAmmoToMax(chr, combo);
+    }
+}
 __asm__(".include \"asm/fn/playerSetStartPos.s\"");
 
 void playerPreload(void) {

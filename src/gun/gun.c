@@ -378,7 +378,12 @@ int gunRightHandAble(GunHand *g);
 int gunLeftHandActive(GunHand *g);
 int gunRightHandActive(GunHand *g);
 
-__asm__(".include \"asm/fn/gunRightHandAble.s\"");
+int gunRightHandAble(GunHand *g) {
+    if (g->x484 != 0 && (curgameparms[20] & 0x800)) {
+        return 0;
+    }
+    return 1;
+}
 
 __asm__(".include \"asm/fn/gunLeftHandActive.s\"");
 __asm__(".include \"asm/fn/gunRightHandActive.s\"");
@@ -389,7 +394,15 @@ int gunBothHandsActive(GunHand *g) {
     return left && right;
 }
 
-__asm__(".include \"asm/fn/gunIsPunching.s\"");
+int gunIsPunching(GunHand *g) {
+    if (g != 0 && g->chr < lvnumplayers) {
+        GunPlayer *p = &players[g->chr];
+        if (g->type == 0 && p->prop != 0 && p->unk2f4 != 0 && (p->prop->ob->flags & 0x8000)) {
+            return 1;
+        }
+    }
+    return 0;
+}
 
 int gunDoesAutoAim(GunHand *g) {
     if (g != 0 && (g->type == 6 || g->type == 17)) {

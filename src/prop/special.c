@@ -1,7 +1,18 @@
 /* TimeSplitters (USA) v2.00, prop/special.c. */
 
 typedef struct {
-    unsigned char pad0[72];
+    int numparts;
+} SpecialObModel;
+
+typedef struct {
+    SpecialObModel *model;
+    float *mtx;
+} SpecialOb;
+
+typedef struct {
+    unsigned char pad0[32];
+    SpecialOb *ob;
+    unsigned char pad24[36];
     float rx;
     float ry;
     unsigned char pad50[8];
@@ -21,6 +32,7 @@ extern int tmpSpecialDataUsed[50];
 extern float updateframesf;
 
 void preloadAddTexName(char *name, int flag);
+void matrixScaleSet(float *mtx, float sx, float sy, float sz);
 
 void *memAlloc(int size, int align);
 void *memset(void *s, int c, unsigned int n);
@@ -164,9 +176,24 @@ __asm__(".include \"asm/fn/planetspawnPropTick.s\"");
 void planetspawn2PropTick(void) {
 }
 
-__asm__(".include \"asm/fn/rotatespawnPropTick.s\"");
+void rotatespawnPropTick(SpecialProp *p) {
+    int i;
+    float *d = (float *)p->data;
+    for (i = 0; i < p->ob->model->numparts; i++) {
+        matrixScaleSet(p->ob->mtx + i * 16, *(float *)((unsigned char *)d + 44), *(float *)((unsigned char *)d + 44), *(float *)((unsigned char *)d + 44));
+    }
+    p->rx += updateframesf * 8.0f;
+    p->ry += updateframesf * 8.0f;
+}
 __asm__(".include \"asm/fn/blastspawnPropTick.s\"");
 __asm__(".include \"asm/fn/ringspawnPropTick.s\"");
-__asm__(".include \"asm/fn/splitterdomePropTick.s\"");
+void splitterdomePropTick(SpecialProp *p) {
+    int i;
+    float *d = (float *)p->data;
+    for (i = 0; i < p->ob->model->numparts; i++) {
+        matrixScaleSet(p->ob->mtx + i * 16, 1.0f, *(float *)((unsigned char *)d + 44), 1.0f);
+    }
+    p->ry -= updateframesf * 2.0f;
+}
 __asm__(".include \"asm/fn/tombtorchPropTick.s\"");
 __asm__(".include \"asm/fn/specialPropTick.s\"");

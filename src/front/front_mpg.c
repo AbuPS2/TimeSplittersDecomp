@@ -278,6 +278,18 @@ extern PageDef40 nplayers_page;
 extern PageDef40 signonplr_page;
 extern PageDef40 goodies_page;
 extern PageDef40 cheats_page;
+extern PageDef40 statsupdate_page;
+extern u8 signondelete;
+extern u8 signonmessage;
+extern int sozoomframes;
+
+typedef struct {
+    int slot;
+    int fileid;
+} MpgSignonInfo;
+
+extern MpgSignonInfo signoninfo[];
+void soZoomGfx(void);
 #ifdef VERSION_EU
 extern PageDef40 story_page __asm__("story_page__003551a0");
 extern PageDef40 challenge_page __asm__("challenge_page__00355250");
@@ -1317,7 +1329,16 @@ void signon_pageDrawBefore(PageInfo *page) {
 }
 __asm__(".include \"asm/fn/soZoomStart.s\"");
 __asm__(".include \"asm/fn/soZoomGfx.s\"");
-__asm__(".include \"asm/fn/signon_pageDrawAfter.s\"");
+void signon_pageDrawAfter(void) {
+    SetWindow(0, 1, 1);
+    if (sozoomframes >= -1) {
+        soZoomGfx();
+    } else if (signondelete != 0 && splitmsgs[signondelete - 1].unk0 != 0) {
+        splitMessageDraw(signondelete - 1);
+    } else if (signonmessage != 0 && splitmsgs[signonmessage - 1].unk0 != 0) {
+        splitMessageDraw(signonmessage - 1);
+    }
+}
 __asm__(".include \"asm/fn/signon_pageTick.s\"");
 void nplayers_pageGfx(PageInfo *page) {
     pagebackgroundGfx(page);
@@ -1345,7 +1366,22 @@ void setlastgamemodepage(void) {
         break;
     }
 }
-__asm__(".include \"asm/fn/setStatsUpdatePage.s\"");
+int setStatsUpdatePage(void) {
+    int i;
+    for (i = 0; i < frontmpg_numplayers; i++) {
+        if (signoninfo[signonGet(i)].slot != 8) {
+            break;
+        }
+    }
+    if (i == frontmpg_numplayers) {
+        return 0;
+    }
+    so_player = i;
+    splitMessageClear(i);
+    mpg.unk4 &= ~3;
+    frontPageSet(0, &statsupdate_page);
+    return 1;
+}
 void statsupdate_pageDraw(PageInfo *page) {
     pagebackgroundGfx(page);
     if (splitmsgs[so_player].unk0 != 0) {
