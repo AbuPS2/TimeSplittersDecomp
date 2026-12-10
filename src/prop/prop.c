@@ -77,7 +77,7 @@ typedef struct Prop {
     PropHandler handlers[4];
     unsigned char pad198[124];
     float health;
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
     unsigned char pad218[40];
 #else
     unsigned char pad218[56];
@@ -430,7 +430,7 @@ void propGfxRoomPreproc(void) {
             continue;
         }
         if (p_numroomprops[p->room] < 100
-#ifndef VERSION_US110
+#ifndef VERSION_US_1_1
             && (unsigned int)p->room < 214
 #endif
         ) {
@@ -551,7 +551,7 @@ void propMakeVisible(Prop *p) {
             if (t == 8) {
                 pos[1] += 0.5f;
             }
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
             obInstSetOverrideStates(p->ob, 4, -1, -1, 0);
             specialfxNewSpawn(6, pos, newrnd() & 3, 0, p);
 #else

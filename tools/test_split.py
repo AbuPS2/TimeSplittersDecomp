@@ -90,22 +90,22 @@ class DataAssembly(unittest.TestCase):
 
 
 class MultiVersionHelpers(unittest.TestCase):
-    def test_find_rom_prefers_version_dir_and_falls_back_for_us(self):
-        cfg = {"version": {"us": {"disc_id": "SLUS_200.90"}, "eu": {"disc_id": "SLES_500.78"}}}
+    def test_find_rom_prefers_version_dir_and_falls_back_for_us_2_0(self):
+        cfg = {"version": {"us-2.0": {"disc_id": "SLUS_200.90"}, "eu": {"disc_id": "SLES_500.78"}}}
         with tempfile.TemporaryDirectory() as tmp:
             legacy = os.path.join(tmp, "roms", "SLUS_200.90")
             os.makedirs(os.path.dirname(legacy), exist_ok=True)
             open(legacy, "wb").close()
-            self.assertEqual(find_rom(tmp, cfg, "us"), legacy)
-            us_new = os.path.join(tmp, "roms", "us", "SLUS_200.90")
+            self.assertEqual(find_rom(tmp, cfg, "us-2.0"), legacy)
+            us_new = os.path.join(tmp, "roms", "us-2.0", "SLUS_200.90")
             os.makedirs(os.path.dirname(us_new), exist_ok=True)
             open(us_new, "wb").close()
-            self.assertEqual(find_rom(tmp, cfg, "us"), us_new)
+            self.assertEqual(find_rom(tmp, cfg, "us-2.0"), us_new)
             self.assertEqual(find_rom(tmp, cfg, "eu"), os.path.join(tmp, "roms", "eu", "SLES_500.78"))
 
     def test_active_source_filters_version_ifdefs(self):
         src = (
-            "#ifdef VERSION_US110\n"
+            "#ifdef VERSION_US_1_1\n"
             ".include \"asm/data/lv/lv.c.0/rodata.01a8_0400.s\"\n"
             "#elif !defined(VERSION_EU)\n"
             "int x = 60;\n"
@@ -113,26 +113,26 @@ class MultiVersionHelpers(unittest.TestCase):
             "int x = 50;\n"
             "#endif\n"
         )
-        self.assertIn("rodata.01a8_0400.s", active_source(src, "us110"))
-        self.assertNotIn("rodata.01a8_0400.s", active_source(src, "us"))
+        self.assertIn("rodata.01a8_0400.s", active_source(src, "us-1.1"))
+        self.assertNotIn("rodata.01a8_0400.s", active_source(src, "us-2.0"))
         self.assertNotIn("rodata.01a8_0400.s", active_source(src, "eu"))
-        self.assertIn("int x = 60;", active_source(src, "us"))
-        self.assertNotIn("int x = 50;", active_source(src, "us"))
+        self.assertIn("int x = 60;", active_source(src, "us-2.0"))
+        self.assertNotIn("int x = 50;", active_source(src, "us-2.0"))
         self.assertIn("int x = 50;", active_source(src, "eu"))
         self.assertNotIn("int x = 60;", active_source(src, "eu"))
 
     def test_active_source_compound_boolean_expressions(self):
         src = (
-            "#if defined(VERSION_US110) || defined(VERSION_EU)\n"
+            "#if defined(VERSION_US_1_1) || defined(VERSION_EU)\n"
             "int shared = 1;\n"
             "#else\n"
             "int us_only = 2;\n"
             "#endif\n"
         )
-        self.assertIn("shared", active_source(src, "us110"))
+        self.assertIn("shared", active_source(src, "us-1.1"))
         self.assertIn("shared", active_source(src, "eu"))
-        self.assertNotIn("shared", active_source(src, "us"))
-        self.assertIn("us_only", active_source(src, "us"))
+        self.assertNotIn("shared", active_source(src, "us-2.0"))
+        self.assertIn("us_only", active_source(src, "us-2.0"))
 
     def test_r5900_mult_handles_named_registers(self):
         self.assertIn(".set\tarch=r5900", r5900_mult("\tmult\t$7,$19,$fp"))

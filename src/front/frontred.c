@@ -25,7 +25,7 @@ extern LevelEntry levels[6];
 extern const char frontred_dash[];
 #endif
 
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 LevelEntry levels[6] = {
 	{ "Prison\n", 1 },
 	{ "Village\n", 2 },
@@ -94,7 +94,7 @@ void frontredGfx(void) {
 	int x;
 	int y;
 	int i;
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 	dlSetBlend(2);
 #else
 	dlSetBlend(1);
@@ -107,7 +107,7 @@ void frontredGfx(void) {
 	}
 }
 
-#ifdef VERSION_US
+#ifdef VERSION_US_2_0
 LevelEntry levels[6] = {
 	{ textbox_dash, 1 },
 	{ textbox_dash, 2 },

@@ -40,11 +40,11 @@ void StatsAdd(int stat, int chr, float val);
 float StatsGet(int stat, int player);
 
 __asm__(".include \"asm/data/game/stats.c.0/data.s\"");
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 __asm__(".include \"asm/data/game/stats.c.0/rodata.s\"");
 #endif
 __asm__(".include \"asm/data/game/stats.c.0/lit4.s\"");
-#ifndef VERSION_US
+#ifndef VERSION_US_2_0
 __asm__(".include \"asm/data/game/stats.c.0/sdata.s\"");
 #endif
 
@@ -65,7 +65,7 @@ void StatsRestart(void) {
 
 __asm__(".include \"asm/fn/StatsTick.s\"");
 __asm__(".include \"asm/fn/StatsKillMade.s\"");
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 __asm__(".include \"asm/fn/StatsBodyPartHit.s\"");
 #else
 void StatsBodyPartHit(int *chr_from, int *chr_to, int part) {

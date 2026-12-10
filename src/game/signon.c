@@ -325,7 +325,7 @@ __asm__(
 	"\t.align 0\n"
 	"\t.globl signonarray\n"
 	"signonarray:\n"
-#ifdef VERSION_US
+#ifdef VERSION_US_2_0
 	"\t.word 0x00000000, 0x7f7fffff, 0x7f7fffff, 0x00000000\n"
 #else
 	"\t.word 0x00000000\n"

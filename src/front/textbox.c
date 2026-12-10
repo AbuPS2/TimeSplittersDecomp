@@ -26,7 +26,7 @@ extern Window window;
 extern StringEdit *textbox;
 extern StringEdit tbinfo[4];
 
-#ifdef VERSION_US
+#ifdef VERSION_US_2_0
 __asm__(
 	".pushsection .sdata,\"aw\",@progbits\n"
 	"\t.align 0\n"
@@ -48,7 +48,7 @@ __asm__(
 __asm__(
 	".include \"asm/data/front/textbox.c.0/sdata.s\"\n"
 	".include \"asm/data/front/textbox.c.0/bss.s\"\n"
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 	".include \"asm/data/front/textbox.c.0/rodata.s\"\n"
 #endif
 );

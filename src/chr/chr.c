@@ -3,7 +3,7 @@
 typedef unsigned char u8;
 
 typedef struct {
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
     u8 pad[44];
 #else
     u8 pad[40];
@@ -30,7 +30,7 @@ extern int s_LastHitPart__003c9c94;
 extern int s_PossibleLastHitPart__003c9c98;
 #define chr_s_LastHitPart s_LastHitPart__003c9c94
 #define chr_s_PossibleLastHitPart s_PossibleLastHitPart__003c9c98
-#elif defined(VERSION_US110)
+#elif defined(VERSION_US_1_1)
 extern int s_LastHitPart__003a40f8;
 extern int s_PossibleLastHitPart__003a40fc;
 #define chr_s_LastHitPart s_LastHitPart__003a40f8

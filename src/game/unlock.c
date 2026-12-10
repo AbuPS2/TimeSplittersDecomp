@@ -16,7 +16,7 @@ typedef struct {
 	int unk4;
 } ChallengeStat;
 
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 typedef struct {
 	char *name;
 	int lvl;

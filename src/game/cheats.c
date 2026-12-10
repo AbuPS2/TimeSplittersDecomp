@@ -7,7 +7,7 @@ typedef struct {
 } UnlockDef;
 
 typedef struct {
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 	const char *name;
 #else
 	int text_id;
@@ -56,7 +56,7 @@ int selectedcheats __attribute__((section(".sdata"))) = 0;
 int allowedcheats __attribute__((section(".sdata"))) = 0;
 
 CheatDef cheatdefs[15] __attribute__((section(".data"))) = {
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 	{"Big Heads", 3, &unlock_cheat_bigheads},
 	{"Small Heads", 3, &unlock_cheat_smallheads},
 	{"Big Hands", 3, &unlock_cheat_bigguns},

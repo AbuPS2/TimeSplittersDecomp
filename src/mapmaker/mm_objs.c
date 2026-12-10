@@ -31,7 +31,7 @@ typedef struct TileDef {
 } TileDef;
 
 typedef struct {
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 	char *name;
 #else
 	short name_id;
@@ -46,7 +46,7 @@ extern void *memset(void *s, int c, unsigned int n);
 extern TileDef *tiles[];
 extern ItemDef itemdefs[];
 
-#ifdef VERSION_US
+#ifdef VERSION_US_2_0
 static const unsigned int sdata_pad[5] __attribute__((section(".sdata"))) = {
 	0x00000000, 0x63697242, 0x0000006b, 0x4f525245, 0x00000052
 };
@@ -59,7 +59,7 @@ extern MMItem *itemspool;
 extern int numfreeobjs;
 
 __asm__(
-#ifdef VERSION_US
+#ifdef VERSION_US_2_0
 	".pushsection .sdata.p1,\"aw\",@progbits\n"
 #else
 	".pushsection .sdata,\"aw\",@progbits\n"
@@ -292,7 +292,7 @@ void mmItemGroupCount(MMItem *list, int *counts)
 	}
 }
 
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 __asm__(".include \"asm/fn/mmItemGroupName.s\"");
 #else
 char *mmItemGroupName(int group)

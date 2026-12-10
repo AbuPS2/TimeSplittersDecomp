@@ -101,7 +101,7 @@ void loadingTick(void)
 }
 #endif
 
-#ifndef VERSION_US110
+#ifndef VERSION_US_1_1
 __asm__(".include \"asm/fn/loadingGfx.s\"");
 #else
 void loadingGfx(void)

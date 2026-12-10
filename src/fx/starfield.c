@@ -50,12 +50,12 @@ __asm__(
 
 Star stars[200] = { { 0 } };
 float spacefires[50][6] = { { 0 } };
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 static int starfield_data_pad[2] __attribute__((section(".data"))) = { 0 };
 #endif
 
 __asm__(
-#ifdef VERSION_US
+#ifdef VERSION_US_2_0
 	".pushsection .rodata.p1,\"a\",@progbits\n"
 	"\t.align 0\n"
 	"\t.word 0x00000000\n"

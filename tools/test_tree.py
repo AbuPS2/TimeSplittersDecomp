@@ -54,7 +54,7 @@ def check_version(root, ver, on_disk, site):
             text = f.read()
         found = {(m.group(1), int(m.group(2))) for m in inc.finditer(text)}
         want = {(q, o) for (q, o), secs in objects.items() if q == p and secs}
-        if found and found != want and ver == "us":
+        if found and found != want and ver == "us-2.0":
             errors.append("%s: %s includes the assembly of other objects" % (ver, p))
     mp = os.path.join(root, "docs", "map-%s.json" % ver)
     if os.path.exists(mp):

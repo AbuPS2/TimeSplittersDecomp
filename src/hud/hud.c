@@ -101,7 +101,7 @@ void drawValueBox(int num, int v2, int x, int y, int w, int h, u32 bg, u32 fg, i
 __asm__(".include \"asm/data/hud/hud.c.0/data.s\"");
 __asm__(".include \"asm/data/hud/hud.c.0/rodata.s\"");
 __asm__(".include \"asm/data/hud/hud.c.0/sdata.s\"");
-#ifdef VERSION_US
+#ifdef VERSION_US_2_0
 __asm__(".include \"asm/data/hud/hud.c.0/sdata.p1.s\"");
 #endif
 __asm__(".include \"asm/data/hud/hud.c.0/sbss.s\"");

@@ -1,5 +1,5 @@
 /* TimeSplitters (USA) v2.00, fx/weather.c. */
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 typedef struct {
 	int unk00;
 	void *def;
@@ -61,7 +61,7 @@ void weatherReset(void)
 	weatherRestart();
 }
 
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 void weatherSet(void)
 {
 	weather.def = defaultweather;
@@ -123,7 +123,7 @@ float weatherCalcPositionalTime(float *pos)
 	return pos[0] / weather.xscale + pos[1] / weather.yscale + pos[2] / weather.zscale;
 }
 
-#ifdef VERSION_US
+#ifdef VERSION_US_2_0
 static const double rodata_pi __attribute__((section(".rodata"))) = 3.141592653589793;
 static const double rodata_0025 __attribute__((section(".rodata"))) = (double)0.025f;
 static const double rodata_rad __attribute__((section(".rodata"))) = (double)325.94931f;

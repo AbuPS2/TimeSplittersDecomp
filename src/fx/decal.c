@@ -19,7 +19,7 @@ typedef struct {
     unsigned char pad8[36];
 } DecalCreateItem;
 
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 typedef struct {
     unsigned char pad0[188];
     int room;
@@ -90,7 +90,7 @@ int decalGetRoomFromProp(PropRoom *p) {
     return (p->type == 256) ? s_MovingPropRoom : p->room;
 }
 
-#ifndef VERSION_US110
+#ifndef VERSION_US_1_1
 __asm__(".include \"asm/fn/decalAddToDrawList.s\"");
 __asm__(".include \"asm/fn/decalRemoveFromDrawList.s\"");
 #endif
@@ -102,7 +102,7 @@ __asm__(".include \"asm/fn/decalNewGlassDecal.s\"");
 __asm__(".include \"asm/fn/decalRemoveDecal.s\"");
 void decalRemoveDecalsFromProp(void *p) {
     int i;
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
     for (i = 0; i < 500; i++) {
         if (s_Decals[i].prop == p) {
             s_Decals[i].room = -1;
@@ -124,7 +124,7 @@ void decalRemoveDecalsFromProp(void *p) {
 }
 
 void decalSetAlphaScale(int idx, float alpha) {
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
     s_Decals[idx].alpha = alpha;
 #else
     s_Decals[idx].unkdc = alpha;
@@ -135,7 +135,7 @@ __asm__(".include \"asm/fn/decalTick.s\"");
 __asm__(".include \"asm/fn/decalDraw.s\"");
 __asm__(".include \"asm/fn/decalGfx.s\"");
 
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 __asm__(".include \"asm/fn/decalGfxMoving.s\"");
 #else
 void decalGfxMoving(void) {

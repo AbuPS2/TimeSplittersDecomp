@@ -101,7 +101,7 @@ __asm__(
 	"\t.popsection\n"
 );
 
-#if defined(VERSION_US110) || defined(VERSION_EU)
+#if defined(VERSION_US_1_1) || defined(VERSION_EU)
 __asm__(
 	".include \"asm/data/game/challenge.c.0/data.s\"\n"
 	".include \"asm/data/game/challenge.c.0/rodata.s\"\n"

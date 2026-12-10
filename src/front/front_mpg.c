@@ -171,7 +171,7 @@ typedef struct {
     u8 pad0[48];
     int *chrs;
     u8 pad34[8];
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
     char *name;
 #else
     s16 name_idx;
@@ -179,7 +179,7 @@ typedef struct {
 } ChallengeSetup;
 
 typedef struct {
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
     char *name;
     u8 pad[44];
 #else
@@ -189,7 +189,7 @@ typedef struct {
 } ChrDef;
 
 typedef struct {
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
     int id;
     int unk2;
     int unk4;
@@ -214,7 +214,7 @@ extern char mtreetitle[];
 #ifdef VERSION_EU
 extern u8 state__003ca130[4];
 #define mpg_state state__003ca130
-#elif defined(VERSION_US110)
+#elif defined(VERSION_US_1_1)
 extern u8 state[4];
 #define mpg_state state
 #else
@@ -293,7 +293,7 @@ void soZoomGfx(void);
 #ifdef VERSION_EU
 extern PageDef40 story_page __asm__("story_page__003551a0");
 extern PageDef40 challenge_page __asm__("challenge_page__00355250");
-#elif defined(VERSION_US110)
+#elif defined(VERSION_US_1_1)
 extern PageDef40 story_page __asm__("story_page__00349c00");
 extern PageDef40 challenge_page __asm__("challenge_page__00349cb0");
 #else
@@ -421,7 +421,7 @@ extern u8 flashalpha;
 void splitpageDraw(PageInfo *page, PageDef40 *def);
 void strncpy(char *dst, const char *src, int n);
 __asm__(".include \"asm/data/front/front_mpg.c.0/data.s\"");
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 extern char s_cheats_on[];
 extern char s_cheats_menu[];
 extern char s_select[];
@@ -470,7 +470,7 @@ __asm__(
 __asm__(".include \"asm/data/front/front_mpg.c.0/rodata.s\"");
 #endif
 __asm__(".include \"asm/data/front/front_mpg.c.0/lit4.s\"");
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 __asm__(
 	".include \"asm/data/front/front_mpg.c.0/sdata.0000_00cc.s\"\n"
 	"\t.pushsection .sdata,\"aw\",@progbits\n"
@@ -534,7 +534,7 @@ void pageSet(void *title, void *def) {
 }
 #ifdef VERSION_EU
 static void menutick(PageInfo *page, MenuDef *m) __asm__("menutick__00230558");
-#elif defined(VERSION_US110)
+#elif defined(VERSION_US_1_1)
 static void menutick(PageInfo *page, MenuDef *m) __asm__("menutick__0022f2b0");
 #else
 static void menutick(PageInfo *page, MenuDef *m) __asm__("menutick__00230238");
@@ -638,7 +638,7 @@ __asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
 
 #ifdef VERSION_EU
 static void pagebackgroundGfx(PageInfo *page) __asm__("pagebackgroundGfx__002309a8");
-#elif defined(VERSION_US110)
+#elif defined(VERSION_US_1_1)
 static void pagebackgroundGfx(PageInfo *page) __asm__("pagebackgroundGfx__0022f700");
 #else
 static void pagebackgroundGfx(PageInfo *page) __asm__("pagebackgroundGfx__00230688");
@@ -648,7 +648,7 @@ static void pagebackgroundGfx(PageInfo *page) {
     int rect[4];
     PageDef40 *def;
     int mode;
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
     dlSetBlend(2);
 #else
     dlSetBlend(1);
@@ -676,7 +676,7 @@ static void pagebackgroundGfx(PageInfo *page) {
             rect[1] = window.y + b->y + 1;
             rect[2] = window.x + b->x + b->w;
             rect[3] = window.y + b->y + extra - 1;
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
             dlSetBlend(3);
             guiHGradient(window.x, rect[1], rect[0] + (b->w >> 1), rect[3], 0x28285040, 0, 128);
             guiHGradient(rect[0] + (b->w >> 1), rect[1], window.w, rect[3], 0x28285040, 128, 0);
@@ -713,7 +713,7 @@ static void pagebackgroundGfx(PageInfo *page) {
                 char *s;
                 fontflags |= 1;
                 textSelect(1);
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
                 s = s_cheats_on;
 #else
                 s = languages[cur_language][407];
@@ -814,7 +814,7 @@ void musicvolume_onchange(void) {
 }
 char *cheatOption(int idx) {
     if (idx != 0) {
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
         return s_cheats_menu;
 #else
         return languages[cur_language][134];
@@ -824,7 +824,7 @@ char *cheatOption(int idx) {
 }
 #ifdef VERSION_EU
 int messageGetState(int idx) __asm__("messageGetState__002315e0");
-#elif defined(VERSION_US110)
+#elif defined(VERSION_US_1_1)
 int messageGetState(int idx) __asm__("messageGetState__00230308");
 #else
 int messageGetState(int idx) __asm__("messageGetState__002312c0");
@@ -837,7 +837,7 @@ __asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
 
 #ifdef VERSION_EU
 void message_pageDraw(void) __asm__("message_pageDraw__00231600");
-#elif defined(VERSION_US110)
+#elif defined(VERSION_US_1_1)
 void message_pageDraw(void) __asm__("message_pageDraw__00230328");
 #else
 void message_pageDraw(void) __asm__("message_pageDraw__002312e0");
@@ -854,7 +854,7 @@ __asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
 
 #ifdef VERSION_EU
 int defaultmessagetick(int pad) __asm__("defaultmessagetick__002316a8");
-#elif defined(VERSION_US110)
+#elif defined(VERSION_US_1_1)
 int defaultmessagetick(int pad) __asm__("defaultmessagetick__002303d0");
 #else
 int defaultmessagetick(int pad) __asm__("defaultmessagetick__00231388");
@@ -867,7 +867,7 @@ __asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
 
 #ifdef VERSION_EU
 void message_pageTick(void) __asm__("message_pageTick__002316d0");
-#elif defined(VERSION_US110)
+#elif defined(VERSION_US_1_1)
 void message_pageTick(void) __asm__("message_pageTick__002303f8");
 #else
 void message_pageTick(void) __asm__("message_pageTick__002313b0");
@@ -1143,7 +1143,7 @@ void storychrsel_pageDraw(PageInfo *page) {
     fxSelectCharGfx();
     if (mpg_state[front->unk0] == 2) {
         int chr = prefs[21];
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
         drawCharName(page, 1, chrs[chr].name, 1);
 #else
         drawCharName(page, 1, languages[cur_language][chrs[chr].name_idx], 1);
@@ -1160,7 +1160,7 @@ __asm__(".include \"asm/fn/story_pageDraw.s\"");
 __asm__(".include \"asm/fn/storyDifficultyAvail.s\"");
 #ifdef VERSION_EU
 static void story_pageTick(PageInfo *page) __asm__("story_pageTick__0023c228");
-#elif defined(VERSION_US110)
+#elif defined(VERSION_US_1_1)
 static void story_pageTick(PageInfo *page) __asm__("story_pageTick__0023a5d0");
 #else
 static void story_pageTick(PageInfo *page) __asm__("story_pageTick__0023bee8");
@@ -1169,7 +1169,7 @@ static void story_pageTick(PageInfo *page) {
     MenuItem *mi = menuitem(&story_menu, page->cur);
     int prev, next;
     mtree[mtreepos - 1].title = 0;
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
     pageSet(s_select_level, &story_page);
 #else
     pageSet(languages[cur_language][121], &story_page);
@@ -1190,7 +1190,7 @@ static void story_pageTick(PageInfo *page) {
         int cur = page->cur;
         if (cur < 5) {
             if (cur >= 2 && !(i0440[cur - 1].itemflags & 0x40)) {
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
                 txt = s_select;
 #else
                 txt = languages[cur_language][128];
@@ -1240,7 +1240,7 @@ static void story_pageTick(PageInfo *page) {
         } else {
             int cur = page->cur;
             if (cur >= 2 && cur < 5 && !(mi->itemflags & 0x40)) {
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
                 mtree[mtreepos].title = s_story;
 #else
                 mtree[mtreepos].title = languages[cur_language][258];
@@ -1263,7 +1263,7 @@ void challengechr_pageDraw(PageInfo *page) {
     pagebackgroundGfx(page);
     fxSelectCharGfx();
     if (mpg_state[front->unk0] == 2) {
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
         drawCharName(page, 1, chrs[chr].name, 0);
 #else
         drawCharName(page, 1, languages[cur_language][chrs[chr].name_idx], 0);
@@ -1274,7 +1274,7 @@ __asm__(".include \"asm/fn/challengechr_pageTick.s\"");
 __asm__(".include \"asm/fn/challenge_pageDraw.s\"");
 #ifdef VERSION_EU
 static void challenge_pageTick(PageInfo *page) __asm__("challenge_pageTick__0023cb48");
-#elif defined(VERSION_US110)
+#elif defined(VERSION_US_1_1)
 static void challenge_pageTick(PageInfo *page) __asm__("challenge_pageTick__0023ae48");
 #else
 static void challenge_pageTick(PageInfo *page) __asm__("challenge_pageTick__0023c808");
@@ -1282,14 +1282,14 @@ static void challenge_pageTick(PageInfo *page) __asm__("challenge_pageTick__0023
 static void challenge_pageTick(PageInfo *page) {
     ChallengeSetup *cs;
     mtree[mtreepos - 1].title = 0;
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
     pageSet(s_select_challenge, &challenge_page);
 #else
     pageSet(languages[cur_language][122], &challenge_page);
 #endif
     frontfxTick(0);
     cs = challengeGetSetupNum(mpg.challenge);
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
     i0700[1].text = cs->name;
 #else
     i0700[1].text = languages[cur_language][cs->name_idx];

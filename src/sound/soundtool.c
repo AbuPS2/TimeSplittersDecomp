@@ -131,7 +131,7 @@ u16 pitches[576] __attribute__((section(".bss")));
 char msgbox_msg[1048] __asm__("msgbox_msg__01fb2528") __attribute__((section(".bss")));
 int (*msgbox_func)(void) __asm__("msgbox_func__003afe2c") __attribute__((section(".sbss")));
 int msgbox_colour __asm__("msgbox_colour__003afe30") __attribute__((section(".sbss")));
-#ifndef VERSION_US110
+#ifndef VERSION_US_1_1
 int msgbox_colour2 __attribute__((section(".sbss")));
 #endif
 
@@ -163,7 +163,7 @@ FrontBox *frontGetBox(PageInfo *p, int id);
 void makebox(void *box, short x, short y, short w, short h, int col, int flag, void *fn);
 int std_menumake(void *boxes, Menu *m);
 
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 static void menutick(PageInfo *page, Menu *m) __asm__("menutick__00206060");
 #else
 static void menutick(PageInfo *page, Menu *m) __asm__("menutick__002062c0");
@@ -186,7 +186,7 @@ typedef struct {
 } StWindow;
 extern StWindow window;
 
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 __asm__(".include \"asm/data/sound/soundtool.c.0/data.s\"");
 __asm__("\t.pushsection .rodata,\"a\",@progbits\n_st_rodata_start:\n\t.popsection\n.include \"asm/data/sound/soundtool.c.0/rodata.s\"");
 __asm__(".include \"asm/data/sound/soundtool.c.0/sdata.s\"");
@@ -340,7 +340,7 @@ static void menutick(PageInfo *page, Menu *m) {
 
 __asm__(".include \"asm/fn/pagedrawbg.s\"");
 
-#ifndef VERSION_US110
+#ifndef VERSION_US_1_1
 int first_sound __attribute__((section(".sdata"))) = 0;
 
 Menu soundselect_menu __attribute__((section(".data"))) = {
@@ -387,7 +387,7 @@ __asm__(".include \"asm/fn/soundselect_pageDraw.s\"");
 
 __asm__(".include \"asm/fn/soundselect_pageTick.s\"");
 
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 extern PageDef message_page __asm__("message_page__0031e278");
 #else
 PageDef message_page __asm__("message_page__00329538") __attribute__((section(".data"))) = {
@@ -442,7 +442,7 @@ void startMessage(char *msg, u32 col, int (*fn)(void)) {
     frontPageSet(front->numpages, &message_page);
 }
 
-#ifndef VERSION_US110
+#ifndef VERSION_US_1_1
 DispVal disp_vol __attribute__((section(".data"))) = {
     100, 0x485, 0, 0
 };
@@ -477,7 +477,7 @@ PageDef main_page __asm__("main_page__00329710") __attribute__((section(".data")
 
 __asm__(".include \"asm/fn/envelope_draw.s\"");
 
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 __asm__(".include \"asm/fn/adsrvalue_draw.s\"");
 __asm__(".include \"asm/fn/main_pageDraw.s\"");
 #else
@@ -516,7 +516,7 @@ static void main_pageTick(PageInfo *page) {
     } else if (joyNewBut(0) & 0x40) {
         if (page->cur == 12) {
             sounddataSave();
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
             startMessage((char *)(_st_rodata_start + 0x3758), 0x7f7f7f80U, 0);
 #else
             startMessage("Sound data saved.", 0x7f7f7f80U, 0);
@@ -603,7 +603,7 @@ __asm__(
     "\t.p2align 3\n"
     "\t.popsection\n"
 );
-#elif !defined(VERSION_US110)
+#elif !defined(VERSION_US_1_1)
 __asm__(
     ".include \"asm/data/sound/soundtool.c.0/sdata.p1.0000_000c.s\"\n"
     "\t.pushsection .sdata.p1,\"aw\",@progbits\nst_s_save:\n\t.popsection\n"

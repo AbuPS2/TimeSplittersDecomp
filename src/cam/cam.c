@@ -10,7 +10,7 @@ int flexcam[6] = { 0 };
 __asm__(
 	".pushsection .rodata,\"a\",@progbits\n"
 	"\t.align 0\n"
-#ifndef VERSION_US
+#ifndef VERSION_US_2_0
 	"\t.word 0x00000000, 0x3f800000, 0x00000000, 0x00000000\n"
 #endif
 	"\t.word (camTick + 0xbf0), (camTick + 0xa30), (camTick + 0xa48), (camTick + 0xc30)\n"
@@ -19,7 +19,7 @@ __asm__(
 	"\t.word 0x00000000, 0x40768000, 0x00000000, 0x40768000\n"
 	"\t.word 0x00000000, 0x40768000, 0x00000000, 0x40768000\n"
 	"\t.word 0x00000000, 0x40768000, 0x66666666, 0x3fe66666\n"
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 	"\t.asciz \"Hero (Health - 10)\"\n"
 	"\t.p2align 3\n"
 #endif
@@ -49,7 +49,7 @@ __asm__(
 	"\t.word 0x447a0000\n"
 	"\t.globl viewprop_mode\n"
 	"viewprop_mode:\n"
-#ifdef VERSION_US
+#ifdef VERSION_US_2_0
 	"\t.word 0x00000000, 0xff7fffff, 0x00000000, 0x25207325\n"
 	"\t.word 0x00000073\n"
 #else
@@ -72,7 +72,7 @@ __asm__(
 	"\t.space 4\n"
 	"\t.globl viewprop_height\n"
 	"viewprop_height:\n"
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 	"\t.space 8\n"
 #else
 	"\t.space 4\n"

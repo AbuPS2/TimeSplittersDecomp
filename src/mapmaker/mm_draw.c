@@ -56,7 +56,7 @@ __asm__(".include \"asm/data/mapmaker/mm_draw.c.0/data.s\"");
 __asm__(".include \"asm/data/mapmaker/mm_draw.c.0/rodata.s\"");
 __asm__(".include \"asm/data/mapmaker/mm_draw.c.0/lit4.s\"");
 __asm__(".include \"asm/data/mapmaker/mm_draw.c.0/sdata.s\"");
-#ifdef VERSION_US
+#ifdef VERSION_US_2_0
 __asm__(".include \"asm/data/mapmaker/mm_draw.c.0/sdata.p1.s\"");
 #endif
 
@@ -130,7 +130,7 @@ void mmDrawLasso(void) {
     mmDrawLine(lasso_x, y2, x2, y2, col);
 }
 void mmDraw2DView(void) {
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
     dlSetBlend(1);
     mmDrawGrid();
     dlSetBlend(2);

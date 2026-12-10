@@ -54,7 +54,7 @@ void setcheat3(void);
 void setcheat4(void);
 void setcheat5(void);
 
-#ifdef VERSION_US
+#ifdef VERSION_US_2_0
 static int joy_pad[10] __attribute__((section(".data"))) = { 0 };
 #define JOY_DATA_SEC ".data.p1"
 #else
@@ -171,7 +171,7 @@ void controllerOpen(Controller *c) {
         exit(0);
     }
 }
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 void controllerClose(Controller *c)
 {
 	scePadPortClose(c->port, c->slot);
@@ -223,7 +223,7 @@ void joyTick(void)
 		controllerTick(c);
 		c++;
 	} while ((int)c < (int)&controllers[8]);
-#ifndef VERSION_US110
+#ifndef VERSION_US_1_1
 	cheatTick();
 #endif
 	replayTick();

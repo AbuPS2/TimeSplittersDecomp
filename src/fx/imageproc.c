@@ -114,7 +114,7 @@ void ipDefocus(void)
 	int i = 0;
 	unsigned int col = 0x7f7f7f3f;
 	ipSetCurScreenAsTexture();
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 	dlSetBlend(2);
 #else
 	dlSetBlend(1);
@@ -134,7 +134,7 @@ void ipMotionBlur(int alpha)
 {
 	unsigned int a = alpha & 0xff;
 	ipSetLastScreenAsTexture();
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 	dlSetBlend(2);
 #else
 	dlSetBlend(1);
@@ -150,7 +150,7 @@ void ipViewZB(void)
 	int y;
 	int x;
 	ipSetZBAsTexture();
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 	dlSetBlend(2);
 #else
 	dlSetBlend(1);

@@ -38,7 +38,7 @@ extern void dlSelectTextureKick(int tex);
 extern void dlTextureRectangle(int x1, int y1, int x2, int y2, int u1, int v1, int u2, int v2, int rgba);
 extern TextTexBuf *thistexbuf;
 void textSize(int *w, int *h, const char *s);
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 void textPrint(int *px, int *py, const char *s, int col);
 #endif
 int GetXOffset(const char *s);
@@ -80,7 +80,7 @@ Font fonts[5] = {
 	{ itckabelfont, itckabelfontextra, itckabelgrid, 17, -1, 12 },
 };
 
-#ifndef VERSION_US110
+#ifndef VERSION_US_1_1
 __asm__(
 	".pushsection .data,\"aw\",@progbits\n"
 	"\t.globl ascii8to7\n"
@@ -124,7 +124,7 @@ __asm__(
 	"\t.space 4\n"
 	"\t.popsection\n"
 );
-#elif defined(VERSION_US110)
+#elif defined(VERSION_US_1_1)
 int h09fontentries = 0x60;
 int h07fontentries = 0x60;
 Font *curfont __attribute__((section(".sdata"))) = fonts;
@@ -167,7 +167,7 @@ __asm__(
 #endif
 
 void textPreload(void) {
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 	preloadAddTexName("host0:textures/misc/font07.qpm", 0);
 	preloadAddTexName("host0:textures/misc/newsfont.qpm", 0);
 	if (lvlevelnum != 104) {
@@ -187,7 +187,7 @@ void textPreload(void) {
 }
 
 void textRestart(void) {
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 	fonts[1].texnum = preloadGetTexName("host0:textures/misc/font07.qpm")->texnum;
 	fonts[2].texnum = preloadGetTexName("host0:textures/misc/newsfont.qpm")->texnum;
 	if (lvlevelnum != 104) {
@@ -274,7 +274,7 @@ typedef struct {
 	int unk08;
 } FontExtra;
 
-#ifndef VERSION_US110
+#ifndef VERSION_US_1_1
 typedef struct {
 	unsigned char x;
 	unsigned char w;
@@ -287,7 +287,7 @@ extern unsigned char asciicaps[];
 extern CapsInfo capsinfo[];
 #endif
 
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 int GetXOffset(const char *s)
 {
 	int c0;
@@ -319,7 +319,7 @@ __asm__(".include \"asm/fn/GetXOffset.s\"");
 
 extern int dlSetDitherMatrix(int mode);
 
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 void textOutline(int x, int y, const char *s, unsigned int fg, unsigned int outline) {
 	int tx = x;
 	int ty = y;
@@ -370,7 +370,7 @@ int textHeight(const char *s) {
 
 __asm__(
 	".pushsection .rodata,\"a\",@progbits\n"
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 	"\t.p2align 3\n"
 #else
 	"\t.p2align 4\n"
@@ -378,7 +378,7 @@ __asm__(
 	"\t.popsection\n"
 	".pushsection .text,\"ax\",@progbits\n"
 	"\t.include \"asm/fn/textSize.s\"\n"
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 	"\t.p2align 3\n"
 #endif
 	"\t.popsection\n"

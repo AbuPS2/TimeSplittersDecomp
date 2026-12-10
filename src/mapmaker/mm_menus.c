@@ -82,7 +82,7 @@ extern int msgbox_state;
 extern int msgbox_colour __asm__("msgbox_colour__003ca234");
 extern int (*msgbox_func)(void) __asm__("msgbox_func__003ca230");
 extern int msgbox_saveflags;
-#elif defined(VERSION_US110)
+#elif defined(VERSION_US_1_1)
 extern char msgbox_msg[] __asm__("msgbox_msg__01fbc038");
 extern int msgbox_state;
 extern int msgbox_colour __asm__("msgbox_colour__003a4724");
@@ -108,7 +108,7 @@ extern unsigned char mfstate__003ca240;
 extern FrontState *front;
 extern MmTextBox *textbox;
 extern int curmapentry __asm__("curmapentry__003ca254");
-#elif defined(VERSION_US110)
+#elif defined(VERSION_US_1_1)
 extern unsigned char mfstate__003a4730;
 #define mm_mfstate mfstate__003a4730
 extern FrontState *front;
@@ -180,7 +180,7 @@ __asm__(".include \"asm/fn/menulistmake.s\"");
 __asm__(".include \"asm/fn/menumake.s\"");
 #ifdef VERSION_EU
 static void menutick(PageInfo *page, void *m) __asm__("menutick__0024c6e8");
-#elif defined(VERSION_US110)
+#elif defined(VERSION_US_1_1)
 static void menutick(PageInfo *page, void *m) __asm__("menutick__00249d80");
 #else
 static void menutick(PageInfo *page, void *m) __asm__("menutick__0024c3a8");
@@ -258,7 +258,7 @@ static void menutick(PageInfo *page, void *m) {
 
 #ifdef VERSION_EU
 static void pagebackgroundGfx(PageInfo *page) __asm__("pagebackgroundGfx__0024c9b0");
-#elif defined(VERSION_US110)
+#elif defined(VERSION_US_1_1)
 static void pagebackgroundGfx(PageInfo *page) __asm__("pagebackgroundGfx__0024a048");
 #else
 static void pagebackgroundGfx(PageInfo *page) __asm__("pagebackgroundGfx__0024c670");
@@ -314,7 +314,7 @@ void mmSetTuneNum(int tune) {
 }
 #ifdef VERSION_EU
 int messageGetState(void) __asm__("messageGetState__0024cc48");
-#elif defined(VERSION_US110)
+#elif defined(VERSION_US_1_1)
 int messageGetState(void) __asm__("messageGetState__0024a2e0");
 #else
 int messageGetState(void) __asm__("messageGetState__0024c908");
@@ -323,7 +323,7 @@ int messageGetState(void) { return msgbox_state; }
 
 #ifdef VERSION_EU
 void message_pageDraw(void) __asm__("message_pageDraw__0024cc50");
-#elif defined(VERSION_US110)
+#elif defined(VERSION_US_1_1)
 void message_pageDraw(void) __asm__("message_pageDraw__0024a2e8");
 #else
 void message_pageDraw(void) __asm__("message_pageDraw__0024c910");
@@ -337,7 +337,7 @@ void message_pageDraw(void) {
 
 #ifdef VERSION_EU
 int defaultmessagetick(void) __asm__("defaultmessagetick__0024cca8");
-#elif defined(VERSION_US110)
+#elif defined(VERSION_US_1_1)
 int defaultmessagetick(void) __asm__("defaultmessagetick__0024a340");
 #else
 int defaultmessagetick(void) __asm__("defaultmessagetick__0024c968");
@@ -348,7 +348,7 @@ int defaultmessagetick(void) {
 
 #ifdef VERSION_EU
 void message_pageTick(void) __asm__("message_pageTick__0024ccd0");
-#elif defined(VERSION_US110)
+#elif defined(VERSION_US_1_1)
 void message_pageTick(void) __asm__("message_pageTick__0024a368");
 #else
 void message_pageTick(void) __asm__("message_pageTick__0024c990");

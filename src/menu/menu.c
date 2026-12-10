@@ -154,7 +154,7 @@ void menuitemCalcSize(MenuItem *it, int *sz) {
 	if (!istext(text)) {
 		text = (unsigned int)gettextfromfunction((void *(*)(MenuItem *))text, it);
 	}
-#ifndef VERSION_US110
+#ifndef VERSION_US_1_1
 	if ((int)text < 1246) {
 		text = (unsigned int)languages[cur_language][(int)text];
 	}
@@ -278,7 +278,7 @@ void menuitemGfx(MenuItem *it) {
 	if (!istext(text)) {
 		text = (unsigned int)gettextfromfunction((void *(*)(MenuItem *))text, it);
 	}
-#ifndef VERSION_US110
+#ifndef VERSION_US_1_1
 	if ((int)text < 1246) {
 		text = (unsigned int)languages[cur_language][(int)text];
 	}

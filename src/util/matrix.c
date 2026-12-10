@@ -314,7 +314,7 @@ void matrix2Euler(float m[4][4], float euler[3])
 	}
 }
 
-#ifndef VERSION_US
+#ifndef VERSION_US_2_0
 static const int matrix_rodata_pad[4] __attribute__((section(".rodata"))) = { 1, 2, 0, 0 };
 #endif
 

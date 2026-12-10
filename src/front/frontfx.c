@@ -16,7 +16,7 @@ __asm__(".include \"asm/data/front/frontfx.c.0/bss.s\"");
 __asm__(".include \"asm/fn/frontfxPreload.s\"");
 __asm__(".include \"asm/fn/frontfxReset.s\"");
 __asm__(".include \"asm/fn/frontfxFinished.s\"");
-#ifdef VERSION_US
+#ifdef VERSION_US_2_0
 __asm__(".include \"asm/data/front/frontfx.c.0/rodata.0000_0200.s\"");
 #else
 __asm__(".include \"asm/data/front/frontfx.c.0/rodata.s\"");
@@ -26,7 +26,7 @@ __asm__(".include \"asm/fn/frontfxTick.s\"");
 __asm__(".include \"asm/fn/frontfxGfx.s\"");
 __asm__(".include \"asm/fn/frontfxLogoGfx.s\"");
 __asm__(".include \"asm/fn/frontfxRenderLayer.s\"");
-#ifdef VERSION_US
+#ifdef VERSION_US_2_0
 __asm__(".include \"asm/data/front/frontfx.c.0/lit4.0000_005c.s\"");
 
 void frontfxPageIn(void)
@@ -55,7 +55,7 @@ void frontfxBgTick(void)
 	}
 }
 #else
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 void frontfxPageIn(void)
 {
 	frontbgtranslatex3 = -0.5f;
@@ -90,7 +90,7 @@ void frontfxGoodiesReset(void)
 }
 __asm__(".include \"asm/fn/frontfxGoodiesTick.s\"");
 __asm__(".include \"asm/fn/frontfxGoodiesGfx.s\"");
-#ifdef VERSION_US
+#ifdef VERSION_US_2_0
 __asm__(
 	".pushsection .rodata,\"a\",@progbits\n"
 	"\t.p2align 4\n"

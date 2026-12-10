@@ -131,7 +131,7 @@ void challenge_pageGfx(void);
 void story_pageGfx(void);
 void main_pageGfx(void);
 
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 __asm__(".include \"asm/data/menu/ingame.c.0/data.0000_0840.s\"");
 
 static void challenge_pageTick(void);
@@ -201,7 +201,7 @@ PageDef main_page __asm__("main_page__0032ab10") __attribute__((section(".data")
 
 __asm__(".include \"asm/data/menu/ingame.c.0/rodata.s\"");
 __asm__(".include \"asm/data/menu/ingame.c.0/sdata.s\"");
-#if !defined(VERSION_US110) && !defined(VERSION_EU)
+#if !defined(VERSION_US_1_1) && !defined(VERSION_EU)
 __asm__(".include \"asm/data/menu/ingame.c.0/sdata.p1.s\"");
 #endif
 __asm__(".include \"asm/data/menu/ingame.c.0/sbss.s\"");
@@ -225,7 +225,7 @@ void outPage(int player, IgmItem *item) {
 __asm__(".include \"asm/fn/ingame_menutick.s\"");
 __asm__(".include \"asm/fn/drawRankingsTable.s\"");
 __asm__(".include \"asm/fn/controlOnChange.s\"");
-#ifndef VERSION_US110
+#ifndef VERSION_US_1_1
 __asm__(".include \"asm/fn/customcontrols_makemenu.s\"");
 #endif
 __asm__(".include \"asm/fn/setupcontrols_pageGfx.s\"");

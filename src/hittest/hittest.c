@@ -6,7 +6,7 @@ typedef unsigned int u32;
 
 float sqrtf(float x);
 
-#ifdef VERSION_US
+#ifdef VERSION_US_2_0
 __asm__(".include \"asm/data/hittest/hittest.c.0/rodata.s\"");
 #endif
 __asm__(".include \"asm/data/hittest/hittest.c.0/lit4.s\"");

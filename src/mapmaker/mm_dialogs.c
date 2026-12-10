@@ -49,7 +49,7 @@ __asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/data.s\"");
 __asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/rodata.s\"");
 __asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/lit4.s\"");
 __asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/sdata.s\"");
-#if !defined(VERSION_US110) && !defined(VERSION_EU)
+#if !defined(VERSION_US_1_1) && !defined(VERSION_EU)
 __asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/sdata.p1.s\"");
 #endif
 __asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/sbss.s\"");

@@ -167,7 +167,7 @@ void dlSetFixedRGBA(u32 rgba) {
     fixed_rgba = rgba;
 }
 
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 int dlSetBlend(int mode) {
     int prev = dlBlendMode;
     if (mode != prev && mode != -1) {

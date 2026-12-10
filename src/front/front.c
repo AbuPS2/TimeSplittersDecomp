@@ -63,7 +63,7 @@ extern void *memset(void *s, int c, unsigned int n);
 
 extern FrontDef *front;
 
-#if defined(VERSION_US110) || defined(VERSION_EU)
+#if defined(VERSION_US_1_1) || defined(VERSION_EU)
 __asm__(".include \"asm/data/front/front.c.0/sdata.s\"");
 #else
 __asm__(
@@ -87,7 +87,7 @@ __asm__(
 	"\t.popsection\n"
 );
 
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 __asm__(".include \"asm/data/front/front.c.0/data.s\"");
 extern GVDisp disp_off[2];
 extern GVDisp disp_none[2];

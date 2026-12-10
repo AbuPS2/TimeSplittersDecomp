@@ -1,6 +1,6 @@
 /* TimeSplitters (USA) v2.00, mapmaker/mmfile.c. */
 typedef struct {
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 	const char *name;
 #else
 	short text_id;
@@ -48,7 +48,7 @@ extern Preload *preloadGetFile(const char *name);
 extern void *memcpy(void *dst, const void *src, unsigned int n);
 extern void *memAlloc(int size, int eter);
 
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 BuiltinMap builtinmaps[10] __attribute__((section(".data"))) = {
 	{"Duplex", "host0:mapmaker/builtinmaps/001.dat"},
 	{"Atrium", "host0:mapmaker/builtinmaps/002.dat"},
@@ -90,7 +90,7 @@ BuiltinMap builtinmaps[11] __attribute__((section(".data"))) = {
 };
 #endif
 
-#ifdef VERSION_US
+#ifdef VERSION_US_2_0
 static const unsigned int rodata_pad[10] __attribute__((section(".rodata"))) = {
 	0x00000000, 0x00000000,
 	0x7f7fffff, 0x7f7fffff, 0x7f7fffff, 0x00000000,
@@ -105,7 +105,7 @@ void mmfileDirBuiltinMaps(void)
 	int i;
 	mapdir1->numentries = 10;
 	for (i = 0; i < 10; i++) {
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 		strncpy(mapdir1->entries[i].name, builtinmaps[i].name, 31);
 #else
 		strncpy(mapdir1->entries[i].name, (const char *)languages[cur_language][builtinmaps[i].text_id], 31);

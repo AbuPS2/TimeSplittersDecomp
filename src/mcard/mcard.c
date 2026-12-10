@@ -113,7 +113,7 @@ __asm__(
 );
 
 int mcardIconClusters(int type) {
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 	int s = (iconfilesize[type] + 1023) & 0xfffffc00;
 	int res = s + 1024;
 	res += s;
@@ -294,7 +294,7 @@ __asm__(
 	"\t.popsection\n"
 );
 
-#if defined(VERSION_US110) || defined(VERSION_EU)
+#if defined(VERSION_US_1_1) || defined(VERSION_EU)
 __asm__(
 	".include \"asm/data/mcard/mcard.c.0/rodata.00e0_04b0.s\"\n"
 	"\t.pushsection .rodata,\"a\",@progbits\n"

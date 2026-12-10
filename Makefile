@@ -3,7 +3,7 @@
 # make setup          makes roms/<version>/<disc_id> from your own dump (a CHD, a disc image or the program itself).
 # make split          writes asm/<version>/ for every object of versions/<version>/units.tsv, build/<version>/link.ld and units.mk.
 # make                (the same as make check) builds the program from the objects and checks its SHA256.
-# make check-all      builds and verifies all versions configured in config.toml (us, us110, eu).
+# make check-all      builds and verifies all versions configured in config.toml (us-2.0, us-1.1, eu).
 # make check CHECK=tree
 #                     checks only the committed tree: every unit stands, no game byte is tracked.
 # make report         writes progress.json, docs/overview-<v>.svg, docs/map-<v>.json and the README block.
@@ -16,7 +16,7 @@ SHELL := /bin/sh
 Q = $(if $(filter 1,$(V)),,@)
 CHECK ?= build
 -include local.mk
-VERSION ?= us
+VERSION ?= us-2.0
 PYTHON ?= python3 -I
 # make's own defaults (as, ld, cc) name the host tools, so a default is replaced.
 AS := $(if $(filter default,$(origin AS)),mips-linux-gnu-as,$(AS))
@@ -32,8 +32,8 @@ LDFLAGS := -EL -m elf32ltsmip -e 0x200008
 VERSIONS := $(shell $(PYTHON) -c 'import tomllib;print(" ".join(tomllib.load(open("config.toml","rb"))["version"]))')
 DISC_ID := $(shell $(PYTHON) -c 'import tomllib;print(tomllib.load(open("config.toml","rb"))["version"]["$(VERSION)"]["disc_id"])')
 SHA := $(shell $(PYTHON) -c 'import tomllib;print(tomllib.load(open("config.toml","rb"))["version"]["$(VERSION)"]["sha256"])')
-ROM := $(if $(and $(filter us,$(VERSION)),$(wildcard roms/$(DISC_ID)),$(if $(wildcard roms/$(VERSION)/$(DISC_ID)),,1)),roms/$(DISC_ID),roms/$(VERSION)/$(DISC_ID))
-VERSION_DEF := -DVERSION_$(shell $(PYTHON) -c 'import sys;print(sys.argv[1].upper())' $(VERSION))
+ROM := $(if $(and $(filter us-2.0,$(VERSION)),$(wildcard roms/$(DISC_ID)),$(if $(wildcard roms/$(VERSION)/$(DISC_ID)),,1)),roms/$(DISC_ID),roms/$(VERSION)/$(DISC_ID))
+VERSION_DEF := -DVERSION_$(shell $(PYTHON) -c 'import re,sys;print(re.sub(r"[^A-Z0-9]","_",sys.argv[1].upper()))' $(VERSION))
 B := build/$(VERSION)
 
 ifeq ($(CHECK),tree)

@@ -5,7 +5,7 @@ typedef unsigned short u16;
 typedef unsigned int u32;
 
 typedef struct {
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
     const char *name;
 #else
     short textid;
@@ -41,7 +41,7 @@ int lvgamenum __attribute__((section(".sdata"))) = 2;
 static int lv_sdata_pad __attribute__((section(".sdata"))) = 0;
 
 LvInfo lvinfo[] __attribute__((section(".data"))) = {
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
     { "Prison", 1, 0, -1, 0, 0x00000080 },
     { "Village", 2, 14, 204, 0, 0x00000080 },
     { "NSA1", 3, 0, -1, 0, 0x00000080 },
@@ -304,7 +304,7 @@ void propTickPlayer(void);
 
 int lvGetNumFromName(const char *name) {
     int i;
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
     for (i = 0; lvinfo[i].name; i++) {
         if (strcasecmp(name, lvinfo[i].name) == 0) {
             return lvinfo[i].levelid;
@@ -343,7 +343,7 @@ int lvGetTuneNum(void) {
         }
         return 0;
     }
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
     for (i = 0; lvinfo[i].name; i++) {
         if (lvinfo[i].levelid == lvlevelnum) {
             return lvinfo[i].tune;
@@ -364,7 +364,7 @@ int lvnumplayers __attribute__((section(".sdata"))) = 0;
 
 int lvGetSkyPropNum(void) {
     int i = 0;
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
     while (lvinfo[i].name) {
 #else
     while (languages[cur_language][lvinfo[i].textid]) {
@@ -379,7 +379,7 @@ int lvGetSkyPropNum(void) {
 
 int lvGetGlowTexNum(void) {
     int i = 0;
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
     while (lvinfo[i].name) {
 #else
     while (languages[cur_language][lvinfo[i].textid]) {
@@ -394,7 +394,7 @@ int lvGetGlowTexNum(void) {
 
 u32 lvGetBgCol(void) {
     int i = 0;
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
     while (lvinfo[i].name) {
 #else
     while (languages[cur_language][lvinfo[i].textid]) {
@@ -452,7 +452,7 @@ void lvResetBefore(void) {
     bglightReset();
 }
 
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 char loadingtexfilenames[3][100] __attribute__((section(".bss"), aligned(8)));
 int loadingtexnum[4] __attribute__((section(".bss"), aligned(16)));
 int sprintf(char *s, const char *fmt, ...);
@@ -471,7 +471,7 @@ void lvPreload(void) {
         mapmakerPreload();
         break;
     case 104:
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
     {
         int i;
         for (i = 0; i < 3; i++) {
@@ -559,7 +559,7 @@ void lvResetAfter(void) {
         memdbReset(1);
         playerReset();
         musicReset();
-#ifndef VERSION_US110
+#ifndef VERSION_US_1_1
         loadingReset();
 #endif
         break;
@@ -711,7 +711,7 @@ void lvTickAfter(void) {
     case 104:
         windowTick();
         windowSet(currentplayer->x1, currentplayer->y1, currentplayer->x2, currentplayer->y2);
-#ifndef VERSION_US110
+#ifndef VERSION_US_1_1
         loadingTick();
 #endif
         break;
@@ -789,7 +789,7 @@ void lvTickPlayer(void) {
     }
 }
 
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 __asm__(
     "\t.pushsection .rodata,\"a\",@progbits\n"
     "\t.p2align 3\n"

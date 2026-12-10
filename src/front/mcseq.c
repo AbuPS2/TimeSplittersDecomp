@@ -97,7 +97,7 @@ char *mcseqSlotGetLongName(void) {
 }
 
 char *mcseqSlotGetShortName(void) {
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 	return mcseqSlotMakeName(mcseq_curcard);
 #else
 	int skip = strlen(languages[cur_language][1460 / 4]) + 1;
@@ -246,7 +246,7 @@ __asm__(
 	"\t.popsection\n"
 );
 
-#if defined(VERSION_US110) || defined(VERSION_EU)
+#if defined(VERSION_US_1_1) || defined(VERSION_EU)
 __asm__(
 	".include \"asm/data/front/mcseq.c.0/data.s\"\n"
 	".include \"asm/data/front/mcseq.c.0/rodata.s\"\n"

@@ -75,7 +75,7 @@ extern int *ricochetsoundarrays[];
 __asm__(".include \"asm/data/gun/bullet.c.0/data.s\"");
 __asm__(".include \"asm/data/gun/bullet.c.0/rodata.s\"");
 __asm__(".include \"asm/data/gun/bullet.c.0/lit4.s\"");
-#if defined(VERSION_US110) || defined(VERSION_EU)
+#if defined(VERSION_US_1_1) || defined(VERSION_EU)
 __asm__(".include \"asm/data/gun/bullet.c.0/sdata.s\"");
 #endif
 __asm__(".include \"asm/data/gun/bullet.c.0/sbss.s\"");

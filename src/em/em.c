@@ -26,7 +26,7 @@ void emLoadTexture();
 __asm__(".include \"asm/data/em/em.c.0/data.0000_0530.s\"");
 TexBuf texbuf[5] __attribute__((section(".data"))) = {{0}};
 u32 pTex[38] __attribute__((section(".data"))) = {0};
-#elif defined(VERSION_US110)
+#elif defined(VERSION_US_1_1)
 __asm__(".include \"asm/data/em/em.c.0/data.0000_04f0.s\"");
 TexBuf texbuf[5] __attribute__((section(".data"))) = {{0}};
 u32 pTex[38] __attribute__((section(".data"))) = {0};
@@ -40,7 +40,7 @@ u32 pTex[38] __attribute__((section(".data.p1"))) = {0};
 
 TexBuf *thistexbuf __attribute__((section(".sdata"))) = &texbuf[0];
 static int em_sdata_pad __attribute__((section(".sdata"))) = 0;
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 __asm__(".include \"asm/data/em/em.c.0/sdata.0008_0014.s\"");
 #else
 __asm__(".include \"asm/data/em/em.c.0/sdata.0008_000c.s\"");

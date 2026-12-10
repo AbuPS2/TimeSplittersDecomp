@@ -227,7 +227,7 @@ int curAnim(AnimChr *a, int slot) {
     }
     return 0;
 }
-#ifndef VERSION_US110
+#ifndef VERSION_US_1_1
 __asm__(".include \"asm/fn/curAnimBases.s\"");
 #endif
 int curAnimSlot1(AnimChr *a, int slot) {

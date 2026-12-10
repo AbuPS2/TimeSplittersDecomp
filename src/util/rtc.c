@@ -58,7 +58,7 @@ void getHoursMinutesSeconds(int *h, int *m, int *s)
 	}
 }
 
-#ifndef VERSION_US110
+#ifndef VERSION_US_1_1
 void GetOsdConfigParam2(void)
 {
 	__asm__ volatile("li $3,111\n\tsyscall");
@@ -70,7 +70,7 @@ unsigned int rtcGetTime(void)
 	unsigned char c[8];
 
 	if (sceCdReadClock(c)) {
-#ifndef VERSION_US110
+#ifndef VERSION_US_1_1
 		sceScfGetLocalTimefromRTC(c);
 #endif
 		return clock2u32(c);
@@ -78,9 +78,9 @@ unsigned int rtcGetTime(void)
 	return 0xffffffff;
 }
 
-#ifdef VERSION_US
+#ifdef VERSION_US_2_0
 static char *rettime = "xx/xx/xx xx:xx:xx";
-#elif defined(VERSION_US110)
+#elif defined(VERSION_US_1_1)
 static char *rettime = (char *)0x0039e468;
 #else
 static char *rettime = (char *)0x003c2598;
@@ -100,7 +100,7 @@ char *rtcFormatTime(unsigned int t)
 	return rettime;
 }
 
-#ifdef VERSION_US
+#ifdef VERSION_US_2_0
 /* Four words of read only data follow the format string in the program. */
 static const int rtcpad[4] = { 1, 2, 0, 0 };
 #endif

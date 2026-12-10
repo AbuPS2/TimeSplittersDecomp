@@ -75,7 +75,7 @@ class Volume:
 
 def main():
     root = os.path.abspath(sys.argv[1])
-    version = sys.argv[2] if len(sys.argv) > 2 else "us"
+    version = sys.argv[2] if len(sys.argv) > 2 else "us-2.0"
     with open(os.path.join(root, "config.toml"), "rb") as f:
         config = tomllib.load(f)
     if version not in config["version"]:

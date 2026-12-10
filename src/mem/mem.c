@@ -18,7 +18,7 @@ void memRestart(void);
 void memMark(unsigned char *from, unsigned char *to)
 {
 	while (from < to) {
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 		from[0] = 0;
 		from[1] = 0;
 		from[2] = 0;
@@ -43,7 +43,7 @@ void memMark(unsigned char *from, unsigned char *to)
 
 int memCheck(unsigned char *from)
 {
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 	if (from[0] != 0 || from[1] != 0 || from[2] != 0 || from[3] != 0
 		|| from[4] != 0 || from[5] != 0 || from[6] != 0 || from[7] != 0) {
 		return 0;

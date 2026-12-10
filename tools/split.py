@@ -2,7 +2,7 @@
 
     python3 -I tools/split.py ROOT VERSION
 
-Reads   ROOT/roms/VERSION/<disc_id> (or ROOT/roms/SLUS_200.90 for us), ROOT/versions/VERSION/units.tsv,
+Reads   ROOT/roms/VERSION/<disc_id> (or ROOT/roms/SLUS_200.90 for us-2.0), ROOT/versions/VERSION/units.tsv,
         symbol_addrs.txt and the source stubs under src/.
 Writes  ROOT/asm/VERSION/<path>.<object>.s    the assembly of each object (generated, untracked)
         ROOT/build/VERSION/link.ld            the linker script that pins every piece at its address

@@ -45,7 +45,7 @@ __asm__(".include \"asm/data/boss/boss.c.0/sdata.s\"");
 __asm__(".include \"asm/data/boss/boss.c.0/sbss.s\"");
 __asm__(".include \"asm/data/boss/boss.c.0/bss.s\"");
 
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 void logevent(int event) {
     lognum++;
 }
@@ -82,7 +82,7 @@ void bossMakeAll(void) {
     trigMake();
 #ifdef VERSION_EU
     memMake(membuffer, 0x1ac4400);
-#elif defined(VERSION_US110)
+#elif defined(VERSION_US_1_1)
     memMake(membuffer, 0x1ae5c00);
 #else
     memMake(membuffer, 0x1ae1c00);
@@ -127,7 +127,7 @@ void bossScreenDump(void) {
 __asm__(".include \"asm/fn/cpuMain.s\"");
 void lockupalarm(int id, int time, int arg) {
     alarm_activated = arg;
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
     li5 = 1;
     iSignalSema(gsdone_sid);
     li5 = 2;
@@ -138,7 +138,7 @@ void lockupalarm(int id, int time, int arg) {
 __asm__(".include \"asm/fn/gsMain.s\"");
 __asm__(".include \"asm/fn/vblIntHandler.s\"");
 int gsIntHandler(void) {
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
     logevent(20);
 #endif
     *(volatile unsigned long long *)0x12001000 = 1;
@@ -146,7 +146,7 @@ int gsIntHandler(void) {
     __asm__ volatile(".set push\n\t.set arch=r5900\n\tsync\n\tei\n\t.set pop");
     return 1;
 }
-#ifndef VERSION_US110
+#ifndef VERSION_US_1_1
 void checkstring(const char *s) {
     int len;
     if (s != 0) {

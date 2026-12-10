@@ -55,7 +55,7 @@ typedef struct {
 } GunProp;
 
 typedef struct {
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
     int unk0;
     int left;
     int right;

@@ -2,11 +2,11 @@ schema = 1
 name = "TimeSplitters"
 title = "TimeSplitters"
 toolchain = "ee-gcc"
-readme_map = "us"
+readme_map = "us-2.0"
 readme_map_link = "https://itsmo.me/attic/cake-unbake/"
 readme_map_repo = "timesplitters-decomp"
 
-[version.us]
+[version."us-2.0"]
 disc_id = "SLUS_200.90"
 sha256 = "19f3adca55a338d75ec7acbf56a808ec1a3e62eb567971867a7d38e1e39938c2"
 size = 2606981
@@ -14,7 +14,7 @@ region = "North America"
 release = "2.00"
 description = "NTSC release, v2.00."
 
-[version.us110]
+[version."us-1.1"]
 disc_id = "SLUS_200.90"
 sha256 = "68f6497d79d9aa6e03843d6d2cd79925fa59d038a8a831f92772b50c2f966aa8"
 size = 2538278

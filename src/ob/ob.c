@@ -78,7 +78,7 @@ extern int s_LastHitPart__003c8d08;
 extern int s_PossibleLastHitPart__003c8d0c;
 #define ob_s_LastHitPart s_LastHitPart__003c8d08
 #define ob_s_PossibleLastHitPart s_PossibleLastHitPart__003c8d0c
-#elif defined(VERSION_US110)
+#elif defined(VERSION_US_1_1)
 extern int s_LastHitPart__003a3118;
 extern int s_PossibleLastHitPart__003a311c;
 #define ob_s_LastHitPart s_LastHitPart__003a3118
@@ -245,7 +245,7 @@ void obColour(void *a, void *b) {
 }
 __asm__(".include \"asm/fn/obInstNew.s\"");
 void obInstResetOverride(ObInst *o) {
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
     o->s0 = 0;
 #else
     o->s0 = -1;

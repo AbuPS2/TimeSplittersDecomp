@@ -57,7 +57,7 @@ int pemode __attribute__((section(".sdata"))) = 1;
 int aimprop __attribute__((section(".sdata"))) = 0;
 int lastprop __attribute__((section(".sdata"))) = 0;
 int curprop __attribute__((section(".sdata"))) = 0;
-#ifdef VERSION_US
+#ifdef VERSION_US_2_0
 static float lastpropy __attribute__((section(".sdata"))) = -3.40282347e38f;
 #endif
 static int psize;
@@ -69,7 +69,7 @@ char *propFileInName(void)
 	return propfileinname;
 }
 
-#ifdef VERSION_US
+#ifdef VERSION_US_2_0
 const float propeditaxis[4] = {0, 1, 0, 0};
 #endif
 

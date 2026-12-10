@@ -30,7 +30,7 @@ typedef struct {
     void *items;
 } MmObjItems;
 
-#if defined(VERSION_US110) || defined(VERSION_EU)
+#if defined(VERSION_US_1_1) || defined(VERSION_EU)
 __asm__(".include \"asm/data/mapmaker/mm_main.c.0/sdata.s\"");
 extern void *mmtempbuffer;
 extern int editmode;
@@ -84,7 +84,7 @@ int mmItemListCount(void *list, int type);
 
 extern MmMainFront *front;
 extern MmObj *mapobjects;
-#if defined(VERSION_US110) || defined(VERSION_EU)
+#if defined(VERSION_US_1_1) || defined(VERSION_EU)
 extern int lasso_x;
 extern int lasso_y;
 extern int lassocount;

@@ -13,7 +13,7 @@ __asm__(".include \"asm/data/player/player.c.0/data.s\"");
 __asm__(".include \"asm/data/player/player.c.0/rodata.s\"");
 __asm__(".include \"asm/data/player/player.c.0/lit4.s\"");
 __asm__(".include \"asm/data/player/player.c.0/sdata.s\"");
-#ifndef VERSION_US110
+#ifndef VERSION_US_1_1
 __asm__(".include \"asm/data/player/player.c.0/sbss.s\"");
 #endif
 __asm__(".include \"asm/data/player/player.c.0/bss.s\"");
@@ -287,7 +287,7 @@ void playerDie(PlayerDie *p, PlayerDieProp *killer, int a1, int a2, int a3, int 
 __asm__(".include \"asm/fn/playerOnGroundDie.s\"");
 __asm__(".include \"asm/fn/playerMessage.s\"");
 void playerAutoAimRestart(void) {
-#ifndef VERSION_US110
+#ifndef VERSION_US_1_1
     autoaimskipframes = 0;
 #endif
     nexttestfrom = 0;

@@ -34,7 +34,7 @@ extern unsigned int ucode_loadxyzw[6];
 extern unsigned int ucode_loadst[6];
 extern unsigned int ucode_loadrgba[6];
 
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 __asm__(".include \"asm/data/fx/credits.c.0/data.s\"");
 __asm__(".include \"asm/data/fx/credits.c.0/rodata.s\"");
 __asm__(".include \"asm/data/fx/credits.c.0/sdata.s\"");
@@ -368,7 +368,7 @@ void creditsPreload(void)
 
 void creditsReset(void)
 {
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 	currenttunneldata = (TunnelData *)memAlloc(sizeof(TunnelData) * 40, 1);
 	memset(currenttunneldata, 0, sizeof(TunnelData) * 40);
 #else
@@ -382,14 +382,14 @@ void creditsReset(void)
 
 void creditsEnd(void)
 {
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 	currenttunneldata = 0;
 #else
 	tunnelDataHead = 0;
 #endif
 }
 
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 __asm__(".include \"asm/fn/creditsTick.s\"");
 __asm__(".include \"asm/fn/creditsGfx.s\"");
 #else
@@ -440,7 +440,7 @@ void creditsRestartTunnel(void)
 {
 	int i;
 	int s;
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 	tunnelDataHead = currenttunneldata;
 	for (i = 38; i >= 0; i--) {
 		currenttunneldata[i].next = &currenttunneldata[i + 1];
@@ -547,7 +547,7 @@ void creditsTextReset(void)
 }
 __asm__(".include \"asm/fn/creditsTextTick.s\"");
 __asm__(".include \"asm/fn/creditsCalcTextWave.s\"");
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 void creditsTextGfx(void)
 {
 	int x;
@@ -592,7 +592,7 @@ void creditsTextGfx(void)
 __asm__(".include \"asm/fn/creditsTextGfx.s\"");
 #endif
 
-#ifndef VERSION_US110
+#ifndef VERSION_US_1_1
 #ifdef VERSION_EU
 __asm__("
 \t.section .lit4\n

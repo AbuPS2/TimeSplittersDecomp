@@ -117,7 +117,7 @@ def _eval_version_expr(expr, macro):
 
 def active_source(text, version):
     """Strip inactive #ifdef/#ifndef/#if/#elif VERSION_* blocks so tools read only code compiled for version."""
-    macro = "VERSION_" + version.upper()
+    macro = "VERSION_" + re.sub(r"[^A-Z0-9]", "_", version.upper())
     out = []
     stack = []  # list of [is_version, parent_active, branch_active, seen_true]
     for line in text.split("\n"):

@@ -135,7 +135,7 @@ void specialfxFreeSpawn(int *p) {
 }
 
 __asm__(".include \"asm/fn/specialfxIsOutdoors.s\"");
-#ifndef VERSION_US110
+#ifndef VERSION_US_1_1
 __asm__(".include \"asm/fn/specialfxCalcDistSqFromWall.s\"");
 #endif
 __asm__(".include \"asm/fn/specialfxIsSpace.s\"");

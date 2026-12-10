@@ -58,7 +58,7 @@ extern TexBuf *thistexbuf;
 extern int cur_language;
 extern char **languages[];
 
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 extern const char gui_loading_str[];
 __asm__(
 	".pushsection .sdata,\"aw\",@progbits\n"
@@ -71,7 +71,7 @@ __asm__(
 #endif
 unsigned char flashalpha __attribute__((section(".sdata"))) = 0;
 unsigned char quickflash __attribute__((section(".sdata"))) = 0;
-#ifdef VERSION_US
+#ifdef VERSION_US_2_0
 static const int sdata_5f __attribute__((section(".sdata"))) = 0x5f;
 #endif
 
@@ -91,7 +91,7 @@ void guiFlashAlpha(void)
 	quickflash = (tickframenum & 0x20) ? 128 : 64;
 }
 
-#ifdef VERSION_US
+#ifdef VERSION_US_2_0
 __asm__(".include \"asm/fn/guiPreload.s\"");
 #else
 void guiPreload(void)
@@ -260,7 +260,7 @@ void guiTriGradient(int x1, int y1, int x2, int y2, unsigned int col, int a1, in
 	dlDrawTriangleStrip(v, 4, 0);
 }
 
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 __asm__(
 	".pushsection .rodata,\"a\",@progbits\n"
 	"\t.asciz \"CAPS OFF\"\n"
@@ -283,14 +283,14 @@ void guiDrawBox(int x1, int y1, int x2, int y2, unsigned int col, unsigned int f
 
 void guiLoadingGfx(void)
 {
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 	int oldblend = dlSetBlend(2);
 #else
 	int oldblend = dlSetBlend(1);
 #endif
 	int olddither = dlSetDitherMatrix(2);
 	int oldzb = dlSetZB(0);
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 	const char *msg = gui_loading_str;
 #else
 	const char *msg = languages[cur_language][364];

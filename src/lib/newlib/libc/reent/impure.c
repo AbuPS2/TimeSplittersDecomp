@@ -21,7 +21,7 @@ struct reent {
 	char sf[3][88];
 };
 
-#ifdef VERSION_US110
+#ifdef VERSION_US_1_1
 static const char localec[8] __attribute__((section(".rodata"))) = "C";
 #else
 static const char localec[16] __attribute__((section(".rodata"))) = "C";
