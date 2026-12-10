@@ -1,5 +1,19 @@
 /* TimeSplitters (USA) v2.00, ob/ob.c. */
 
+typedef struct {
+    int numparts;
+} ObModel;
+
+typedef struct {
+    unsigned char pad[80];
+} ObPart;
+
+typedef struct {
+    int offset;
+    int pad[2];
+    unsigned int flags;
+} ObTexInfo;
+
 typedef struct { unsigned char pad[296]; int s0, s1, s2, s3; float f312; int c1, c2, c3; } ObInst;
 
 typedef struct {
@@ -32,6 +46,7 @@ extern int s_LastHitPoly;
 extern int s_PossibleLastHitPoly;
 void emResetTexBuffer(int idx);
 void partSetTextureOffset(ObTex *t, int off);
+void obCalcPartBounds(ObPart *p, void *bounds);
 
 void bglightRestart(void);
 
@@ -70,7 +85,15 @@ __asm__(".include \"asm/fn/obPreloadTextures.s\"");
 void obLoadSetClip(int clip) {
     doclip = clip;
 }
-__asm__(".include \"asm/fn/texinfoRelocate.s\"");
+void texinfoRelocate(ObTexInfo *info, int base) {
+    int i = 0;
+    while (info[i].offset != -1) {
+        if (info[i].flags & 0x10000000) {
+            info[i].offset += base;
+        }
+        i++;
+    }
+}
 void obResetTextures(void) {
     tbuffers[0] = 0;
     tbuffers[1] = 0;

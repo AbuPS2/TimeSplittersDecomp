@@ -191,7 +191,29 @@ typedef struct {
     u8 pad[36];
 } FrontGameVar;
 
+typedef struct {
+    int chr;
+    int team;
+    int pad8;
+    int active;
+} ChrSelSlot;
+
 extern FrontGameVar gv_weaponset;
+extern FrontGameVar gv_chrset;
+extern FrontGameVar gv_teamplay;
+extern FrontGameVar gv_friendfire;
+extern FrontGameVar gv_dispradar;
+extern FrontGameVar gv_timelimit;
+extern FrontGameVar gv_killlimit;
+extern FrontGameVar gv_scoremethod;
+extern FrontGameVar gv_scorelimit;
+extern FrontGameVar gv_oneshotkill;
+typedef struct {
+    int opts[8];
+} GmOptions;
+
+extern ChrSelSlot chrsel[];
+extern GmOptions gmoptions[];
 extern int gunpresets[][5];
 extern int gunzpack[];
 extern int so_player;
@@ -602,8 +624,25 @@ int frontmpgGetGunComboNum(int idx) {
     return (val == -1) ? 0 : val;
 }
 __asm__(".include \"asm/fn/weaponsetAvail.s\"");
-__asm__(".include \"asm/fn/weaponSetDec.s\"");
-__asm__(".include \"asm/fn/weaponSetInc.s\"");
+void weaponSetDec(void) {
+    soundStart(141, 0);
+    do {
+        gv_weaponset.value--;
+        if (gv_weaponset.value < 0) {
+            gv_weaponset.value = 9;
+        }
+    } while (gv_weaponset.value != 0 && !weaponsetAvail(gv_weaponset.value - 1));
+}
+
+void weaponSetInc(void) {
+    soundStart(141, 0);
+    do {
+        gv_weaponset.value++;
+        if (gv_weaponset.value >= 10) {
+            gv_weaponset.value = 0;
+        }
+    } while (gv_weaponset.value != 0 && !weaponsetAvail(gv_weaponset.value - 1));
+}
 __asm__(".include \"asm/fn/weapons_pageDraw.s\"");
 int checkNoGuns(void) {
     return 0;
@@ -612,7 +651,15 @@ __asm__(".include \"asm/fn/weapons_pageTick.s\"");
 __asm__(".include \"asm/fn/chrsets_pageDraw.s\"");
 __asm__(".include \"asm/fn/botsetInit.s\"");
 __asm__(".include \"asm/fn/chrsetDec.s\"");
-__asm__(".include \"asm/fn/chrsetInc.s\"");
+void chrsetInc(void) {
+    soundStart(141, 0);
+    do {
+        gv_chrset.value++;
+        if (gv_chrset.value >= 11) {
+            gv_chrset.value = 0;
+        }
+    } while (gv_chrset.value < 8 && !botsetAvail(gv_chrset.value));
+}
 __asm__(".include \"asm/fn/chrsets_pageTick.s\"");
 __asm__(".include \"asm/fn/checkUnavailableThings.s\"");
 int numAllowedTeams(void) {
@@ -626,7 +673,20 @@ int numAllowedTeams(void) {
     return count;
 }
 __asm__(".include \"asm/fn/checkAllowedTeams.s\"");
-__asm__(".include \"asm/fn/countBots.s\"");
+int countBots(int team) {
+    int i;
+    int count = 0;
+    for (i = 0; i < 10; i++) {
+        if (chrsel[i].active && chrsel[i].chr >= 0 && mpg.allowedteams[chrsel[i].team]) {
+            if (team == 0) {
+                count++;
+            } else if (chrsel[i].team + 1 == team) {
+                count++;
+            }
+        }
+    }
+    return count;
+}
 __asm__(".include \"asm/fn/selectableTeam.s\"");
 __asm__(".include \"asm/fn/onlyoneselectableteam.s\"");
 __asm__(".include \"asm/fn/checkOkToGo.s\"");
@@ -681,7 +741,17 @@ void fxSelectCharFlashInit(int idx) {
 }
 __asm__(".include \"asm/fn/gameoptionsMake.s\"");
 __asm__(".include \"asm/fn/getGameModeOptions.s\"");
-__asm__(".include \"asm/fn/storeGameModeOptions.s\"");
+void storeGameModeOptions(int idx) {
+    GmOptions *o = &gmoptions[idx];
+    o->opts[0] = gv_teamplay.value;
+    o->opts[1] = gv_friendfire.value;
+    o->opts[2] = gv_dispradar.value;
+    o->opts[3] = gv_timelimit.value;
+    o->opts[4] = gv_killlimit.value;
+    o->opts[5] = gv_scorelimit.value;
+    o->opts[6] = gv_scoremethod.value;
+    o->opts[7] = gv_oneshotkill.value;
+}
 void arcadeoptions_pageDraw(PageInfo *page) {
     pagebackgroundGfx(page);
     drawBotSet(364, 206);

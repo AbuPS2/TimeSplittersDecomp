@@ -41,6 +41,7 @@ typedef struct {
 extern GameParms curgameparms;
 extern int challengescore;
 extern int leveltime;
+extern int gameframe;
 extern ChallengeDef challengedefs[27];
 
 ChallengeDef *challengeGetSetupNum(int idx) {
@@ -77,9 +78,20 @@ void challengeRestart(void) {
 	challengescore = 0;
 }
 
+int GetChallengeTimeLeft(void) {
+    ChallengeDef *d = challengeGetSetup();
+    int i;
+    for (i = 0; i < d->numconditions; i++) {
+        ChallengeCondition *c = &((ChallengeCondition *)d->conditions)[i];
+        if (c->type == 0) {
+            return c->time - gameframe;
+        }
+    }
+    return 0;
+}
+
 __asm__(
 	".pushsection .text,\"ax\",@progbits\n"
-	"\t.include \"asm/fn/GetChallengeTimeLeft.s\"\n"
 	"\t.include \"asm/fn/challengeGetDisplayScore.s\"\n"
 	"\t.include \"asm/fn/challengeGetDisplayFailed.s\"\n"
 	"\t.include \"asm/fn/DisplayChallengeDebug.s\"\n"

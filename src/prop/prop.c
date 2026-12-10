@@ -69,10 +69,12 @@ typedef struct Prop {
     DoorData *door;
     unsigned char pad164[4];
     PropHandler handlers[4];
+    unsigned char pad198[124];
+    float health;
 #ifdef VERSION_US110
-    unsigned char pad198[168];
+    unsigned char pad218[40];
 #else
-    unsigned char pad198[184];
+    unsigned char pad218[56];
 #endif
 } Prop;
 
@@ -86,6 +88,7 @@ typedef struct {
 } PropHead;
 
 extern int restart;
+extern int lvnumplayers;
 extern int num_props;
 extern Prop *levelprops;
 extern void *leveldoors;
@@ -110,6 +113,7 @@ void preloadAddOb(int obnum, int arg);
 void propDelete(Prop *p);
 void nullOverridePointers(Prop *p);
 void soundStart(int sound, int *pos);
+void propSetRoom(Prop *p);
 int propNumBallelsNotBlownUp(void);
 
 __asm__(".include \"asm/data/prop/prop.c.0/data.s\"");
@@ -223,7 +227,19 @@ void freehead(PropHead *head) {
 }
 __asm__(".include \"asm/fn/propNew.s\"");
 __asm__(".include \"asm/fn/initDamagedProps.s\"");
-__asm__(".include \"asm/fn/getPropViewportDrawFlags.s\"");
+int getPropViewportDrawFlags(void) {
+    switch (lvnumplayers) {
+        case 1:
+            return 0x01000000;
+        case 2:
+            return 0x03000000;
+        case 3:
+            return 0x07000000;
+        case 4:
+            return 0x0f000000;
+    }
+    return 0;
+}
 __asm__(".include \"asm/fn/WritePropKeyFile.s\"");
 __asm__(".include \"asm/fn/propEditSave.s\"");
 int propGetNewExtref(void) {
@@ -261,7 +277,15 @@ __asm__(".include \"asm/fn/gunNew.s\"");
 __asm__(".include \"asm/fn/propCalcRooms.s\"");
 __asm__(".include \"asm/fn/propSetRoom.s\"");
 __asm__(".include \"asm/fn/propUpdate.s\"");
-__asm__(".include \"asm/fn/propUpdateRooms.s\"");
+void propUpdateRooms(void) {
+    int i;
+    for (i = 0; i < num_props; i++) {
+        Prop *p = &levelprops[i];
+        if (!(*(unsigned long long *)&p->flags10 & 0x00000000c0000000ULL)) {
+            propSetRoom(p);
+        }
+    }
+}
 __asm__(".include \"asm/fn/propChrCanPickupBag.s\"");
 __asm__(".include \"asm/fn/lobsterPropTick.s\"");
 __asm__(".include \"asm/fn/pickupPropTick.s\"");
@@ -405,7 +429,16 @@ void controlActivate(Prop *p) {
     }
 }
 __asm__(".include \"asm/fn/explosionDamage.s\"");
-__asm__(".include \"asm/fn/propNumBallelsNotBlownUp.s\"");
+int propNumBallelsNotBlownUp(void) {
+    int i;
+    int count = 0;
+    for (i = 0; i < num_props; i++) {
+        if (levelprops[i].id == 202 && levelprops[i].health < 1.0f) {
+            count++;
+        }
+    }
+    return count;
+}
 int propAllBallelsBlownUp(void) {
     return propNumBallelsNotBlownUp() == 0;
 }

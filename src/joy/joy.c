@@ -208,7 +208,22 @@ void setcheat4(void) { set_cheat(4); }
 void setcheat5(void) { set_cheat(5); }
 
 __asm__(".include \"asm/fn/cheatTick.s\"");
-__asm__(".include \"asm/fn/joyTick.s\"");
+void joyTick(void)
+{
+	Controller *c;
+	joyMtapTick();
+	joy_justdisconnected = 0;
+	c = controllers;
+	do {
+		c->clearbuts = 0;
+		controllerTick(c);
+		c++;
+	} while ((int)c < (int)&controllers[8]);
+#ifndef VERSION_US110
+	cheatTick();
+#endif
+	replayTick();
+}
 
 __asm__(".include \"asm/fn/joyBut.s\"");
 __asm__(".include \"asm/fn/joyNewBut.s\"");

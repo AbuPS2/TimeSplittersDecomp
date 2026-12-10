@@ -1,8 +1,18 @@
 /* TimeSplitters (USA) v2.00, gun/bullet.c. */
 
-extern void *bullets;
+typedef struct {
+    int type;
+    unsigned char pad4[272];
+} Bullet;
+
+extern Bullet *bullets;
+extern int bullettail[2];
 void *memAlloc(int size, int align);
 void bulletRestart(void);
+void disconnect(int idx, int group);
+int bulletGetGroupType(int type);
+void addhead(int idx, int group);
+void addtail(int idx, int group);
 
 __asm__(".include \"asm/data/gun/bullet.c.0/data.s\"");
 __asm__(".include \"asm/data/gun/bullet.c.0/rodata.s\"");
@@ -22,7 +32,14 @@ __asm__(".include \"asm/fn/bulletTypeExplosive.s\"");
 __asm__(".include \"asm/fn/addhead.s\"");
 __asm__(".include \"asm/fn/addtail.s\"");
 __asm__(".include \"asm/fn/bulletNew.s\"");
-__asm__(".include \"asm/fn/bulletFree.s\"");
+
+void bulletFree(Bullet *b) {
+    int idx = b - bullets;
+    int group = bulletGetGroupType(b->type);
+    b->type = 0;
+    disconnect(idx, group);
+    addtail(idx, group);
+}
 __asm__(".include \"asm/fn/updateProximityProps.s\"");
 __asm__(".include \"asm/fn/bulletInitialiseStraightLineTest.s\"");
 __asm__(".include \"asm/fn/bulletStraightLineTest.s\"");
