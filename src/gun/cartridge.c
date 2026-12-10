@@ -39,7 +39,19 @@ void cartridgesReset(void)
 	cartridgesRestart();
 }
 
-__asm__(".include \"asm/fn/cartridgesEnd.s\"");
+void cartridgesEnd(void)
+{
+	int i, j;
+	for (i = 0; i < 1; i++) {
+		for (j = 0; j < 10; j++) {
+			Cartridge *c = &cartridge_groups[i].items[j];
+			if (c->prop) {
+				propDelete(c->prop);
+				c->prop = 0;
+			}
+		}
+	}
+}
 
 __asm__(".include \"asm/fn/addCartridge.s\"");
 __asm__(".include \"asm/fn/cartridgesTick.s\"");

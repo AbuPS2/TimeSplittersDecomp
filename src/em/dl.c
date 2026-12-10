@@ -430,7 +430,58 @@ void dlDrawLine(int x1, int y1, int x2, int y2, int rgba) {
     *p = 0;
 }
 __asm__(".include \"asm/fn/dlDrawTriangleStrip.s\"");
-__asm__(".include \"asm/fn/dlTextureRectangle.s\"");
+
+void dlTextureRectangle(int x1, int y1, int x2, int y2, int u1, int v1, int u2, int v2, int col) {
+    u32 *p = (u32 *)memdbAlloc(80);
+    int prev = dlSetZB(0);
+
+    ((u8 *)gfxtag)[3] = 48;
+    gfxtag->next = (u32)texrect_begin;
+    gfxtag->qwc = 2;
+    gfxtag++;
+
+    ((u8 *)gfxtag)[3] = 48;
+    *p = (u32)col >> 24;
+    gfxtag->next = (u32)p;
+    p++;
+    *p++ = (col >> 16) & 0xff;
+    *p++ = (col >> 8) & 0xff;
+    *p++ = col & 0xff;
+    *p++ = u1 + 8;
+    gfxtag->qwc = 5;
+    *p++ = v1 + 8;
+    gfxtag++;
+    *p++ = 0;
+    *p++ = 0;
+    *p++ = (x1 << 4) + 27648;
+#ifdef VERSION_EU
+    *p++ = (y1 << 4) + 30720;
+#else
+    *p++ = (y1 << 4) + 30976;
+#endif
+    *p++ = -1;
+    *p++ = 0;
+    *p++ = u2 + 8;
+    *p++ = v2 + 8;
+    *p++ = 0;
+    *p++ = 0;
+    *p++ = (x2 << 4) + 27648;
+#ifdef VERSION_EU
+    *p++ = (y2 << 4) + 30720;
+#else
+    *p++ = (y2 << 4) + 30976;
+#endif
+    *p++ = -1;
+    *p = 0;
+
+    ((u8 *)gfxtag)[3] = 48;
+    gfxtag->next = (u32)texrect_end;
+    gfxtag->qwc = 1;
+    gfxtag++;
+
+    dlSetZB(prev);
+}
+
 __asm__(".include \"asm/fn/dlTextureRectangleFloat.s\"");
 
 void dlPushDmaTag(DmaTag *tag) {

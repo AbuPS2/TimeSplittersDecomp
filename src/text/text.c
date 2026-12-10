@@ -317,9 +317,39 @@ int GetXOffset(const char *s)
 __asm__(".include \"asm/fn/GetXOffset.s\"");
 #endif
 
+extern int dlSetDitherMatrix(int mode);
+
+#ifdef VERSION_US110
+void textOutline(int x, int y, const char *s, unsigned int fg, unsigned int outline) {
+	int tx = x;
+	int ty = y;
+	int old = dlSetDitherMatrix(2);
+	fontflags |= 0xc;
+	tx = x - 2;
+	ty = y;
+	textPrint(&tx, &ty, s, outline);
+	tx = x;
+	ty = y - 1;
+	textPrint(&tx, &ty, s, outline);
+	tx = x + 2;
+	ty = y;
+	textPrint(&tx, &ty, s, outline);
+	tx = x;
+	ty = y + 1;
+	textPrint(&tx, &ty, s, outline);
+	fontflags &= ~4;
+	tx = x;
+	ty = y;
+	textPrint(&tx, &ty, s, fg);
+	dlSetDitherMatrix(old);
+	fontflags &= ~8;
+}
+#else
+__asm__(".include \"asm/fn/textOutline.s\"");
+#endif
+
 __asm__(
 	"\t.pushsection .text,\"ax\",@progbits\n"
-	"\t.include \"asm/fn/textOutline.s\"\n"
 	"\t.include \"asm/fn/textPrint.s\"\n"
 	"\t.popsection\n"
 );
