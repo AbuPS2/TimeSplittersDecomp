@@ -13,6 +13,7 @@ typedef struct {
     int msgtimer;
 } HudParms;
 
+extern int updateframesi;
 extern HudParms hudparms[4];
 extern int curgameparms[];
 char *strncpy(char *dst, const char *src, unsigned int n);
@@ -45,7 +46,18 @@ void hudMessage(int player, const char *msg) {
     }
 }
 
-__asm__(".include \"asm/fn/hudMessageTick.s\"");
+void hudMessageTick(int player) {
+    HudParms *hp = &hudparms[player];
+    if (hp->msgtimer != 0) {
+        if (hp->msgtimer < 180) {
+            hp->msgtimer += updateframesi;
+            if (hp->msgtimer < 180) {
+                return;
+            }
+        }
+        hp->msgtimer = 0;
+    }
+}
 __asm__(".include \"asm/fn/hudMessageDraw.s\"");
 __asm__(".include \"asm/fn/hudTick.s\"");
 

@@ -1,5 +1,6 @@
 /* TimeSplitters (USA) v2.00, game/stats.c. */
 
+extern int awards[4][3];
 void StatsReset(void);
 
 __asm__(".include \"asm/data/game/stats.c.0/data.s\"");
@@ -32,7 +33,24 @@ __asm__(".include \"asm/fn/StatsAddChar.s\"");
 __asm__(".include \"asm/fn/StatsLifeReset.s\"");
 __asm__(".include \"asm/fn/StatsAddToLife.s\"");
 __asm__(".include \"asm/fn/StatsGetOverallLifestats.s\"");
-__asm__(".include \"asm/fn/StatsGetAward.s\"");
-__asm__(".include \"asm/fn/StatsGetNumAwards.s\"");
+int StatsGetAward(int player, int slot) {
+    if (player < 4 && slot < 3) {
+        return awards[player][slot];
+    }
+    return 0;
+}
+
+int StatsGetNumAwards(int player) {
+    int n = 0;
+    int i;
+    if (player < 4) {
+        for (i = 0; i < 3; i++) {
+            if (awards[player][i]) {
+                n++;
+            }
+        }
+    }
+    return n;
+}
 
 __asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");

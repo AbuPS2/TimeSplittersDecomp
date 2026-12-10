@@ -20,8 +20,17 @@ typedef struct {
 
 typedef struct {
     int level;
-    unsigned char pad4[16];
+    int minx;
+    int unk8;
+    int maxx;
+    int unk10;
 } RoomData;
+
+extern int restart;
+extern void *roombb;
+extern void *portaldata;
+extern void *roomprops;
+extern void *roomstack;
 
 extern RoomData *roomdata[];
 extern int *currentplayer;
@@ -65,7 +74,18 @@ __asm__(".include \"asm/fn/bgCreateRoomProps.s\"");
 __asm__(".include \"asm/fn/bgTileSetCreateRoomProps.s\"");
 __asm__(".include \"asm/fn/bgRestart.s\"");
 __asm__(".include \"asm/fn/bgReset.s\"");
-__asm__(".include \"asm/fn/bgEnd.s\"");
+void bgEnd(void) {
+    if (!restart) {
+        roombb = 0;
+        roomdata[0] = 0;
+        roomdata[1] = 0;
+        roomdata[2] = 0;
+        roomdata[3] = 0;
+        roomstack = 0;
+        portaldata = 0;
+        roomprops = 0;
+    }
+}
 __asm__(".include \"asm/fn/bgGfx.s\"");
 __asm__(".include \"asm/fn/bgGetRoomsTick.s\"");
 int bgRoomGetLevel(int room) {

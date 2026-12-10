@@ -86,6 +86,7 @@ typedef struct {
 } MmTextBox;
 
 extern u32 editflags;
+extern unsigned char mfstate__003b0038;
 extern FrontState *front;
 extern MmTextBox *textbox;
 extern int curmapentry __asm__("curmapentry__003b004c");
@@ -95,6 +96,7 @@ void stringeditTick(int mode, void *page);
 extern int menusize[];
 extern int pagemargins[];
 extern u8 flashalpha;
+extern u8 mmmain_page[];
 extern WindowInfo window;
 
 void zoomboxGfx(int idx);
@@ -302,7 +304,12 @@ __asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
 
 __asm__(".include \"asm/fn/mmStartMessage.s\"");
 __asm__(".include \"asm/fn/settings_pageTick.s\"");
-__asm__(".include \"asm/fn/mmenterdesc_pageDraw.s\"");
+void mmenterdesc_pageDraw(PageInfo *page) {
+    pagebackgroundGfx(page);
+    if (mfstate__003b0038 == 1) {
+        stringeditDraw(0, page, 1);
+    }
+}
 __asm__(".include \"asm/fn/mmenterdesc_pageTick.s\"");
 __asm__(".include \"asm/fn/mapsettings_pageTick.s\"");
 __asm__(".include \"asm/fn/testmap_pageDraw.s\"");
@@ -339,7 +346,12 @@ int CircleYesTriangleNo(void) {
 __asm__(".include \"asm/fn/updateDir.s\"");
 __asm__(".include \"asm/fn/mapfile_pageDraw.s\"");
 __asm__(".include \"asm/fn/mapfile_pageTick.s\"");
-__asm__(".include \"asm/fn/mmStartMainMenu.s\"");
+void mmStartMainMenu(void) {
+    frontPageSet(0, mmmain_page);
+    front->flags = (int)front->flags & ~3;
+    editflags |= 8;
+    soundStart(140, 0);
+}
 void exitmapmaker(void) {
     struct {
         int pad0[16];
@@ -368,7 +380,11 @@ int clearmapconfirmfunc(void) {
     }
     return (joyNewBut(0) & 0x10) ? 2 : 0;
 }
-__asm__(".include \"asm/fn/menu_pageDrawAfter.s\"");
+void menu_pageDrawAfter(PageInfo *page) {
+    if ((page - front->pages) != front->numpages - 1) {
+        dlFillRectangle(menusize[0], menusize[1], menusize[2], menusize[3], 10304);
+    }
+}
 __asm__(".include \"asm/fn/mmmain_pageTick.s\"");
 __asm__(".include \"asm/fn/rollmenumake.s\"");
 __asm__(".include \"asm/fn/padact_pageDraw.s\"");

@@ -186,6 +186,19 @@ extern int mtreepos;
 extern char mtreetitle[];
 extern u8 state__003aff28[4];
 extern SplitMsg splitmsgs[];
+typedef struct {
+    int value;
+    u8 pad[36];
+} FrontGameVar;
+
+extern FrontGameVar gv_weaponset;
+extern int gunpresets[][5];
+extern int gunzpack[];
+extern int so_player;
+void windowSet(int x, int y, int w, int h);
+void windowGfx(void);
+void drawLittleGuys(void);
+void splitMessageDraw(int idx);
 extern WindowInfo window;
 extern u8 fontflags;
 extern FontInfo *curfont;
@@ -583,7 +596,11 @@ void signonDeleteStart(void) {
     mpg.unk4 &= ~8;
 }
 __asm__(".include \"asm/fn/signonDeleteTick.s\"");
-__asm__(".include \"asm/fn/frontmpgGetGunComboNum.s\"");
+int frontmpgGetGunComboNum(int idx) {
+    int *table = (gv_weaponset.value != 0) ? gunpresets[gv_weaponset.value + 8] : gunzpack;
+    int val = table[idx];
+    return (val == -1) ? 0 : val;
+}
 __asm__(".include \"asm/fn/weaponsetAvail.s\"");
 __asm__(".include \"asm/fn/weaponSetDec.s\"");
 __asm__(".include \"asm/fn/weaponSetInc.s\"");
@@ -637,7 +654,12 @@ void characterselect_pageDraw(PageInfo *page) {
     pagebackgroundGfx(page);
     splitpageDraw(page, &chrplayer_page);
 }
-__asm__(".include \"asm/fn/characterselect_pageDrawAfter.s\"");
+void characterselect_pageDrawAfter(void) {
+    windowSet(0, 0, 639, 223);
+    dlSetClip(window.x, window.y, window.w, window.h);
+    windowGfx();
+    drawLittleGuys();
+}
 __asm__(".include \"asm/fn/characterselect_pageTick.s\"");
 __asm__(".include \"asm/fn/fxCreateStage.s\"");
 __asm__(".include \"asm/fn/fxSelectCharReset.s\"");
@@ -830,7 +852,12 @@ void nplayers_pageGfx(PageInfo *page) {
 __asm__(".include \"asm/fn/nplayers_pageTick.s\"");
 __asm__(".include \"asm/fn/setlastgamemodepage.s\"");
 __asm__(".include \"asm/fn/setStatsUpdatePage.s\"");
-__asm__(".include \"asm/fn/statsupdate_pageDraw.s\"");
+void statsupdate_pageDraw(PageInfo *page) {
+    pagebackgroundGfx(page);
+    if (splitmsgs[so_player].unk0 != 0) {
+        splitMessageDraw(so_player);
+    }
+}
 __asm__(".include \"asm/fn/statsupdate_pageTick.s\"");
 int goodiesGetMisc(void) {
     u8 mask = 0;

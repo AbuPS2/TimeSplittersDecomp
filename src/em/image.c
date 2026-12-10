@@ -46,7 +46,24 @@ static unsigned char palettebuffer[1024];
 __asm__(
 	".pushsection .text,\"ax\",@progbits\n"
 	"\t.include \"asm/fn/MakeCSM1Palette.s\"\n"
-	"\t.include \"asm/fn/FindRawData.s\"\n"
+	"\t.popsection\n"
+);
+
+unsigned char *FindRawData(unsigned char *p) {
+    int n = 0;
+    if (p < bigbuffer + 32) {
+        do {
+            if (*p == '\n') {
+                n++;
+            }
+            p++;
+        } while (n < 3 && p < bigbuffer + 32);
+    }
+    return p;
+}
+
+__asm__(
+	".pushsection .text,\"ax\",@progbits\n"
 	"\t.include \"asm/fn/OpenXPM.s\"\n"
 	"\t.include \"asm/fn/RGBGetRow.s\"\n"
 	"\t.include \"asm/fn/OpenRGB.s\"\n"

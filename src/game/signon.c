@@ -164,7 +164,21 @@ int signonFileSize(void) {
 __asm__(
 	".pushsection .text,\"ax\",@progbits\n"
 	"\t.include \"asm/fn/signonDelete.s\"\n"
-	"\t.include \"asm/fn/signonCount.s\"\n"
+	"\t.popsection\n"
+);
+
+int signonCount(void) {
+    int i;
+    for (i = 0; i < 144; i++) {
+        if (signonarray[i].name[0] == 0) {
+            break;
+        }
+    }
+    return i;
+}
+
+__asm__(
+	".pushsection .text,\"ax\",@progbits\n"
 	"\t.include \"asm/fn/signonMemCount.s\"\n"
 	"\t.popsection\n"
 );
