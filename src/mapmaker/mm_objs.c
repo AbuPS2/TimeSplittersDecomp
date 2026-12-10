@@ -293,12 +293,22 @@ void mmItemGroupCount(MMItem *list, int *counts)
 }
 
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/fn/mmItemGroupName.s\"");
-#else
+extern char mmItemGroupStrings[];
+#endif
 char *mmItemGroupName(int group)
 {
 	int i;
 	switch (group) {
+#ifdef VERSION_US_1_1
+	case 0:
+		return mmItemGroupStrings;
+	case 5:
+		return mmItemGroupStrings + 16;
+	case 6:
+		return mmItemGroupStrings + 40;
+	case 7:
+		return mmItemGroupStrings + 56;
+#else
 	case 0:
 		return languages[cur_language][1020];
 	case 5:
@@ -307,13 +317,17 @@ char *mmItemGroupName(int group)
 		return languages[cur_language][1022];
 	case 7:
 		return languages[cur_language][1023];
+#endif
 	}
 	for (i = 0; i < 20; i++) {
 		if (itemdefs[i].group == group) {
+#ifdef VERSION_US_1_1
+			return itemdefs[i].name;
+#else
 			return languages[cur_language][itemdefs[i].name_id];
+#endif
 		}
 	}
 	return 0;
 }
-#endif
 __asm__(".pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection");

@@ -142,8 +142,10 @@ __asm__(".include \"asm/fn/frontfxGoodiesGfx.s\"");
 __asm__(
 	".pushsection .rodata,\"a\",@progbits\n"
 	"\t.p2align 4\n"
+	"\t.globl guiButtonTextureFormat\nguiButtonTextureFormat:\n"
 	"\t.asciz \"host0:textures/misc/mm_button0%d.qpm\"\n"
 	"\t.p2align 3\n"
+	"\t.globl guiCursorTextureFormat\nguiCursorTextureFormat:\n"
 	"\t.asciz \"host0:textures/misc/mm_cursor%d.qpm\"\n"
 	"\t.p2align 3\n"
 	"\t.popsection\n"

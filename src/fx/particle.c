@@ -45,7 +45,7 @@ extern void *pgroups;
 float particleGetScale(void);
 void *memAlloc(int size, int align);
 void particleRestart(void);
-void explosionDamage(float radius, int arg4, float *pos, int arg6, float *v936, float *v948, int arg9);
+void explosionDamage(int arg4, float *pos, int arg6, float *v936, float *v948, int arg9, float radius);
 
 __asm__(".include \"asm/data/fx/particle.c.0/data.s\"");
 __asm__(".include \"asm/data/fx/particle.c.0/rodata.s\"");
@@ -159,7 +159,9 @@ __asm__(".include \"asm/fn/particleTick.s\"");
 __asm__(".include \"asm/fn/particleSparkGroupGfx.s\"");
 __asm__(".include \"asm/fn/particleGunSparkGroupGfx.s\"");
 __asm__(".include \"asm/fn/particleSpriteSparkGroupGfx.s\"");
-__asm__(".include \"asm/fn/particleExplosionTick.s\"");
+void particleExplosionTick(ParticleExp *p) {
+    explosionDamage(p->arg4, p->pos, p->arg6, p->vec936, p->vec948, p->arg9, p->radius);
+}
 __asm__(".include \"asm/fn/particleExplosionGfx.s\"");
 __asm__(".include \"asm/fn/particleSmokeGfx.s\"");
 __asm__(".include \"asm/fn/particleTracerGfx.s\"");

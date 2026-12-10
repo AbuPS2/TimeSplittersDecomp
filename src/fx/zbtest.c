@@ -53,6 +53,11 @@ extern int lvGetGlowTexNum(void);
 extern void emLoadTextureName(const char *name, void *arg, int *out);
 extern void sjeStoreImage(void *buf, int stride, int x, int y, int u, int v, int w, int h, int zbuf);
 extern void obInstGfx(void *inst, int flag);
+#ifdef VERSION_US_1_1
+extern void propAddPreLoad(int type);
+extern const char torchTextureName[];
+__asm__(".pushsection .rodata,\"a\",@progbits\n.set torchTextureName, . + 0x1d0\n.popsection");
+#endif
 
 extern int lvlevelnum;
 extern int restart;
@@ -140,17 +145,26 @@ __asm__(".include \"asm/data/fx/zbtest.c.0/bss.s\"");
 
 __asm__(".include \"asm/fn/sjeStoreImage.s\"");
 
-#ifdef VERSION_US_1_1
-__asm__(".include \"asm/fn/zbtestPreload.s\"");
-#else
 void zbtestPreload(void)
 {
 	int i;
+#ifdef VERSION_US_1_1
+	const char **texture;
+	texture = flareTexturenames;
+	i = 6;
+	/* Preserve the original allocation of the loop counter. */
+	__asm__("" : : "r"(i));
+	do {
+		preloadAddTexName(*texture++, 0);
+	} while (--i >= 0);
+	preloadAddTexName(torchTextureName, 0);
+	propAddPreLoad(283);
+#else
 	for (i = 6; i >= 0; i--) {
 		preloadAddTexName(flareTexturenames[6 - i], 0);
 	}
-}
 #endif
+}
 
 void zbtestRestart(void)
 {
@@ -171,9 +185,6 @@ void zbtestRestart(void)
 #define MAX_ZBPOS 72
 #endif
 
-#ifdef VERSION_US_1_1
-__asm__(".include \"asm/fn/zbtestReset.s\"");
-#else
 void zbtestReset(void)
 {
 #ifdef VERSION_EU
@@ -194,7 +205,6 @@ void zbtestReset(void)
 	}
 	zbtestRestart();
 }
-#endif
 
 void zbtestRestartAfter(void)
 {

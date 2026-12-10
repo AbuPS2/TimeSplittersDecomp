@@ -84,6 +84,9 @@ extern HudPlayer *currentplayer;
 extern HudWindow window;
 extern float bludangle __attribute__((section(".sbss")));
 extern int curgameparms[];
+extern char *bagiconfiles[];
+extern char bagIconPathFormat[];
+char *vafmt(char *fmt, ...);
 char *strncpy(char *dst, const char *src, unsigned int n);
 void hudRestart(void);
 void challengeGetDisplayScore(int *v1, int *v2);
@@ -99,6 +102,11 @@ void dlTextureRectangle(int x1, int y1, int x2, int y2, int u1, int v1, int u2, 
 void drawValueBox(int num, int v2, int x, int y, int w, int h, u32 bg, u32 fg, int flags);
 
 __asm__(".include \"asm/data/hud/hud.c.0/data.s\"");
+#ifdef VERSION_EU
+__asm__(".pushsection .rodata,\"a\",@progbits\n.set bagIconPathFormat, . + 0x30\n.popsection");
+#else
+__asm__(".pushsection .rodata,\"a\",@progbits\n.set bagIconPathFormat, . + 0x40\n.popsection");
+#endif
 __asm__(".include \"asm/data/hud/hud.c.0/rodata.s\"");
 __asm__(".include \"asm/data/hud/hud.c.0/sdata.s\"");
 #ifdef VERSION_US_2_0
@@ -107,7 +115,9 @@ __asm__(".include \"asm/data/hud/hud.c.0/sdata.p1.s\"");
 __asm__(".include \"asm/data/hud/hud.c.0/sbss.s\"");
 __asm__(".include \"asm/data/hud/hud.c.0/bss.s\"");
 
-__asm__(".include \"asm/fn/hudGetBagIconFileName.s\"");
+char *hudGetBagIconFileName(int index) {
+    return vafmt(bagIconPathFormat, bagiconfiles[index]);
+}
 __asm__(".include \"asm/fn/hudPreload.s\"");
 __asm__(".include \"asm/fn/hudRestart.s\"");
 

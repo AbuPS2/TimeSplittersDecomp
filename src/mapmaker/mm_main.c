@@ -112,6 +112,14 @@ void mmFreeSingleObject(MmObj *obj);
 int mmObjCount(int flag);
 int mmItemCount(int flag);
 
+#ifdef VERSION_US_1_1
+__asm__(
+    ".pushsection .rodata,\"a\",@progbits\n"
+    ".globl mmItemGroupStrings\n"
+    ".set mmItemGroupStrings, . + 0x1c8\n"
+    ".popsection"
+);
+#endif
 __asm__(".include \"asm/data/mapmaker/mm_main.c.0/rodata.s\"");
 __asm__(".include \"asm/data/mapmaker/mm_main.c.0/lit4.s\"");
 

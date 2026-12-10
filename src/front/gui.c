@@ -92,23 +92,26 @@ void guiFlashAlpha(void)
 }
 
 #ifdef VERSION_US_2_0
-__asm__(".include \"asm/fn/guiPreload.s\"");
+extern const char guiButtonTextureFormat[];
+extern const char guiCursorTextureFormat[];
 #else
+#define guiButtonTextureFormat "host0:textures/misc/mm_button0%d.qpm"
+#define guiCursorTextureFormat "host0:textures/misc/mm_cursor%d.qpm"
+#endif
 void guiPreload(void)
 {
 	int i;
 	for (i = 4; i >= 0; i--) {
-		sprintf(buttontex_filenames[i], "host0:textures/misc/mm_button0%d.qpm", i + 1);
+		sprintf(buttontex_filenames[i], guiButtonTextureFormat, i + 1);
 		preloadAddTexName(buttontex_filenames[i], 0);
 	}
 	for (i = 0; i < 37; i++) {
 		if (lvlevelnum == 103 || (unsigned int)(i - 24) >= 12) {
-			sprintf(cursortex_filenames[i], "host0:textures/misc/mm_cursor%d.qpm", i + 1);
+			sprintf(cursortex_filenames[i], guiCursorTextureFormat, i + 1);
 			preloadAddTexName(cursortex_filenames[i], 0);
 		}
 	}
 }
-#endif
 
 void guiRestart(void)
 {

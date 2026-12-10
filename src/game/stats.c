@@ -42,7 +42,7 @@ int joyBut(int player);
 
 __asm__(".include \"asm/data/game/stats.c.0/data.s\"");
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/game/stats.c.0/rodata.s\"");
+__asm__(".include \"asm/data/game/stats.c.0/rodata.0000_02b0.s\"");
 #endif
 __asm__(".include \"asm/data/game/stats.c.0/lit4.s\"");
 #ifndef VERSION_US_2_0
@@ -70,9 +70,6 @@ void StatsTick(void) {
     __asm__ volatile ("" ::: "memory");
 }
 __asm__(".include \"asm/fn/StatsKillMade.s\"");
-#ifdef VERSION_US_1_1
-__asm__(".include \"asm/fn/StatsBodyPartHit.s\"");
-#else
 void StatsBodyPartHit(int *chr_from, int *chr_to, int part) {
     switch (part) {
     case 0:
@@ -113,7 +110,6 @@ void StatsBodyPartHit(int *chr_from, int *chr_to, int part) {
     }
 }
 __asm__("\t.pushsection .rodata,\"a\",@progbits\n\t.p2align 4\n\t.popsection\n");
-#endif
 int StatsGetMax(int stat, int count) {
     int bestidx = -1;
     float best = -1.0f;

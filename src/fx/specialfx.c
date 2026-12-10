@@ -27,10 +27,22 @@ void propDeleteCorpse(SpecialFxProp *p);
 void particleFree(void *p);
 
 extern SpecialFxGroup fxgroups[];
+typedef struct {
+    float x, y, z;
+} SpecialFxVector;
+
+extern const SpecialFxVector outdoorsDirection;
+int bgLineTest(int room, SpecialFxVector *start, SpecialFxVector *end, int type,
+    float *distance, float *normal, int index, int flags, int arg8, int arg9);
 void specialfxTimeSplitterHandsGfx(int idx);
 void specialfxTimeSplitterRadiusGfx(int idx);
 
 __asm__(".include \"asm/data/fx/specialfx.c.0/data.s\"");
+#ifdef VERSION_US_1_1
+__asm__(".pushsection .rodata,\"a\",@progbits\n.set outdoorsDirection, . + 0x150\n.popsection");
+#else
+__asm__(".pushsection .rodata,\"a\",@progbits\n.set outdoorsDirection, . + 0x170\n.popsection");
+#endif
 __asm__(".include \"asm/data/fx/specialfx.c.0/rodata.s\"");
 __asm__(".include \"asm/data/fx/specialfx.c.0/lit4.s\"");
 __asm__(".include \"asm/data/fx/specialfx.c.0/sbss.s\"");
@@ -134,7 +146,10 @@ void specialfxFreeSpawn(int *p) {
     }
 }
 
-__asm__(".include \"asm/fn/specialfxIsOutdoors.s\"");
+int specialfxIsOutdoors(SpecialFxVector *position, int room) {
+    SpecialFxVector direction = outdoorsDirection;
+    return !bgLineTest(room, position, &direction, 1, 0, 0, 0, 4089, 0, 0);
+}
 #ifndef VERSION_US_1_1
 __asm__(".include \"asm/fn/specialfxCalcDistSqFromWall.s\"");
 #endif
