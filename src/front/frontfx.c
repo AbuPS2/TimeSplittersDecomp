@@ -1,5 +1,23 @@
 /* TimeSplitters (USA) v2.00, front/frontfx.c. */
 
+extern int logoposx;
+extern int logoposy;
+extern int logotop1num;
+extern int logotop2num;
+extern int logolayerstexnum[4];
+typedef struct {
+	unsigned short w;
+	unsigned short h;
+	unsigned char pad[36];
+} FrontTexInfo;
+typedef struct {
+	int pad;
+	FrontTexInfo *texinfos;
+} FrontTexBuf;
+extern FrontTexBuf *thistexbuf;
+extern void dlSelectTextureKick(int tex);
+extern void dlTextureRectangle(int x1, int y1, int x2, int y2, int u1, int v1, int u2, int v2, unsigned int col);
+
 extern float frontbgtime;
 extern float frontbgtranslatey1;
 extern float frontbgtranslatey2;
@@ -25,7 +43,37 @@ __asm__(".include \"asm/data/front/frontfx.c.0/lit4.s\"");
 __asm__(".include \"asm/fn/frontfxTick.s\"");
 __asm__(".include \"asm/fn/frontfxGfx.s\"");
 __asm__(".include \"asm/fn/frontfxLogoGfx.s\"");
-__asm__(".include \"asm/fn/frontfxRenderLayer.s\"");
+void frontfxRenderLayer(int layer, float sx, float sy, float a, float b, float g, float r)
+{
+	int cy = logoposy;
+	unsigned int c1 = ((unsigned int)(a * 127.0f) << 24) | ((unsigned int)(r * 127.0f) & 0xff);
+	unsigned int c2 = (((unsigned int)(g * 127.0f) & 0xff) << 8) | (((unsigned int)(b * 127.0f) & 0xff) << 16);
+	unsigned int col = c1 | c2;
+
+	if (layer == -1) {
+		int y1 = (int)((float)cy - sy * 56.0f);
+		int y2 = (int)((float)cy + sy * 56.0f);
+		dlSelectTextureKick(logotop1num);
+		dlTextureRectangle((int)((float)logoposx - sx * 256.0f), y1, logoposx, y2, 0, 0,
+			(thistexbuf->texinfos[logotop1num].w - 1) << 4,
+			(thistexbuf->texinfos[logotop1num].h - 1) << 4, col);
+		dlSelectTextureKick(logotop2num);
+		dlTextureRectangle(logoposx, y1, (int)((float)logoposx + sx * 256.0f), y2, 0, 0,
+			(thistexbuf->texinfos[logotop2num].w - 1) << 4,
+			(thistexbuf->texinfos[logotop2num].h - 1) << 4, col);
+	} else {
+		float dx = sx * 320.0f;
+		float dy = sy * 56.0f;
+		int x1 = (int)((float)logoposx - dx);
+		int y1 = (int)((float)cy - dy);
+		int x2 = (int)((float)logoposx + dx);
+		int y2 = (int)((float)cy + dy);
+		dlSelectTextureKick(logolayerstexnum[layer]);
+		dlTextureRectangle(x1, y1, x2, y2, 0, 0,
+			(thistexbuf->texinfos[logolayerstexnum[layer]].w - 1) << 4,
+			(thistexbuf->texinfos[logolayerstexnum[layer]].h - 1) << 4, col);
+	}
+}
 #ifdef VERSION_US_2_0
 __asm__(".include \"asm/data/front/frontfx.c.0/lit4.0000_005c.s\"");
 
