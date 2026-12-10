@@ -233,11 +233,9 @@ int memcardFileSize(int size) {
 	return size + 8;
 }
 
-__asm__(
-	".pushsection .text,\"ax\",@progbits\n"
-	"\t.include \"asm/fn/memcardFileAlloc.s\"\n"
-	"\t.popsection\n"
-);
+void *memcardFileAlloc(int size) {
+	return memAlloc((int)((unsigned int)(size + 23) & ~15U));
+}
 
 void memcardFileMakeCRC(char *buf, int version, int size) {
 	*(int *)buf = version;

@@ -1,5 +1,14 @@
 /* TimeSplitters (USA) v2.00, mapmaker/mm_dialogs.c. */
 
+typedef struct {
+    int pad0[3];
+    int joyflags;
+    int pad10;
+    int numpages;
+} DialogFrontState;
+
+extern unsigned int editflags;
+extern DialogFrontState *front;
 extern int zoomtilewcx;
 extern int zoomtilewcy;
 extern int zoomtileww;
@@ -15,6 +24,7 @@ extern int zoomtiledest[];
 
 void zoomboxDraw(int x1, int y1, int x2, int y2, int c1, int c2);
 void mmSetLightFromRGB(int col);
+void mmPopCursorPos(void);
 
 __asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/data.s\"");
 __asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/rodata.s\"");
@@ -32,7 +42,13 @@ int mmDialogsGetCurLightColRGB(void) {
     return custompalette[curlightcol & 0xf];
 }
 __asm__(".include \"asm/fn/draw_neattext.s\"");
-__asm__(".include \"asm/fn/exitDialogs.s\"");
+void exitDialogs(void) {
+    front->joyflags = 0;
+    front->numpages = 0;
+    editflags &= ~0x80;
+    front->joyflags = 3;
+    mmPopCursorPos();
+}
 __asm__(".include \"asm/fn/mmResetCursorPos.s\"");
 __asm__(".include \"asm/fn/mmPushCursorPos.s\"");
 __asm__(".include \"asm/fn/mmPopCursorPos.s\"");
@@ -50,7 +66,12 @@ void zoomtileWindow(int x, int y, int w) {
     zoomdestframes = 0;
 }
 
-__asm__(".include \"asm/fn/zoomtileWindowDest.s\"");
+void zoomtileWindowDest(int x, int y, int w, int frames) {
+    zoomdestframes = frames;
+    zoomtiledest[0] = x;
+    zoomtiledest[1] = y;
+    zoomtiledest[2] = w;
+}
 __asm__(".include \"asm/fn/zoomtileWindowTick.s\"");
 
 int zoomtileZoomed(void) {

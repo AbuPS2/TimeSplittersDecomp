@@ -1,7 +1,42 @@
 /* TimeSplitters (USA) v2.00, fx/particle.c. */
 
+typedef struct ParticleList {
+    unsigned char pad0[28];
+    float x, y, z;
+    unsigned char pad28[28];
+    struct ParticleList *next;
+} ParticleList;
+
+typedef struct {
+    char *name;
+    unsigned char pad[12];
+} ParticleTex;
+
+extern ParticleTex particletextures[];
+extern ParticleList *freepgroups;
+extern ParticleList *usedpgroups[];
+void preloadAddTexName(char *name, int flag);
+
+typedef struct {
+    unsigned char pad0[12];
+    float radius;
+    unsigned char pad10[12];
+    float pos[3];
+    unsigned char pad28[932 - 40];
+    int arg6;
+    float vec936[3];
+    float vec948[3];
+    int arg9;
+    int arg4;
+} ParticleExp;
+
 extern int restart;
 extern void *pgroups;
+
+float particleGetScale(void);
+void *memAlloc(int size, int align);
+void particleRestart(void);
+void explosionDamage(float radius, int arg4, float *pos, int arg6, float *v936, float *v948, int arg9);
 
 __asm__(".include \"asm/data/fx/particle.c.0/data.s\"");
 __asm__(".include \"asm/data/fx/particle.c.0/rodata.s\"");
@@ -12,20 +47,54 @@ __asm__(".include \"asm/data/fx/particle.c.0/sbss.s\"");
 __asm__(".include \"asm/data/fx/particle.c.0/bss.s\"");
 
 __asm__(".include \"asm/fn/particleGetScale.s\"");
-__asm__(".include \"asm/fn/particleGetNum.s\"");
-__asm__(".include \"asm/fn/particlePreload.s\"");
+int particleGetNum(int n) {
+    return (int)(particleGetScale() * n);
+}
+void particlePreload(void) {
+    int i;
+    for (i = 0; i < 11; i++) {
+        preloadAddTexName(particletextures[i].name, 0);
+    }
+}
 __asm__(".include \"asm/fn/particleRestart.s\"");
-__asm__(".include \"asm/fn/particleReset.s\"");
+void particleReset(void) {
+    pgroups = memAlloc(0x93a80, 1);
+    particleRestart();
+}
 void particleEnd(void) {
     if (!restart) {
         pgroups = 0;
     }
 }
-__asm__(".include \"asm/fn/particleprintlist.s\"");
-__asm__(".include \"asm/fn/particleprintsizes.s\"");
+void particleprintlist(ParticleList *p) {
+    while (p != 0) {
+        p = p->next;
+    }
+}
+
+void particleprintsizes(void) {
+    int i;
+    for (i = 0; i < 16; i++) {
+    }
+}
 __asm__(".include \"asm/fn/particleFree.s\"");
-__asm__(".include \"asm/fn/getlastinusedlist.s\"");
-__asm__(".include \"asm/fn/particledebug.s\"");
+ParticleList *getlastinusedlist(int idx) {
+    ParticleList *p = usedpgroups[idx];
+    if (p != 0) {
+        while (p->next != 0) {
+            p = p->next;
+        }
+    }
+    return p;
+}
+
+void particledebug(void) {
+    int i;
+    particleprintlist(freepgroups);
+    for (i = 0; i < 16; i++) {
+        particleprintlist(usedpgroups[i]);
+    }
+}
 __asm__(".include \"asm/fn/getgroup.s\"");
 void particleSetViewmask(int *p, int m) {
     if (p != 0) {
@@ -34,7 +103,13 @@ void particleSetViewmask(int *p, int m) {
 }
 
 __asm__(".include \"asm/fn/particleUpdateRate.s\"");
-__asm__(".include \"asm/fn/particleUpdatePos.s\"");
+void particleUpdatePos(ParticleList *p, float *pos) {
+    if (p != 0) {
+        p->x = pos[0];
+        p->y = pos[1];
+        p->z = pos[2];
+    }
+}
 void particleUpdateGroundHeight(float *p, float h) {
     if (p != 0) {
         p[10] = h;

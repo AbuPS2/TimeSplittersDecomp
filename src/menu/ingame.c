@@ -57,6 +57,7 @@ extern int *front;
 extern GameParms curgameparms;
 extern IgmParms igmparms[4];
 extern IgmItem mainsetupmenu_items[];
+extern int mainsetup_menu[];
 
 void setup_vars(void);
 void prefs_vars(void);
@@ -70,6 +71,15 @@ int joyNewBut(int pad);
 void gameLevelRestart(void);
 void gameLevelQuit(void);
 void topmenuTick(MenuPage *page);
+void playerSetControls(IgmPlayer *p);
+void drawEscortCompleted(void);
+void drawEscortNotCompleted(void);
+void drawLastStand(void);
+void drawRankingsTable(int cur);
+void ingame_menutick(MenuPage *page, void *menu);
+int std_menumake(int boxes, void *menu);
+void drawStoryCompleted(void);
+void drawStoryNotCompleted(void);
 void ingamemenuExit(int a0);
 void challenge_pageGfx(void);
 void story_pageGfx(void);
@@ -144,7 +154,11 @@ void invlook_onchange(int *val) {
         p->controls[1] |= 1;
     }
 }
-__asm__(".include \"asm/fn/config_onchange.s\"");
+void config_onchange(u16 *val) {
+    IgmPlayer *p = (IgmPlayer *)currentplayer;
+    p->controls[0] = *val;
+    playerSetControls(p);
+}
 __asm__(".include \"asm/fn/setup_vars.s\"");
 void setup_pageGfx(void) {
     setup_vars();
@@ -182,13 +196,26 @@ __asm__(".include \"asm/fn/endgame_pageTick.s\"");
 __asm__(".include \"asm/fn/drawStats.s\"");
 __asm__(".include \"asm/fn/drawAwards.s\"");
 __asm__(".include \"asm/fn/drawRetryQuit.s\"");
-__asm__(".include \"asm/fn/tickRetryQuit.s\"");
+void tickRetryQuit(void) {
+    if (gamestate == 4) {
+        if (joyNewBut(0) & 0x40) {
+            gameLevelRestart();
+        } else if (joyNewBut(0) & 0x10) {
+            gameLevelQuit();
+        }
+    }
+}
 __asm__(".include \"asm/fn/challenge_pageGfx.s\"");
 static void challenge_pageTick(void) {
     tickRetryQuit();
 }
 
-__asm__(".include \"asm/fn/mainsetup_pageTick.s\"");
+static void mainsetup_pageTick(MenuPage *page) {
+    int *p = (int *)page;
+    int *m = mainsetup_menu;
+    ingame_menutick(page, m);
+    p[3] += std_menumake(p[2], m);
+}
 __asm__(".include \"asm/fn/drawPause.s\"");
 void pause_pageGfx(void) {
     drawPause();
@@ -200,7 +227,13 @@ void pause_pageTick(void) {
 __asm__(".include \"asm/fn/drawStoryCompleted.s\"");
 __asm__(".include \"asm/fn/StoryGetBriefing.s\"");
 __asm__(".include \"asm/fn/drawStoryNotCompleted.s\"");
-__asm__(".include \"asm/fn/story_pageGfx.s\"");
+void story_pageGfx(void) {
+    if ((curgameparms.flags & 0x10000000) && ((IgmPlayer *)currentplayer)->state != 4) {
+        drawStoryCompleted();
+    } else {
+        drawStoryNotCompleted();
+    }
+}
 static void story_pageTick(void) {
     int p1done = (players[0].state == 4);
     int p2done = (lvnumplayers >= 2) ? (players[1].state == 4) : 1;
@@ -223,8 +256,27 @@ void drawEscortNotCompleted(void) {
 }
 
 __asm__(".include \"asm/fn/drawLastStand.s\"");
-__asm__(".include \"asm/fn/scores_pageGfx.s\"");
-__asm__(".include \"asm/fn/scores_pageTick.s\"");
+void scores_pageGfx(void) {
+    IgmParms *p = &igmparms[*currentplayer];
+    int gt = ((int *)&curgameparms)[18];
+    if (gt == 4) {
+        if (gamestate == 4) {
+            drawEscortCompleted();
+        } else {
+            drawEscortNotCompleted();
+        }
+    } else if (gt == 6) {
+        drawLastStand();
+    } else {
+        drawRankingsTable(p->cur);
+    }
+}
+static void scores_pageTick(void) {
+    int gt = ((int *)&curgameparms)[18];
+    if ((gt == 4 || gt == 6) && !(*currentplayer)) {
+        tickRetryQuit();
+    }
+}
 __asm__(".include \"asm/fn/main_pageGfx.s\"");
 static void main_pageTick(MenuPage *page) {
     IgmParms *p = &igmparms[*currentplayer];

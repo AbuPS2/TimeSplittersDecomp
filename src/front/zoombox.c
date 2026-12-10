@@ -37,7 +37,13 @@ void zoomboxReset(void)
 
 __asm__(".include \"asm/fn/zoomboxDraw.s\"");
 
-__asm__(".include \"asm/fn/zoomboxInit.s\"");
+void zoomboxInit(int idx, Rect *rect, int fill)
+{
+	ZoomBox *z = &zoomboxes[idx];
+	z->rect = *rect;
+	z->timer = 10;
+	z->fill = fill;
+}
 
 __asm__(".include \"asm/fn/zoomboxSet.s\"");
 

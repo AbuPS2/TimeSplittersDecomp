@@ -1,12 +1,19 @@
 /* TimeSplitters (USA) v2.00, gun/bullet.c. */
 
+extern void *bullets;
+void *memAlloc(int size, int align);
+void bulletRestart(void);
+
 __asm__(".include \"asm/data/gun/bullet.c.0/data.s\"");
 __asm__(".include \"asm/data/gun/bullet.c.0/rodata.s\"");
 __asm__(".include \"asm/data/gun/bullet.c.0/lit4.s\"");
 __asm__(".include \"asm/data/gun/bullet.c.0/sbss.s\"");
 
 __asm__(".include \"asm/fn/bulletRestart.s\"");
-__asm__(".include \"asm/fn/bulletReset.s\"");
+void bulletReset(void) {
+    bullets = memAlloc(13808, 1);
+    bulletRestart();
+}
 __asm__(".include \"asm/fn/disconnect.s\"");
 
 __asm__(".include \"asm/fn/bulletGetGroupType.s\"");
@@ -25,7 +32,11 @@ __asm__(".include \"asm/fn/bulletGetMinesAttachedToProp.s\"");
 __asm__(".include \"asm/fn/bulletExplodeRemoteMine.s\"");
 __asm__(".include \"asm/fn/ricochetsfx.s\"");
 __asm__(".include \"asm/fn/bulletTick.s\"");
-__asm__(".include \"asm/fn/bulletGfx.s\"");
+void bulletGfx(void) {
+    int i;
+    for (i = 0; i < 20; i++) {
+    }
+}
 
 void bulletEnd(void) {
 }

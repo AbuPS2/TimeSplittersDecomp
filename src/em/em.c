@@ -106,7 +106,12 @@ void emLoadTextureNum(int num, u8 *tex, int *outid) {
     }
 }
 
-__asm__(".include \"asm/fn/emLoadTextureName.s\"");
+void emLoadTextureName(char *name, void *tex, int *outid) {
+    TexBuf *tb = thistexbuf;
+    int id = tb->nextid--;
+    emLoadTexture(id, name, tex);
+    *outid = id;
+}
 __asm__(
     "\t.pushsection .text,\"ax\",@progbits\n"
     "\t.p2align 3\n"

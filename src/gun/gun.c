@@ -25,6 +25,12 @@ typedef struct {
 } GunChr;
 
 typedef struct {
+    unsigned char pad0[268];
+    float fov1;
+    float fov2;
+} GunZoomPlayer;
+
+typedef struct {
     unsigned char pad0[352];
     GunChr *chr;
 } GunProp;
@@ -37,15 +43,29 @@ typedef struct {
 } GunCombo;
 
 typedef struct {
-    unsigned char pad0[260];
+    unsigned char pad0[172];
+    int *unkac;
+    unsigned char padb0[260 - 176];
     int type;
     unsigned char pad108[484 - 264];
     int x484;
 } GunHand;
 
+typedef struct {
+    unsigned char pad0[44];
+    float fov1;
+    float fov2;
+    int bullettype;
+    unsigned char pad38[400 - 56];
+} GunInfo;
+
+extern GunInfo guns[];
+
 extern unsigned int curgameparms[];
 extern GunCombo guncombos[];
 void gunRestart(void);
+int getmostpowerfulcombo(GunHand *g);
+int gunShouldKeepWithNoAmmo(GunChr *chr, int type);
 
 __asm__(".include \"asm/data/gun/gun.c.0/data.s\"");
 __asm__(".include \"asm/data/gun/gun.c.0/rodata.s\"");
@@ -65,7 +85,15 @@ void gunReset(void) {
 __asm__(".include \"asm/fn/getnextcombo.s\"");
 __asm__(".include \"asm/fn/getmostpowerfulcombo.s\"");
 __asm__(".include \"asm/fn/getprevcombo.s\"");
-__asm__(".include \"asm/fn/changeToComboWithAmmo.s\"");
+void changeToComboWithAmmo(GunHand *g) {
+    if (!gunShouldKeepWithNoAmmo((GunChr *)g, g->type)) {
+        if (getmostpowerfulcombo(g) != g->type) {
+            g->type = getmostpowerfulcombo(g);
+        } else {
+            g->type = 0;
+        }
+    }
+}
 __asm__(".include \"asm/fn/gunReloadCore.s\"");
 __asm__(".include \"asm/fn/gunReload.s\"");
 __asm__(".include \"asm/fn/gunFireSfx.s\"");
@@ -78,14 +106,20 @@ __asm__(".include \"asm/fn/gunPlayerFire.s\"");
 __asm__(".include \"asm/fn/gunChrFire.s\"");
 __asm__(".include \"asm/fn/gunRemoteFire.s\"");
 __asm__(".include \"asm/fn/npcThrowGrenade.s\"");
-__asm__(".include \"asm/fn/gunGetBulletType.s\"");
+int gunGetBulletType(GunHand *g) {
+    return guns[g->unkac[0]].bullettype;
+}
 __asm__(".include \"asm/fn/gunFire.s\"");
 __asm__(".include \"asm/fn/resetPlayerGunReload.s\"");
 __asm__(".include \"asm/fn/resetPlayerGun.s\"");
 __asm__(".include \"asm/fn/gunUpdateParts.s\"");
 __asm__(".include \"asm/fn/updateShotgunReload.s\"");
 __asm__(".include \"asm/fn/updateFuse.s\"");
-__asm__(".include \"asm/fn/gunSetPlayerZoom.s\"");
+void gunSetPlayerZoom(GunZoomPlayer *chr, int id) {
+    GunInfo *g = &guns[id];
+    chr->fov1 = g->fov1;
+    chr->fov2 = g->fov2;
+}
 __asm__(".include \"asm/fn/gunUpdate.s\"");
 __asm__(".include \"asm/fn/gunCreatePlayerGun.s\"");
 __asm__(".include \"asm/fn/gunIsLeftGunVisible.s\"");

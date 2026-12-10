@@ -58,7 +58,10 @@ __asm__(".include \"asm/fn/lvLevelSetPadNumbers.s\"");
 __asm__(".include \"asm/fn/setupProp.s\"");
 __asm__(".include \"asm/fn/lvCheckCreateFlags.s\"");
 
-__asm__(".include \"asm/fn/lvCheckCreateFlagsChallenge.s\"");
+int lvCheckCreateFlagsChallenge(unsigned int flags) {
+    unsigned int f = flags & 0x200;
+    return f != 0;
+}
 
 __asm__(".include \"asm/fn/lvLevelSetupPreload.s\"");
 __asm__(".include \"asm/fn/lvLevelSetup.s\"");

@@ -6,7 +6,9 @@ typedef struct {
 } AnimEntry;
 
 typedef struct {
-    unsigned char pad0[152];
+    unsigned char pad0[140];
+    float speed;
+    unsigned char pad90[8];
     int complete0;
     int unk9c;
     int flag;
@@ -75,7 +77,12 @@ int curAnimComplete(CurAnim *a) {
     }
     return a->complete1;
 }
-__asm__(".include \"asm/fn/curAnimSpeed.s\"");
+void curAnimSpeed(CurAnim *a, float speed) {
+    if (a->speed < 0.0f) {
+        a->speed = 0.0f;
+    }
+    a->speed = speed;
+}
 __asm__(".include \"asm/fn/animHitReact.s\"");
 __asm__(".include \"asm/fn/animHitReactUpdate.s\"");
 __asm__(".include \"asm/fn/loadSkeleton.s\"");

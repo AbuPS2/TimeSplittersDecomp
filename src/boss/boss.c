@@ -67,7 +67,12 @@ void lockupalarm(int id, int time, int arg) {
 }
 __asm__(".include \"asm/fn/gsMain.s\"");
 __asm__(".include \"asm/fn/vblIntHandler.s\"");
-__asm__(".include \"asm/fn/gsIntHandler.s\"");
+int gsIntHandler(void) {
+    *(volatile unsigned long long *)0x12001000 = 1;
+    iSignalSema(gsdone_sid);
+    __asm__ volatile(".set push\n\t.set arch=r5900\n\tsync\n\tei\n\t.set pop");
+    return 1;
+}
 void checkstring(const char *s) {
     int len;
     if (s != 0) {

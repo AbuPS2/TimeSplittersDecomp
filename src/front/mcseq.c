@@ -43,7 +43,7 @@ extern void mcseq_pageDraw(void *);
 extern void mcseq_pageTick(void *);
 
 extern int mcseq_state;
-extern int mcseq_flags;
+extern unsigned int mcseq_flags;
 extern int mcseq_msgflags;
 extern int mcseq_windowopened;
 extern char *mcseq_title;
@@ -181,21 +181,24 @@ int mcseqPollCount(void) {
 	return mcseq_pollcount;
 }
 
-__asm__(
-	".pushsection .text,\"ax\",@progbits\n"
-	"\t.include \"asm/fn/mcseqUnvalidateCards.s\"\n"
-	"\t.popsection\n"
-);
+void mcseqUnvalidateCards(void) {
+	int i;
+	for (i = 0; i < 8; i++) {
+		mcseq_cards[i] = 1;
+	}
+	mcseq_curcard = -1;
+	mcseq_flags &= ~6U;
+}
 
 int mcseqGetCurCard(void) {
 	return mcseq_curcard;
 }
 
-__asm__(
-	".pushsection .text,\"ax\",@progbits\n"
-	"\t.include \"asm/fn/mcseqSetCurCard.s\"\n"
-	"\t.popsection\n"
-);
+void mcseqSetCurCard(int card) {
+	mcseq_cards[card] = 1;
+	mcseq_flags &= ~6U;
+	mcseq_curcard = card;
+}
 
 int mcseqGetNumCards(void) {
 	int count = 0;

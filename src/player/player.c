@@ -47,7 +47,16 @@ __asm__(".include \"asm/fn/playerselectanim.s\"");
 void playerEnd(void) {
 }
 
-__asm__(".include \"asm/fn/anglediff.s\"");
+float anglediff(float a, float b) {
+    float d = b - a;
+    if (d < -180.0f) {
+        return d + 360.0f;
+    }
+    if (d > 180.0f) {
+        return d - 360.0f;
+    }
+    return d;
+}
 __asm__(".include \"asm/fn/debugtesthits.s\"");
 
 __asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");

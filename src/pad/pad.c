@@ -7,7 +7,8 @@ typedef unsigned int u32;
 typedef struct {
     int extref;
     int flags;
-    u8 pad8[20];
+    short hall;
+    u8 pad8[18];
 } Pad;
 
 typedef struct {
@@ -20,7 +21,11 @@ typedef struct {
 
 typedef struct {
     short next;
-    u8 pad2[14];
+    short parent;
+    short unk4;
+    short dest;
+    float g;
+    float f;
 } Route;
 
 typedef struct {
@@ -163,7 +168,16 @@ void printpadinfo(void) {
 
 __asm__(".include \"asm/fn/generatepad.s\"");
 __asm__(".include \"asm/fn/createpad.s\"");
-__asm__(".include \"asm/fn/deletelink.s\"");
+void deletelink(Link *l) {
+    int h1 = levelpads[l->from].hall;
+    int h2 = levelpads[l->to].hall;
+    l->flags &= ~1U;
+    if (h1 == h2) {
+        numactiveintlinks--;
+    } else {
+        numactivehalllinks--;
+    }
+}
 __asm__(".include \"asm/fn/deletepad.s\"");
 __asm__(".include \"asm/fn/newlink.s\"");
 __asm__(".include \"asm/fn/findlink.s\"");
@@ -179,7 +193,16 @@ int padvalid(Pad *p) {
 }
 
 __asm__(".include \"asm/fn/createlink.s\"");
-__asm__(".include \"asm/fn/counthallpads.s\"");
+int counthallpads(int hall) {
+    int i;
+    int count = 0;
+    for (i = 0; i < numpads; i++) {
+        if (levelpads[i].hall == hall) {
+            count += levelpads[i].flags & 1;
+        }
+    }
+    return count;
+}
 __asm__(".include \"asm/fn/padFlagsToString.s\"");
 
 void padTogglePadFlag(Pad *p, int flag) {
@@ -226,12 +249,60 @@ __asm__(".include \"asm/fn/padSave.s\"");
 __asm__(".include \"asm/fn/editTranslate.s\"");
 __asm__(".include \"asm/fn/editRotate.s\"");
 
-__asm__(".include \"asm/fn/hr_initroutes.s\"");
+void hr_initroutes(void) {
+    int i;
+    for (i = 0; i < 999; i++) {
+        hr_routes[i].next = i + 1;
+    }
+    hr_routes[999].next = -1;
+    hr_openlist = -1;
+    hr_closedlist = -1;
+    hr_freelist = 0;
+}
 
 __asm__(".include \"asm/fn/hr_addroute.s\"");
-__asm__(".include \"asm/fn/hr_findroute.s\"");
-__asm__(".include \"asm/fn/hr_findroutetohall.s\"");
-__asm__(".include \"asm/fn/hr_deleteroute.s\"");
+
+int hr_findroute(int *head, int dest) {
+    int r = *head;
+    while (r >= 0) {
+        if (hr_routes[r].dest == dest) {
+            return r;
+        }
+        r = hr_routes[r].next;
+    }
+    return -1;
+}
+
+int hr_findroutetohall(int *head, int hall) {
+    int r = *head;
+    while (r >= 0) {
+        if (levelpads[hr_routes[r].unk4].hall == hall) {
+            return hr_routes[r].dest;
+        }
+        r = hr_routes[r].next;
+    }
+    return -1;
+}
+
+void hr_deleteroute(int *head, int r) {
+    if (*head == r) {
+        *head = hr_routes[r].next;
+    } else {
+        int cur = *head;
+        int found = 0;
+        while (cur >= 0 && !found) {
+            int nxt = hr_routes[cur].next;
+            if (nxt == r) {
+                hr_routes[cur].next = hr_routes[r].next;
+                found = 1;
+            } else {
+                cur = nxt;
+            }
+        }
+    }
+    hr_routes[r].next = hr_freelist;
+    hr_freelist = r;
+}
 __asm__(".include \"asm/fn/hr_calcestcost.s\"");
 
 int hr_calclinkcost(int *link) {
@@ -241,11 +312,49 @@ int hr_calclinkcost(int *link) {
 __asm__(".include \"asm/fn/hr_addnewroutes.s\"");
 __asm__(".include \"asm/fn/hallrouteCalc.s\"");
 
-__asm__(".include \"asm/fn/r_initroutes.s\"");
+void r_initroutes(void) {
+    int i;
+    for (i = 0; i < 999; i++) {
+        r_routes[i].next = i + 1;
+    }
+    r_routes[999].next = -1;
+    r_openlist = -1;
+    r_closedlist = -1;
+    r_freelist = 0;
+}
 
 __asm__(".include \"asm/fn/r_addroute.s\"");
-__asm__(".include \"asm/fn/r_findroute.s\"");
-__asm__(".include \"asm/fn/r_deleteroute.s\"");
+
+int r_findroute(int *head, int dest) {
+    int r = *head;
+    while (r >= 0) {
+        if (r_routes[r].dest == dest) {
+            return r;
+        }
+        r = r_routes[r].next;
+    }
+    return -1;
+}
+
+void r_deleteroute(int *head, int r) {
+    if (*head == r) {
+        *head = r_routes[r].next;
+    } else {
+        int cur = *head;
+        int found = 0;
+        while (cur >= 0 && !found) {
+            int nxt = r_routes[cur].next;
+            if (nxt == r) {
+                r_routes[cur].next = r_routes[r].next;
+                found = 1;
+            } else {
+                cur = nxt;
+            }
+        }
+    }
+    r_routes[r].next = r_freelist;
+    r_freelist = r;
+}
 __asm__(".include \"asm/fn/r_calcestcost.s\"");
 
 int r_calclinkcost(int *link) {

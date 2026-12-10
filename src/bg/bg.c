@@ -18,6 +18,13 @@ typedef struct {
     unsigned char pad4[40];
 } BgVolume;
 
+typedef struct {
+    int level;
+    unsigned char pad4[16];
+} RoomData;
+
+extern RoomData *roomdata[];
+extern int *currentplayer;
 extern BgRoom *levelrooms;
 extern BgPortal **levelportals;
 extern BgVolume *levelvolumes;
@@ -61,7 +68,9 @@ __asm__(".include \"asm/fn/bgReset.s\"");
 __asm__(".include \"asm/fn/bgEnd.s\"");
 __asm__(".include \"asm/fn/bgGfx.s\"");
 __asm__(".include \"asm/fn/bgGetRoomsTick.s\"");
-__asm__(".include \"asm/fn/bgRoomGetLevel.s\"");
+int bgRoomGetLevel(int room) {
+    return roomdata[*currentplayer][room].level;
+}
 __asm__(".include \"asm/fn/bgRoomBBIntersection.s\"");
 __asm__(".include \"asm/fn/bgFloorBBIntersection.s\"");
 __asm__(".include \"asm/fn/bgFloorBBIntersectionXZ.s\"");

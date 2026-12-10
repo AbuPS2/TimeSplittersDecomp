@@ -23,9 +23,13 @@ extern int num_deleted_instances;
 extern int doclip;
 extern void *tbuffers[];
 extern void *s_pLastHitInst;
+extern void *s_pPossibleLastHitInst;
 extern int s_LastHitPart__003aeaa0;
+extern int s_PossibleLastHitPart__003aeaa4;
 extern int s_LastHitChunk;
+extern int s_PossibleLastHitChunk;
 extern int s_LastHitPoly;
+extern int s_PossibleLastHitPoly;
 void emResetTexBuffer(int idx);
 void partSetTextureOffset(ObTex *t, int off);
 
@@ -93,12 +97,30 @@ void obSetTexList(ObTex *tex, void *list) {
     partSetTextureOffset(tex, 0);
     tex->texlist = list;
 }
+void partTransform(void *a, int b, int c, void *d);
+void partColour(void *a, int b, int c, void *d);
+
 __asm__(".include \"asm/fn/partTransform.s\"");
-__asm__(".include \"asm/fn/obTransform.s\"");
+void obTransform(void *a, void *b) {
+    partTransform(a, 0, 0, b);
+    partTransform(a, 0, 1, b);
+}
 __asm__(".include \"asm/fn/partColour.s\"");
-__asm__(".include \"asm/fn/obColour.s\"");
+void obColour(void *a, void *b) {
+    partColour(a, 0, 0, b);
+    partColour(a, 0, 1, b);
+}
 __asm__(".include \"asm/fn/obInstNew.s\"");
-__asm__(".include \"asm/fn/obInstResetOverride.s\"");
+void obInstResetOverride(ObInst *o) {
+    o->s0 = -1;
+    o->s1 = -1;
+    o->s2 = -1;
+    o->s3 = 0;
+    o->f312 = 0.0f;
+    o->c1 = 0;
+    o->c2 = 0;
+    o->c3 = 0;
+}
 __asm__(".include \"asm/fn/obBindSkeleton.s\"");
 void obInstDelete(ObInstDel *inst) {
     inst->unk1c = 0;
@@ -116,7 +138,12 @@ __asm__(".include \"asm/fn/partRelocate.s\"");
 __asm__(".include \"asm/fn/transformPart.s\"");
 __asm__(".include \"asm/fn/transformHead.s\"");
 __asm__(".include \"asm/fn/LinePointDistanceSquared.s\"");
-__asm__(".include \"asm/fn/obConfirmLastHitInst.s\"");
+void obConfirmLastHitInst(void) {
+    s_pLastHitInst = s_pPossibleLastHitInst;
+    s_LastHitPart__003aeaa0 = s_PossibleLastHitPart__003aeaa4;
+    s_LastHitChunk = s_PossibleLastHitChunk;
+    s_LastHitPoly = s_PossibleLastHitPoly;
+}
 void obSetLastHitInst(void *inst, int part, int chunk, int poly) {
     s_pLastHitInst = inst;
     s_LastHitPart__003aeaa0 = part;

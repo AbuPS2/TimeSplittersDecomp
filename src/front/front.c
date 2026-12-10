@@ -206,8 +206,7 @@ void frontEnd(void) {
 	}
 }
 
-__asm__(
-	".pushsection .text,\"ax\",@progbits\n"
-	"\t.include \"asm/fn/frontPageSet.s\"\n"
-	"\t.popsection\n"
-);
+void frontPageSet(Page *page, int idx) {
+	front->nextpage_idx = idx;
+	front->nextpage = page;
+}

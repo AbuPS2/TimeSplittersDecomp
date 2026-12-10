@@ -12,13 +12,27 @@ extern int restart;
 extern u8 *s_Decals;
 extern int s_MovingPropRoom;
 
+typedef struct {
+    int id;
+    float f;
+    char *name;
+} DecalTex;
+
+extern DecalTex s_DecalTextures[];
+void preloadAddTexName(char *name, int flag);
+
 __asm__(".include \"asm/data/fx/decal.c.0/data.s\"");
 __asm__(".include \"asm/data/fx/decal.c.0/rodata.s\"");
 __asm__(".include \"asm/data/fx/decal.c.0/lit4.s\"");
 __asm__(".include \"asm/data/fx/decal.c.0/sdata.s\"");
 __asm__(".include \"asm/data/fx/decal.c.0/bss.s\"");
 
-__asm__(".include \"asm/fn/decalPreload.s\"");
+void decalPreload(void) {
+    int i;
+    for (i = 0; i < 12; i++) {
+        preloadAddTexName(s_DecalTextures[i].name, 0);
+    }
+}
 __asm__(".include \"asm/fn/decalRestart.s\"");
 __asm__(".include \"asm/fn/decalReset.s\"");
 void decalEnd(void) {
@@ -28,7 +42,9 @@ void decalEnd(void) {
 }
 __asm__(".include \"asm/fn/decalClipToPoly.s\"");
 
-__asm__(".include \"asm/fn/decalGetRoomFromProp.s\"");
+int decalGetRoomFromProp(PropRoom *p) {
+    return (p->type == 256) ? s_MovingPropRoom : p->room;
+}
 
 __asm__(".include \"asm/fn/decalAddToDrawList.s\"");
 __asm__(".include \"asm/fn/decalRemoveFromDrawList.s\"");

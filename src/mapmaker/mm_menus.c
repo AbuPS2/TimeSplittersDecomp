@@ -13,6 +13,7 @@ int joyNewBut(int player);
 void mmBackupMap(void);
 void *memset(void *s, int c, unsigned int n);
 void gameDeferedReset(void *parms);
+void stringeditDraw(int a0, void *page, int a2);
 
 typedef struct {
     u16 x, y, w, h;
@@ -78,8 +79,19 @@ extern int msgbox_state;
 extern int msgbox_colour __asm__("msgbox_colour__003b002c");
 extern int (*msgbox_func)(void) __asm__("msgbox_func__003b0028");
 extern int msgbox_saveflags;
+typedef struct {
+    u8 pad0[32];
+    int unk20;
+    int unk24;
+} MmTextBox;
+
 extern u32 editflags;
 extern FrontState *front;
+extern MmTextBox *textbox;
+extern int curmapentry __asm__("curmapentry__003b004c");
+void mmClearMap(void);
+void mmInitView(void);
+void stringeditTick(int mode, void *page);
 extern int menusize[];
 extern int pagemargins[];
 extern u8 flashalpha;
@@ -295,8 +307,16 @@ __asm__(".include \"asm/fn/mmenterdesc_pageTick.s\"");
 __asm__(".include \"asm/fn/mapsettings_pageTick.s\"");
 __asm__(".include \"asm/fn/testmap_pageDraw.s\"");
 __asm__(".include \"asm/fn/testmap_pageTick.s\"");
-__asm__(".include \"asm/fn/mapnameedit_pageDraw.s\"");
-__asm__(".include \"asm/fn/mapnameedit_pageTick.s\"");
+void mapnameedit_pageDraw(PageInfo *page) {
+    pagebackgroundGfx(page);
+    stringeditDraw(0, page, 1);
+}
+void mapnameedit_pageTick(PageInfo *page) {
+    stringeditTick(0, page);
+    if (textbox->unk20 || textbox->unk24) {
+        front->numpages--;
+    }
+}
 int confirmyesno(void) {
     if (joyNewBut(0) & 0x40) {
         return 1;
@@ -331,8 +351,23 @@ void exitmapmaker(void) {
     parms.level = 102;
     gameDeferedReset(&parms);
 }
-__asm__(".include \"asm/fn/quitconfirmfunc.s\"");
-__asm__(".include \"asm/fn/clearmapconfirmfunc.s\"");
+int quitconfirmfunc(void) {
+    if (joyNewBut(0) & 0x40) {
+        editflags |= 0x8000;
+        return 1;
+    }
+    return (joyNewBut(0) & 0x10) ? 2 : 0;
+}
+int clearmapconfirmfunc(void) {
+    if (joyNewBut(0) & 0x40) {
+        mmBackupMap();
+        mmClearMap();
+        mmInitView();
+        curmapentry = 0;
+        return 1;
+    }
+    return (joyNewBut(0) & 0x10) ? 2 : 0;
+}
 __asm__(".include \"asm/fn/menu_pageDrawAfter.s\"");
 __asm__(".include \"asm/fn/mmmain_pageTick.s\"");
 __asm__(".include \"asm/fn/rollmenumake.s\"");

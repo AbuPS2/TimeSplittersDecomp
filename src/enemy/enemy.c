@@ -9,6 +9,8 @@ extern int numBases;
 extern EnemyBase bases[];
 extern int numEscorts;
 extern void *escort[];
+extern int numPickupDrops;
+extern EnemyBase dropspawn[];
 
 void enemyRestart(void);
 
@@ -69,7 +71,13 @@ __asm__(".include \"asm/fn/findmypad.s\"");
 __asm__(".include \"asm/fn/awareOfTarget.s\"");
 __asm__(".include \"asm/fn/checkInFront.s\"");
 __asm__(".include \"asm/fn/checkInFrontOfPad.s\"");
-__asm__(".include \"asm/fn/checkInFrontOfDir.s\"");
+float checkInFrontOfDir(float *a, float *b, float dot) {
+    float d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    if (d > dot) {
+        return d;
+    }
+    return -1.0f;
+}
 __asm__(".include \"asm/fn/checkAimingFront.s\"");
 __asm__(".include \"asm/fn/checkSide.s\"");
 __asm__(".include \"asm/fn/enemyDie.s\"");
@@ -146,7 +154,15 @@ __asm__(".include \"asm/fn/enemyExplosionNearby.s\"");
 __asm__(".include \"asm/fn/playerCampingDetection.s\"");
 __asm__(".include \"asm/fn/campingPad.s\"");
 __asm__(".include \"asm/fn/enemyRoomDrawn.s\"");
-__asm__(".include \"asm/fn/enemyGetPadProp.s\"");
+EnemyBase *enemyGetPadProp(int pad) {
+    int i;
+    for (i = 0; i < numPickupDrops; i++) {
+        if (dropspawn[i].unk0 == pad) {
+            return &dropspawn[i];
+        }
+    }
+    return 0;
+}
 __asm__(".include \"asm/fn/checkCoopTarget.s\"");
 
 __asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");

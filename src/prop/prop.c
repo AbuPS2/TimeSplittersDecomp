@@ -22,7 +22,22 @@ typedef struct {
 } DoorData;
 
 typedef struct {
-    unsigned char pad0[292];
+    unsigned char pad0[7];
+    signed char unk7;
+    unsigned char pad8[64];
+    int offset;
+    unsigned char pad4c[4];
+} PropPart;
+
+typedef struct {
+    int numparts;
+} PropObModel;
+
+typedef struct {
+    PropObModel *model;
+    unsigned char pad4[244];
+    void *overridePtrs;
+    unsigned char padf8[40];
     unsigned short flags;
 } PropOb;
 
@@ -78,7 +93,8 @@ extern void *levelcars;
 extern void *levelremotes;
 extern void *levelchrremotes;
 extern PropHead *levelheads;
-extern void *levelgfxpointers;
+extern unsigned char *levelgfxpointers;
+extern int numgfxpointers;
 extern void *levelpickups;
 extern int headused[15];
 extern int tmpPickupDataUsed[];
@@ -92,6 +108,7 @@ void pickupposRestart(void);
 void propRestartWallMem(void);
 void preloadAddOb(int obnum, int arg);
 void propDelete(Prop *p);
+void nullOverridePointers(Prop *p);
 void soundStart(int sound, int *pos);
 int propNumBallelsNotBlownUp(void);
 
@@ -152,19 +169,31 @@ int getPropType(int type) {
     return proptable[type].type;
 }
 
-__asm__(".include \"asm/fn/propAddPreLoad.s\"");
+void propAddPreLoad(int type) {
+    PropDef *def = &proptable[type];
+    preloadAddOb(def->obnum, 0);
+}
 __asm__(".include \"asm/fn/propGetAimProp.s\"");
 __asm__(".include \"asm/fn/propCalculateWalls.s\"");
 __asm__(".include \"asm/fn/propCalculateFloors.s\"");
 __asm__(".include \"asm/fn/propCalculateWallsFloorsOriginal.s\"");
 __asm__(".include \"asm/fn/propCalculateCentrePos.s\"");
 __asm__(".include \"asm/fn/propAllocateWallsFloors.s\"");
-__asm__(".include \"asm/fn/propNeedsWallsFloorsCalculating.s\"");
-__asm__(".include \"asm/fn/propNeedsBoundsCalculating.s\"");
+int propNeedsWallsFloorsCalculating(int type) {
+    return proptable[type].flags & 6;
+}
+
+int propNeedsBoundsCalculating(int type) {
+    return proptable[type].flags & 1;
+}
+
 int propDoCollisionsCanNotPush(int type) {
     return proptable[type].flags & 0x10;
 }
-__asm__(".include \"asm/fn/propDoCollisionsCanPush.s\"");
+
+int propDoCollisionsCanPush(int type) {
+    return proptable[type].flags & 8;
+}
 __asm__(".include \"asm/fn/propPutPropInCollisionList.s\"");
 PropHead *getfreehead(void) {
     int i;
@@ -197,10 +226,30 @@ __asm__(".include \"asm/fn/initDamagedProps.s\"");
 __asm__(".include \"asm/fn/getPropViewportDrawFlags.s\"");
 __asm__(".include \"asm/fn/WritePropKeyFile.s\"");
 __asm__(".include \"asm/fn/propEditSave.s\"");
-__asm__(".include \"asm/fn/propGetNewExtref.s\"");
+int propGetNewExtref(void) {
+    int best = 1000;
+    int i;
+    for (i = 0; i < num_props; i++) {
+        int val = ((int *)&levelprops[i])[0];
+        if (val != -1 && val > best) {
+            best = val;
+        }
+    }
+    return best + 1;
+}
 __asm__(".include \"asm/fn/propDelete.s\"");
 __asm__(".include \"asm/fn/propRemovePropFromCollisionList.s\"");
-__asm__(".include \"asm/fn/remoteGetPivoteOffset.s\"");
+int remoteGetPivoteOffset(Prop *p) {
+    PropObModel *m = p->ob->model;
+    PropPart *part = (PropPart *)m - m->numparts;
+    if (p->id == 425) {
+        return part->offset;
+    }
+    if (part->unk7 == 1) {
+        return part->offset;
+    }
+    return part->offset + 12;
+}
 __asm__(".include \"asm/fn/remoteGetPivotePos.s\"");
 __asm__(".include \"asm/fn/remotePropNew.s\"");
 __asm__(".include \"asm/fn/doorNewInVolume.s\"");
@@ -330,7 +379,13 @@ void propDeleteCorpse(Prop *p) {
 __asm__(".include \"asm/fn/propMakeVisible.s\"");
 __asm__(".include \"asm/fn/animMtxTick.s\"");
 __asm__(".include \"asm/fn/propMovingPropInRange.s\"");
-__asm__(".include \"asm/fn/allocateOverridePointers.s\"");
+void allocateOverridePointers(Prop *p) {
+    PropOb *ob = p->ob;
+    int n = numgfxpointers;
+    ob->overridePtrs = levelgfxpointers + n * 24;
+    numgfxpointers = n + ob->model->numparts * 2;
+    nullOverridePointers(p);
+}
 __asm__(".include \"asm/fn/nullOverridePointers.s\"");
 __asm__(".include \"asm/fn/getOverrideChunk.s\"");
 __asm__(".include \"asm/fn/allocateOverrideChunk.s\"");
