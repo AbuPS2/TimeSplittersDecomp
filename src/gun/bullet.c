@@ -16,6 +16,9 @@ void disconnect(int idx, int group);
 int bulletGetGroupType(int type);
 void addhead(int idx, int group);
 void addtail(int idx, int group);
+unsigned int newrnd(void);
+void soundDelayStartEx(int sfx, float *pos, int delay, int a3);
+extern int *ricochetsoundarrays[];
 
 __asm__(".include \"asm/data/gun/bullet.c.0/data.s\"");
 __asm__(".include \"asm/data/gun/bullet.c.0/rodata.s\"");
@@ -67,7 +70,14 @@ __asm__(".include \"asm/fn/bulletNonStraightLineTest.s\"");
 __asm__(".include \"asm/fn/bulletExplodeMines.s\"");
 __asm__(".include \"asm/fn/bulletGetMinesAttachedToProp.s\"");
 __asm__(".include \"asm/fn/bulletExplodeRemoteMine.s\"");
-__asm__(".include \"asm/fn/ricochetsfx.s\"");
+void ricochetsfx(int type, float *pos) {
+    int *sounds = ricochetsoundarrays[type];
+    unsigned int len = 0;
+    while (sounds[len] != 0) {
+        len++;
+    }
+    soundDelayStartEx(sounds[newrnd() % len], pos, type ? 5 : 15, 0);
+}
 __asm__(".include \"asm/fn/bulletTick.s\"");
 void bulletGfx(void) {
     int i;

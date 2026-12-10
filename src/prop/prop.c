@@ -36,7 +36,8 @@ typedef struct {
 
 typedef struct {
     PropObModel *model;
-    unsigned char pad4[244];
+    void *mtx;
+    unsigned char pad8[240];
     void *overridePtrs;
     unsigned char padf8[40];
     unsigned short flags;
@@ -146,6 +147,7 @@ void propRestartWallMem(void);
 void preloadAddOb(int obnum, int arg);
 void propDelete(Prop *p);
 void nullOverridePointers(Prop *p);
+void sceVu0UnitMatrix(float *m);
 void soundStart(int sound, int *pos);
 void propSetRoom(Prop *p);
 int propNumBallelsNotBlownUp(void);
@@ -373,7 +375,18 @@ void gunPropTick(void) {
 
 __asm__(".include \"asm/fn/droppingPickupPropTick.s\"");
 __asm__(".include \"asm/fn/propDrop.s\"");
-__asm__(".include \"asm/fn/propUnattach.s\"");
+void propUnattach(Prop *p) {
+    p->attachUnk1 = -1;
+    p->flags10 &= ~0x40000000;
+    p->attached = 0;
+    p->attachUnk2 = 0;
+    if (p->ob != 0 && p->ob->mtx != 0) {
+        int i;
+        for (i = 0; i < p->ob->model->unk4; i++) {
+            sceVu0UnitMatrix((float *)p->ob->mtx + i * 16);
+        }
+    }
+}
 __asm__(".include \"asm/fn/propTickBefore.s\"");
 __asm__(".include \"asm/fn/propTickAfter.s\"");
 __asm__(".include \"asm/fn/propTickPlayer.s\"");

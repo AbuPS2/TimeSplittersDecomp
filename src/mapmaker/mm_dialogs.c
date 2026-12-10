@@ -41,6 +41,7 @@ extern int custompalette[];
 extern int zoomtiledest[];
 
 void zoomboxDraw(int x1, int y1, int x2, int y2, int c1, int c2);
+void dlFillRectangle(int x1, int y1, int x2, int y2, unsigned int col);
 void mmSetLightFromRGB(int col);
 void mmPopCursorPos(void);
 
@@ -130,7 +131,20 @@ void mapmakercolour_pageDraw(void) {
 
 __asm__(".include \"asm/fn/mapmakercolour_pageTick.s\"");
 __asm__(".include \"asm/fn/draw_selectbrick.s\"");
-__asm__(".include \"asm/fn/draw_colourbox.s\"");
+typedef struct {
+    unsigned short x;
+    unsigned short y;
+    unsigned short w;
+    unsigned short h;
+    unsigned short id;
+} ColourBox;
+
+void draw_colourbox(ColourBox *b) {
+    if (curlightcol == b->id - 64) {
+        dlFillRectangle(b->x - 2, b->y - 1, b->x + b->w + 2, b->y + b->h + 1, 0x7f7f7f80);
+    }
+    dlFillRectangle(b->x, b->y, b->x + b->w, b->y + b->h, custompalette[b->id - 64]);
+}
 __asm__(".include \"asm/fn/makedialog.s\"");
 __asm__(".include \"asm/fn/mapmakermain_pageDraw.s\"");
 __asm__(".include \"asm/fn/mapmakermain_pageDrawAfter.s\"");

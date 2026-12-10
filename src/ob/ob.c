@@ -51,7 +51,19 @@ extern ObBgLight *bglights[];
 extern int num_instances;
 extern int num_deleted_instances;
 extern int doclip;
+typedef struct {
+    unsigned char pad0[16];
+    int *data;
+} ObPreloadInfo;
+
+typedef struct {
+    unsigned char pad0[36];
+    int preloaded;
+} ObPreloadTail;
+
 void *memAlloc(int size, int align);
+ObPreloadInfo *preloadGetOb(int id);
+void preloadPass2AddTexNum(int tex, int a1, int a2);
 void *memset(void *dst, int c, unsigned int n);
 extern void *tbuffers[];
 extern void *s_pLastHitInst;
@@ -139,7 +151,21 @@ void obCalcBounds(ObModel *ob, void *bounds) {
     }
 }
 __asm__(".include \"asm/fn/obRelocate.s\"");
-__asm__(".include \"asm/fn/obPreloadTextures.s\"");
+void obPreloadTextures(int id) {
+    ObPreloadInfo *p = preloadGetOb(id);
+    if (p != 0) {
+        int *base = p->data;
+        ObTexInfo *tex = (ObTexInfo *)(base[0] + (unsigned int)base);
+        ObPreloadTail *tail = (ObPreloadTail *)(base[1] + (unsigned int)base);
+        if (!(tex->flags & 0x10000000)) {
+            int i;
+            for (i = 0; tex[i].offset != -1; i++) {
+                preloadPass2AddTexNum(tex[i].offset, (int)&tex[i], 0);
+            }
+            tail->preloaded = 1;
+        }
+    }
+}
 void obLoadSetClip(int clip) {
     doclip = clip;
 }

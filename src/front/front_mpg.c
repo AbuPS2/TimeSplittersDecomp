@@ -195,6 +195,7 @@ extern PageDef40 zoomboxes[];
 extern int menuitem_bgcol;
 extern MTreeEntry mtree[];
 extern int mtreepos;
+extern short tofocus[4];
 extern char mtreetitle[];
 #ifdef VERSION_EU
 extern u8 state__003ca130[4];
@@ -293,6 +294,11 @@ void gvSetValue(GvVal *gv, int val);
 void menuitemSelect(MenuDef *m, u16 id);
 void pageOut(void);
 void actingsoundStop(int idx);
+void frontfxPreload(void);
+void guiPreload(void);
+void zoomboxPreload(void);
+void propAddPreLoad(int prop);
+void mmfilePreloadBuiltinMaps(void);
 char *strcat(char *dst, const char *src);
 extern DispDB db;
 extern int *mmtempbuffer;
@@ -694,7 +700,17 @@ __asm__(".include \"asm/fn/splitMessageTick.s\"");
 __asm__(".include \"asm/fn/SetWindow.s\"");
 __asm__(".include \"asm/fn/splitpageDraw.s\"");
 __asm__(".include \"asm/fn/splitpageTick.s\"");
-__asm__(".include \"asm/fn/splitpageInit.s\"");
+void splitpageInit(void *def) {
+    int i;
+    for (i = 1; i < frontmpg_numplayers; i++) {
+        splitMessageClear(i);
+        tofocus[i] = 0;
+        frontSet(i);
+        frontPageSet(0, def);
+        front->flags &= ~3;
+    }
+    frontSet(0);
+}
 void displayoffsetx_onchange(int *val) {
     db.disp[0].display.DX = (*val * 4 + 676) & 0xffc;
     db.disp[1].display.DX = db.disp[0].display.DX;
@@ -961,7 +977,17 @@ void fxSelectCharFlashInit(int idx) {
     soundStart(146, 0);
 }
 __asm__(".include \"asm/fn/gameoptionsMake.s\"");
-__asm__(".include \"asm/fn/getGameModeOptions.s\"");
+void getGameModeOptions(int idx) {
+    GmOptions *o = &gmoptions[idx];
+    gvSetValue((GvVal *)&gv_teamplay, o->opts[0]);
+    gvSetValue((GvVal *)&gv_friendfire, o->opts[1]);
+    gvSetValue((GvVal *)&gv_dispradar, o->opts[2]);
+    gvSetValue((GvVal *)&gv_timelimit, o->opts[3]);
+    gvSetValue((GvVal *)&gv_killlimit, o->opts[4]);
+    gvSetValue((GvVal *)&gv_scorelimit, o->opts[5]);
+    gvSetValue((GvVal *)&gv_scoremethod, o->opts[6]);
+    gvSetValue((GvVal *)&gv_oneshotkill, o->opts[7]);
+}
 void storeGameModeOptions(int idx) {
     GmOptions *o = &gmoptions[idx];
     o->opts[0] = gv_teamplay.value;
@@ -1335,7 +1361,30 @@ void demoplaybackTick(void) {
     }
 }
 __asm__(".include \"asm/fn/frontmpgMake.s\"");
-__asm__(".include \"asm/fn/frontmpgPreload.s\"");
+void frontmpgPreload(void) {
+    frontfxPreload();
+    guiPreload();
+    zoomboxPreload();
+    propAddPreLoad(361);
+    propAddPreLoad(366);
+    propAddPreLoad(367);
+    propAddPreLoad(379);
+    propAddPreLoad(370);
+    propAddPreLoad(360);
+    propAddPreLoad(381);
+    propAddPreLoad(159);
+    propAddPreLoad(160);
+    propAddPreLoad(161);
+    propAddPreLoad(162);
+    propAddPreLoad(163);
+    propAddPreLoad(164);
+    propAddPreLoad(165);
+    propAddPreLoad(166);
+    propAddPreLoad(167);
+    propAddPreLoad(168);
+    propAddPreLoad(497);
+    mmfilePreloadBuiltinMaps();
+}
 __asm__(".include \"asm/fn/frontmpgReset.s\"");
 void frontmpgEnd(void) {
     resetchrprops();
