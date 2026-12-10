@@ -149,12 +149,32 @@ def div_nops(body):
 
 
 def gp_rel_la(lines):
-    """GNU as with -mgp64 expands `la $r, sym` on small externs to `daddiu`, while Sony ee-as emits `addiu`."""
+    """GNU as with -mgp64 expands `la $r, sym` on small externs and local .sdata/.sbss symbols to `daddiu`, while Sony ee-as emits `addiu`."""
     small = set()
+    sec = ""
+    sec_stack = []
     for line in lines:
-        m = re.match(r"^\s*\.extern\s+(\S+),\s*([1-8])\b", line)
+        s = line.strip()
+        m = re.match(r"^\.extern\s+(\S+),\s*([1-8])\b", s)
         if m:
             small.add(m.group(1))
+            continue
+        m_push = re.match(r"^\.pushsection\s+(\S+)", s)
+        if m_push:
+            sec_stack.append(sec)
+            sec = m_push.group(1).split(",")[0].strip('"')
+            continue
+        if s.startswith(".popsection") and sec_stack:
+            sec = sec_stack.pop()
+            continue
+        m_sec = re.match(r"^\.(?:section\s+(\S+)|(text|data|rodata|bss|sdata|sbss|lit4)\b)", s)
+        if m_sec:
+            sec = (m_sec.group(1) or ("." + m_sec.group(2))).split(",")[0].strip('"')
+            continue
+        if sec.startswith(".sdata") or sec.startswith(".sbss"):
+            m_lbl = re.match(r"^([A-Za-z_][A-Za-z0-9_.]*):", s)
+            if m_lbl:
+                small.add(m_lbl.group(1))
     out = []
     for line in lines:
         m = re.match(r"^(\s*)la\t(\$\w+),([A-Za-z0-9_.]+(?:\+\d+)?)$", line)

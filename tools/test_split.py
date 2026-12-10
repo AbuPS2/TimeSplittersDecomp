@@ -140,8 +140,12 @@ class MultiVersionHelpers(unittest.TestCase):
         self.assertEqual(r5900_mult("\tmult\t$4,$3"), "\tmult\t$4,$3")
 
     def test_gp_rel_la_rewrites_small_extern_to_addiu(self):
-        lines = ["\t.extern foo, 4", "\tla\t$4,foo", "\tla\t$5,big"]
-        self.assertEqual(gp_rel_la(lines), ["\t.extern foo, 4", "\taddiu\t$4,$28,%gp_rel(foo)", "\tla\t$5,big"])
+        lines = ["\t.extern foo, 4", "\t.section .sdata", "bar:", "\t.text", "\tla\t$4,foo", "\tla\t$6,bar", "\tla\t$5,big"]
+        self.assertEqual(
+            gp_rel_la(lines),
+            ["\t.extern foo, 4", "\t.section .sdata", "bar:", "\t.text",
+             "\taddiu\t$4,$28,%gp_rel(foo)", "\taddiu\t$6,$28,%gp_rel(bar)", "\tla\t$5,big"],
+        )
 
     def test_div_nops_keeps_mfc1_out_of_jal_delay_slot(self):
         lines = ["\tmfc1\t$4,$f0", "\tjal\tfoo"]
