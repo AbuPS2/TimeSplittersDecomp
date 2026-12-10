@@ -31,7 +31,10 @@ typedef struct {
 
 typedef struct {
     int idx;
-    unsigned char pad4[20];
+    short type;
+    short pad6;
+    int unk8;
+    unsigned char padc[12];
     int team;
     unsigned char pad1c[484 - 28];
     int unk1e4;
@@ -97,6 +100,7 @@ void bgPortalEnableFromRooms(int r1, int r2);
 int padGetLinkNum(int p1, int p2);
 void linkEnable(int link);
 void soundStart(int sound, int *pos);
+void soundDelayStartEx(int sfx, float *pos, int delay, int a3);
 void specialfxFreeSpawn(int *p);
 void chrClearGuns(EnemyChr *chr);
 void enemySetMoveMode(Enemy *e, int mode);
@@ -267,7 +271,27 @@ void enemySleep(Enemy *e) {
 }
 __asm__(".include \"asm/fn/enemyFromSleepToAwake.s\"");
 __asm__(".include \"asm/fn/enemyAwake.s\"");
-__asm__(".include \"asm/fn/enemyPlayActivationSound.s\"");
+void enemyPlayActivationSound(Enemy *e) {
+    EnemyChr *chr = e->chr;
+    if (updateframesi > 0) {
+        switch (chr->type) {
+        case 78:
+            soundDelayStartEx(816, e->pos, 20, 0);
+            break;
+        case 79:
+            soundDelayStartEx(655, e->pos, 20, 0);
+            break;
+        case 49:
+            soundStart(655, (int *)e->pos);
+            break;
+        default:
+            if (chr->unk8 == 0) {
+                soundStart(188, (int *)e->pos);
+            }
+            break;
+        }
+    }
+}
 __asm__(".include \"asm/fn/enemySetIdleAnimation.s\"");
 __asm__(".include \"asm/fn/enemyInformOthers.s\"");
 int enemyStoryPlayerAtPad(int extref) {

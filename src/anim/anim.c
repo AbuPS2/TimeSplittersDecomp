@@ -113,6 +113,7 @@ void calGlobalMatrices(CalOb *ob, float (*mtx)[16], int idx, int parent) {
         calGlobalMatrices(ob, mtx, p->next, origparent);
     }
 }
+void sceVu0CopyMatrix(float *dst, float *src);
 __asm__(".include \"asm/fn/calDoubleFillets.s\"");
 __asm__(".include \"asm/fn/calDoubleFilletTrans.s\"");
 __asm__(".include \"asm/fn/getKeyFrames.s\"");
@@ -128,7 +129,27 @@ void anim_SetMatrixArray(void *arr) {
     animMTXarray = arr;
 }
 
-__asm__(".include \"asm/fn/anim_SetModelview.s\"");
+void anim_SetModelview(void *mtx, int mode) {
+    int pos = animMTX_stackpos;
+    if (mode & 2) {
+        if (mode & 1) {
+            sceVu0MulMatrix(animMTX[pos + 1], animMTX[pos], (float *)mtx);
+            animMTX_offset = 0;
+            animMTX_stackpos++;
+        } else {
+            sceVu0MulMatrix(animMTX[pos + 1], animMTX[pos], (float *)mtx);
+            animMTX_offset = 1;
+        }
+    } else {
+        if (mode & 1) {
+            sceVu0CopyMatrix(animMTX[pos + 1], (float *)mtx);
+            animMTX_offset = 0;
+            animMTX_stackpos++;
+        } else {
+            sceVu0CopyMatrix(animMTX[pos], (float *)mtx);
+        }
+    }
+}
 void anim_PopModelview(void) {
     animMTX_stackpos--;
     animMTX_offset = 0;

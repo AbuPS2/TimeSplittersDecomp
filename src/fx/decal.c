@@ -8,9 +8,48 @@ typedef struct {
     int room;
 } PropRoom;
 
+typedef struct {
+    unsigned char pad0[244];
+    void *prop;
+} DecalCreateTarget;
+
+typedef struct {
+    int unk0;
+    DecalCreateTarget *target;
+    unsigned char pad8[36];
+} DecalCreateItem;
+
+#ifdef VERSION_US110
+typedef struct {
+    unsigned char pad0[188];
+    int room;
+    int group;
+    unsigned char padc4[4];
+    void *prop;
+    float alpha;
+    unsigned char padcc[4];
+} Decal;
+#else
+typedef struct Decal {
+    unsigned char pad0[192];
+    struct Decal *next;
+    unsigned char padc4[8];
+    int room;
+    unsigned char padd0[8];
+    void *prop;
+    float unkdc;
+    float alpha;
+    unsigned char pade4[12];
+} Decal;
+#endif
+
 extern int restart;
-extern u8 *s_Decals;
+extern Decal *s_Decals;
 extern int s_MovingPropRoom;
+extern int s_MaxNumDecals;
+extern DecalCreateItem s_DecalCreateList[];
+
+void decalRemoveFromDrawList(Decal *d);
 
 typedef struct {
     int id;
@@ -56,19 +95,41 @@ __asm__(".include \"asm/fn/decalNewDecal.s\"");
 __asm__(".include \"asm/fn/decalGetBulletTexScaleCol.s\"");
 __asm__(".include \"asm/fn/decalNewGlassDecal.s\"");
 __asm__(".include \"asm/fn/decalRemoveDecal.s\"");
-__asm__(".include \"asm/fn/decalRemoveDecalsFromProp.s\"");
+void decalRemoveDecalsFromProp(void *p) {
+    int i;
+#ifdef VERSION_US110
+    for (i = 0; i < 500; i++) {
+        if (s_Decals[i].prop == p) {
+            s_Decals[i].room = -1;
+        }
+    }
+#else
+    for (i = 0; i < s_MaxNumDecals; i++) {
+        if (s_Decals[i].prop == p) {
+            s_Decals[i].room = -1;
+            decalRemoveFromDrawList(&s_Decals[i]);
+        }
+    }
+#endif
+    for (i = 0; i < 15; i++) {
+        if (s_DecalCreateList[i].target != 0 && s_DecalCreateList[i].target->prop == p) {
+            s_DecalCreateList[i].target = 0;
+        }
+    }
+}
 
 void decalSetAlphaScale(int idx, float alpha) {
 #ifdef VERSION_US110
-    *(float *)(s_Decals + idx * 212 + 204) = alpha;
+    s_Decals[idx].alpha = alpha;
 #else
-    *(float *)(s_Decals + idx * 240 + 220) = alpha;
+    s_Decals[idx].unkdc = alpha;
 #endif
 }
 
 __asm__(".include \"asm/fn/decalTick.s\"");
 __asm__(".include \"asm/fn/decalDraw.s\"");
 __asm__(".include \"asm/fn/decalGfx.s\"");
+
 __asm__(".include \"asm/fn/decalGfxMoving.s\"");
 
 __asm__("	.pushsection .text,\"ax\",@progbits

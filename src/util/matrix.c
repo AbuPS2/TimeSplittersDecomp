@@ -293,7 +293,26 @@ void matrixLerp(float m1[4][4], float m2[4][4], float out[4][4], float t)
 	out[2][3] = s * m1[2][3] + t * m2[2][3];
 	out[3][3] = s * m1[3][3] + t * m2[3][3];
 }
-__asm__(".include \"asm/fn/matrix2Euler.s\"");
+extern float asinf(float x);
+extern double sqrt(double x);
+
+void matrix2Euler(float m[4][4], float euler[3])
+{
+	float s = -m[1][3];
+	euler[0] = asinf(s);
+	if (s == 1.0f) {
+		float c;
+		float inv;
+		s *= s;
+		c = 1.0f - s;
+		inv = 1.0 / sqrt((double)c);
+		euler[1] = asinf(m[2][3] * inv);
+		euler[2] = asinf(m[1][2] * inv);
+	} else {
+		euler[1] = asinf(-m[3][2]);
+		euler[2] = 0.0f;
+	}
+}
 
 #ifndef VERSION_US
 static const int matrix_rodata_pad[4] __attribute__((section(".rodata"))) = { 1, 2, 0, 0 };
