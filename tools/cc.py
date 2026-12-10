@@ -130,6 +130,12 @@ def div_nops(body):
                 out += [body[n + 1], body[n], "\tnop"]
                 n += 2
                 continue
+        if i and i[0] in ("mtc1", "mfc1") and n + 1 < len(body):
+            nx = insn(body[n + 1])
+            if nx and nx[0] in ("jal", "j", "jr"):
+                out += [body[n], "\t.set\tnoreorder", body[n + 1], "\tnop", "\t.set\treorder"]
+                n += 2
+                continue
         if i and i[0] == "div.s":
             have = 0
             k = len(out) - 1
@@ -139,6 +145,23 @@ def div_nops(body):
             out += ["\tnop"] * (2 - have)
         out.append(body[n])
         n += 1
+    return out
+
+
+def gp_rel_la(lines):
+    """GNU as with -mgp64 expands `la $r, sym` on small externs to `daddiu`, while Sony ee-as emits `addiu`."""
+    small = set()
+    for line in lines:
+        m = re.match(r"^\s*\.extern\s+(\S+),\s*([1-8])\b", line)
+        if m:
+            small.add(m.group(1))
+    out = []
+    for line in lines:
+        m = re.match(r"^(\s*)la\t(\$\w+),([A-Za-z0-9_.]+(?:\+\d+)?)$", line)
+        if m and m.group(3).split("+")[0] in small:
+            out.append("%saddiu\t%s,$28,%%gp_rel(%s)" % (m.group(1), m.group(2), m.group(3)))
+        else:
+            out.append(line)
     return out
 
 
@@ -167,7 +190,8 @@ def main():
         body = [re.sub(r'(\.include\s+\\?")asm/', r"\1", l) for l in body]
     # The Sony assembler makes move as daddu rd,rs,zero. The GNU assembler makes or.
     body = [re.sub(r"^(\s*)move\t(\$\w+),(\$\w+)", r"\1daddu\t\2,\3,$0", l) for l in body]
-    body = div_nops(hazards(label_nops(compare_nops(body))))
+    body = div_nops(hazards(label_nops(compare_nops(body)) if "/lib/" in src or src.startswith("lib/") else compare_nops(body)))
+    body = gp_rel_la(ext + body)[len(ext):]
     body = [r5900_mult(re.sub(r"^(\s*)break\t(\d+)$", r"\1break\t0,\2", l)) for l in body]
     open(s, "w").write("\n".join(ext + body))
     subprocess.run(asm + [s, "-o", out], check=True)

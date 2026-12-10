@@ -5,7 +5,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from cc import r5900_mult  # noqa: E402
+from cc import div_nops, gp_rel_la, r5900_mult  # noqa: E402
 from elf import find_rom  # noqa: E402
 from report import active_source  # noqa: E402
 from split import code_words, data_asm, function_asm, vu_words  # noqa: E402
@@ -138,6 +138,14 @@ class MultiVersionHelpers(unittest.TestCase):
         self.assertIn(".set\tarch=r5900", r5900_mult("\tmult\t$7,$19,$fp"))
         self.assertIn(".set\tarch=r5900", r5900_mult("\tmultu1\t$sp,$4,$ra"))
         self.assertEqual(r5900_mult("\tmult\t$4,$3"), "\tmult\t$4,$3")
+
+    def test_gp_rel_la_rewrites_small_extern_to_addiu(self):
+        lines = ["\t.extern foo, 4", "\tla\t$4,foo", "\tla\t$5,big"]
+        self.assertEqual(gp_rel_la(lines), ["\t.extern foo, 4", "\taddiu\t$4,$28,%gp_rel(foo)", "\tla\t$5,big"])
+
+    def test_div_nops_keeps_mfc1_out_of_jal_delay_slot(self):
+        lines = ["\tmfc1\t$4,$f0", "\tjal\tfoo"]
+        self.assertEqual(div_nops(lines), ["\tmfc1\t$4,$f0", "\t.set\tnoreorder", "\tjal\tfoo", "\tnop", "\t.set\treorder"])
 
 
 if __name__ == "__main__":
