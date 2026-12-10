@@ -118,6 +118,9 @@ int gunShouldSwitchTo(GunHand *g, int idx);
 int gunLeftHandAble(GunHand *g);
 int gunGetGunAmmo(GunChr *chr, int ammotype);
 void enemyGunUpdate(void *gun);
+void bulletExplodeRemoteMine(int mine);
+void soundStart(int sfx, int a1);
+void changeToComboWithAmmo(GunHand *g);
 
 __asm__(".include \"asm/data/gun/gun.c.0/data.s\"");
 __asm__(".include \"asm/data/gun/gun.c.0/rodata.s\"");
@@ -186,7 +189,24 @@ void gunSetPlayerZoom(GunZoomPlayer *chr, int id) {
 __asm__(".include \"asm/fn/gunUpdate.s\"");
 __asm__(".include \"asm/fn/gunCreatePlayerGun.s\"");
 __asm__(".include \"asm/fn/gunIsLeftGunVisible.s\"");
-__asm__(".include \"asm/fn/gunDetonateRemoteMines.s\"");
+
+void gunDetonateRemoteMines(GunChr *chr) {
+    int i;
+    int det = 0;
+    for (i = 0; i < 20; i++) {
+        if (chr->mines[i] != 0) {
+            bulletExplodeRemoteMine(chr->mines[i]);
+            chr->mines[i] = 0;
+            det = 1;
+        }
+    }
+    if (det) {
+        soundStart(195, 0);
+    }
+    if (chr->ammo[11] <= 0) {
+        changeToComboWithAmmo((GunHand *)chr);
+    }
+}
 void gunChrMuzzleOff(GunProp *p, int hand) {
     GunChr *chr = p->chr;
     GunFlashChr *gh = hand ? &chr->left : &chr->right;
@@ -253,6 +273,7 @@ int gunLeftHandActive(GunHand *g);
 int gunRightHandActive(GunHand *g);
 
 __asm__(".include \"asm/fn/gunRightHandAble.s\"");
+
 __asm__(".include \"asm/fn/gunLeftHandActive.s\"");
 __asm__(".include \"asm/fn/gunRightHandActive.s\"");
 

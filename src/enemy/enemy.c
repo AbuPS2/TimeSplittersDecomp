@@ -21,7 +21,9 @@ typedef struct {
 
 typedef struct {
     int idx;
-    unsigned char pad4[676];
+    unsigned char pad4[20];
+    int team;
+    unsigned char pad1c[680 - 28];
     int pad;
     int nextpad;
     unsigned char pad2b0[1000];
@@ -70,6 +72,7 @@ void enemyFromSleepToAwake(Enemy *e);
 int closestpad(float *pos, float f);
 int findpadslinked2pad(int pad, int *out, int max);
 int closestpadinlist(float *pos, int n, int *pads);
+int padNumFromExtref(int extref);
 
 extern int numPickupWeapons;
 extern int numPickupBags;
@@ -224,7 +227,15 @@ __asm__(".include \"asm/fn/enemyAwake.s\"");
 __asm__(".include \"asm/fn/enemyPlayActivationSound.s\"");
 __asm__(".include \"asm/fn/enemySetIdleAnimation.s\"");
 __asm__(".include \"asm/fn/enemyInformOthers.s\"");
-__asm__(".include \"asm/fn/enemyStoryPlayerAtPad.s\"");
+int enemyStoryPlayerAtPad(int extref) {
+    int i;
+    for (i = 0; i < lvnumplayers; i++) {
+        if (chrinfo[i].pad == padNumFromExtref(extref)) {
+            return 1;
+        }
+    }
+    return 0;
+}
 __asm__(".include \"asm/fn/enemyAIDefaultSpawnHandler1.s\"");
 __asm__(".include \"asm/fn/enemyAITombHandler1.s\"");
 __asm__(".include \"asm/fn/enemyAIChineseHandler1.s\"");

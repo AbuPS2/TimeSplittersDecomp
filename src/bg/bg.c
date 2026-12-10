@@ -1,7 +1,7 @@
 /* TimeSplitters (USA) v2.00, bg/bg.c. */
 
 typedef struct {
-    void *ob;
+    float hp;
     int tex;
 } BgGlass;
 
@@ -37,8 +37,10 @@ typedef struct {
 typedef struct {
     int r1;
     int r2;
-    unsigned char pad8[14];
+    float normal[3];
+    short numverts;
     unsigned short flags;
+    float verts[1][3];
 } BgPortal;
 
 typedef struct {
@@ -94,9 +96,16 @@ typedef struct {
 } BgTile;
 
 typedef struct {
+    unsigned char pad0[292];
+    unsigned short flags;
+} BgRoomOb;
+
+typedef struct {
     unsigned char pad0[12];
     int room;
-    unsigned char pad10[120];
+    unsigned char pad10[16];
+    BgRoomOb *ob;
+    unsigned char pad24[100];
     int unk88;
     int unk8c;
 } BgRoomProp;
@@ -175,7 +184,13 @@ void bgGlassTransform(BgGlassList *g, void *m) {
     }
 }
 __asm__(".include \"asm/fn/bgRoombbTransform.s\"");
-__asm__(".include \"asm/fn/bgPortalTransform.s\"");
+void bgPortalTransform(BgPortal *p, void *m) {
+    int i;
+    for (i = 0; i < p->numverts; i++) {
+        matrixVecMul(m, p->verts[i]);
+    }
+    matrixVecRot(m, p->normal);
+}
 __asm__(".include \"asm/fn/bgTileLoad.s\"");
 void bgTileSetRoomNums(BgTile *t) {
     int i;
@@ -360,7 +375,21 @@ __asm__(".include \"asm/fn/bgGlassSwipeTestRoom.s\"");
 __asm__(".include \"asm/fn/bgGlassMoveTestRoom.s\"");
 __asm__(".include \"asm/fn/bgGlassLineTestRoom.s\"");
 __asm__(".include \"asm/fn/bgProcessGlasshits.s\"");
-__asm__(".include \"asm/fn/bgAmountGlassLeft.s\"");
+int bgAmountGlassLeft(void) {
+    int i, j;
+    int count = 0;
+    for (i = 0; i < bgNumRooms; i++) {
+        BgGlass **glass = levelrooms[i + 1].glass;
+        if (glass != 0) {
+            for (j = 0; glass[j] != 0; j++) {
+                if (glass[j]->hp >= 0.0f) {
+                    count++;
+                }
+            }
+        }
+    }
+    return count;
+}
 int bgAllGlassBroken(void) {
     return bgAmountGlassLeft() == 0;
 }

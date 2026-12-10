@@ -123,7 +123,11 @@ void mmDeleteAllMarked(void) {
 __asm__(".include \"asm/fn/mmDoCopy.s\"");
 __asm__(".include \"asm/fn/mmDoPaste.s\"");
 
-__asm__(".include \"asm/fn/mmSetTileLight.s\"");
+void mmSetTileLight(MmTileLight *t, u8 r, u8 g, int light) {
+    t->r = r;
+    t->light = light;
+    t->g = g;
+}
 
 __asm__(".include \"asm/fn/mmSetLightFromRGB.s\"");
 void mmClearMap(void) {

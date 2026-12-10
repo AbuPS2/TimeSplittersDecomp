@@ -109,9 +109,20 @@ extern void makeIconSys(int type);
 __asm__(
 	".pushsection .text,\"ax\",@progbits\n"
 	"\t.include \"asm/fn/makeIconSys.s\"\n"
-	"\t.include \"asm/fn/mcardIconClusters.s\"\n"
 	"\t.popsection\n"
 );
+
+int mcardIconClusters(int type) {
+#ifdef VERSION_US110
+	int s = (iconfilesize[type] + 1023) & 0xfffffc00;
+	int res = s + 1024;
+	res += s;
+	res += s;
+	return res >> 10;
+#else
+	return (int)(((iconfilesize[type] + 1023) & 0xfffffc00) + 1024) >> 10;
+#endif
+}
 
 void mcardMake(void) {
 	sceMcInit();

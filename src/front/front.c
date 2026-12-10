@@ -35,7 +35,7 @@ typedef struct {
 
 typedef struct {
 	PageDef *def;
-	short curbox;
+	unsigned short curbox;
 	short unk06;
 	Box *boxes;
 	int numboxes;
@@ -190,9 +190,25 @@ __asm__(
 	".pushsection .text,\"ax\",@progbits\n"
 	"\t.include \"asm/fn/frontControlsTick.s\"\n"
 	"\t.include \"asm/fn/frontMouseTick.s\"\n"
-	"\t.include \"asm/fn/frontFocusTick.s\"\n"
 	"\t.popsection\n"
 );
+
+void frontFocusTick(Page *p) {
+    int i;
+    int n = p->numboxes;
+    int mx = front->mouse_x >> 16;
+    int my = front->mouse_y >> 16;
+    Box *b = p->boxes;
+    for (i = 0; i < n; i++, b++) {
+        if (!(b->flags & 1)) {
+            if ((unsigned int)(mx - b->x) < b->w && (unsigned int)(my - b->y) < b->h) {
+                p->curbox = b->id;
+                return;
+            }
+        }
+    }
+    p->curbox = 0xffff;
+}
 
 void frontSet(int idx);
 

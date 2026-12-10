@@ -13,10 +13,14 @@ typedef struct {
 } SpecialProp;
 
 extern int restart;
+extern int lvlevelnum;
+extern char *watertexnames[];
 extern void *levelspecials;
 extern int numspecials;
 extern int tmpSpecialDataUsed[50];
 extern float updateframesf;
+
+void preloadAddTexName(char *name, int flag);
 
 void *memAlloc(int size, int align);
 void *memset(void *s, int c, unsigned int n);
@@ -28,7 +32,14 @@ __asm__(".include \"asm/data/prop/special.c.0/lit4.s\"");
 __asm__(".include \"asm/data/prop/special.c.0/sdata.s\"");
 __asm__(".include \"asm/data/prop/special.c.0/sbss.s\"");
 
-__asm__(".include \"asm/fn/specialPreload.s\"");
+void specialPreload(void) {
+    int i;
+    if (lvlevelnum == 2 || lvlevelnum == 21 || lvlevelnum == 24) {
+        for (i = 0; i < 16; i++) {
+            preloadAddTexName(watertexnames[i], 0);
+        }
+    }
+}
 void specialRestart(void) {
     int i;
     for (i = 49; i >= 0; i--) {

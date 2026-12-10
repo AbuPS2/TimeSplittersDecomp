@@ -18,7 +18,7 @@ typedef struct {
 extern int lvlevelnum;
 
 void *memAlloc(int size, int align);
-void memset(void *dst, int val, int size);
+void *memset(void *dst, int val, unsigned int size);
 int sprintf(char *s, const char *fmt, ...);
 void emLoadTexture();
 
@@ -48,7 +48,14 @@ __asm__(".include \"asm/data/em/em.c.0/sdata.0008_000c.s\"");
 
 short texids[5008] __attribute__((section(".bss")));
 
-__asm__(".include \"asm/fn/emResetTexBuffer.s\"");
+void emResetTexBuffer(int idx) {
+    TexBuf *tb = &texbuf[idx];
+    memset(tb->texs, 0, tb->maxtex * 40);
+    memset(tb->map, 0, 6144);
+    memset(tb->flags, 0, 512);
+    tb->nextid = tb->maxtex - 1;
+}
+
 __asm__(".include \"asm/fn/emCreateTexBuffer.s\"");
 
 void emSelectTexBuffer(int idx) {

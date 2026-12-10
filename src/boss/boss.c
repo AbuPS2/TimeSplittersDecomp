@@ -19,6 +19,7 @@ extern unsigned char membuffer[];
 void sceGsSwapDBuff(void *dbuff, int buf);
 void sceGsSetHalfOffset(void *draw, short c1, short c2, short dy);
 int strlen(const char *s);
+int strcasecmp(const char *s1, const char *s2);
 int iSignalSema(int sid);
 void sceDmaSendN(DmaChan *ch, void *addr, int size);
 void bossMake(void);
@@ -50,7 +51,18 @@ void logevent(int event) {
 }
 #endif
 
-__asm__(".include \"asm/fn/bossCheckParm.s\"");
+int bossCheckParm(const char *parm) {
+    int i;
+    for (i = 1; i < myargc; i++) {
+        if (strcasecmp(parm, myargv[i]) == 0) {
+            parmfound = i;
+            return i;
+        }
+    }
+    parmfound = 0;
+    return 0;
+}
+
 __asm__(".include \"asm/fn/bossIsNextParm.s\"");
 int bossIsNextParm(void);
 

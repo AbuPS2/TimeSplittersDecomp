@@ -8,7 +8,9 @@ typedef struct {
     int extref;
     int flags;
     short hall;
-    u8 pad8[18];
+    u8 padA[2];
+    float pos[3];
+    int unk18;
 } Pad;
 
 typedef struct {
@@ -180,8 +182,33 @@ void deletelink(Link *l) {
 }
 __asm__(".include \"asm/fn/deletepad.s\"");
 __asm__(".include \"asm/fn/newlink.s\"");
-__asm__(".include \"asm/fn/findlink.s\"");
-__asm__(".include \"asm/fn/padGetLinkNum.s\"");
+Link *findlink(Pad *p1, Pad *p2) {
+    int n1 = p1 - levelpads;
+    int n2 = p2 - levelpads;
+    int i;
+    for (i = 0; i < numlinks; i++) {
+        Link *l = &levellinks[i];
+        if (l->flags & 1) {
+            if ((l->from == n1 && l->to == n2) ||
+                (l->from == n2 && l->to == n1)) {
+                return l;
+            }
+        }
+    }
+    return 0;
+}
+int padGetLinkNum(int extref1, int extref2) {
+    int p1 = padNumFromExtref(extref1);
+    int p2 = padNumFromExtref(extref2);
+    int i;
+    for (i = 0; i < numlinks; i++) {
+        Link *l = &levellinks[i];
+        if ((l->from == p1 && l->to == p2) || (l->from == p2 && l->to == p1)) {
+            return i;
+        }
+    }
+    return 0;
+}
 __asm__(".include \"asm/fn/findpadslinked2pad.s\"");
 
 int padvalid(Pad *p) {

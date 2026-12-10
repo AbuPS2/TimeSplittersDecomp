@@ -80,7 +80,7 @@ typedef struct {
 
 IgmFront *frontGet(int player);
 void guiRestart(void);
-void soundStart(int sound, int *pos);
+int soundStart(int sound, int *pos);
 int ilinkGetNumLocalPlayers(void);
 void *memset(void *dst, int c, unsigned int n);
 
@@ -192,8 +192,19 @@ __asm__(".include \"asm/data/menu/ingame.c.0/bss.s\"");
 
 __asm__(".include \"asm/fn/topmenuTick.s\"");
 __asm__(".include \"asm/fn/topmenuGfx.s\"");
-__asm__(".include \"asm/fn/inPage.s\"");
-__asm__(".include \"asm/fn/outPage.s\"");
+void inPage(int player, IgmItem *item) {
+    IgmParms *p = &igmparms[player];
+    p->pending[p->cur] = item;
+    soundStart(140, 0);
+    p->unk2++;
+}
+
+void outPage(int player, IgmItem *item) {
+    IgmParms *p = &igmparms[player];
+    p->pending[p->cur] = item;
+    soundStart(142, 0);
+    p->unk2--;
+}
 __asm__(".include \"asm/fn/ingame_menutick.s\"");
 __asm__(".include \"asm/fn/drawRankingsTable.s\"");
 __asm__(".include \"asm/fn/controlOnChange.s\"");
