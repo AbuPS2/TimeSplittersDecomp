@@ -1,7 +1,11 @@
 /* TimeSplitters (USA) v2.00, lv/lvsetup.c. */
 
 extern int lvlevelnum;
+extern int curgameparms[];
+extern int setup_prison[];
 int lvGetGunComboNums(int a0);
+void *lvGetARCADESetup(int level);
+void *lvGetSTORYSetup(int level);
 int lvGetRandomPad(int a0, int a1);
 int lvGetPseudoRandomPadExtref(void);
 
@@ -31,7 +35,26 @@ int lvIsValidGunCombo(int combo, int a1) {
 
 __asm__(".include \"asm/fn/lvGetARCADESetup.s\"");
 __asm__(".include \"asm/fn/lvGetSTORYSetup.s\"");
-__asm__(".include \"asm/fn/lvGetLevelSetup.s\"");
+void *lvGetLevelSetup(int level) {
+    void *ret = 0;
+    switch (level) {
+    case 1:
+        ret = setup_prison;
+        break;
+    case 3:
+    case 4:
+    case 7:
+        break;
+    default:
+        if (curgameparms[18] == 7) {
+            ret = lvGetSTORYSetup(level);
+        } else {
+            ret = lvGetARCADESetup(level);
+        }
+        break;
+    }
+    return ret;
+}
 __asm__(".include \"asm/fn/lvGetPropNum.s\"");
 __asm__(".include \"asm/fn/lvGetRandomLastStandNPC.s\"");
 __asm__(".include \"asm/fn/lvGetRandomPad.s\"");

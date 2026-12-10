@@ -50,7 +50,7 @@ typedef struct {
 typedef struct Prop {
     int pad0;
     int id;
-    int pad8;
+    int type;
     int room;
     unsigned int flags10;
     unsigned char pad14[8];
@@ -389,7 +389,30 @@ void propSetAttached(Prop *p, Prop *parent, int a2, int a3) {
     p->room = parent->chr->room;
 }
 __asm__(".include \"asm/fn/propSetMtxRoll.s\"");
-__asm__(".include \"asm/fn/propGetNext.s\"");
+Prop *propGetNext(Prop *p, int type) {
+    int wraps = 0;
+    Prop *end = &levelprops[num_props - 1];
+    Prop *cur = p ? p : levelprops;
+    cur++;
+    if (cur > end) {
+        cur = levelprops;
+        wraps = 1;
+    }
+    while (wraps < 4) {
+        if (cur == p) {
+            return 0;
+        }
+        if (cur->type == type || (type == -1 && cur->type != 2)) {
+            return cur;
+        }
+        cur++;
+        if (cur > end) {
+            cur = levelprops;
+            wraps++;
+        }
+    }
+    return 0;
+}
 
 Prop *propGetNum(int id) {
     int n = num_props;

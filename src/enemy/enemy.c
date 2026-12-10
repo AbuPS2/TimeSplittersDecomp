@@ -33,7 +33,9 @@ typedef struct {
     int idx;
     unsigned char pad4[20];
     int team;
-    unsigned char pad1c[680 - 28];
+    unsigned char pad1c[484 - 28];
+    int unk1e4;
+    unsigned char pad1e8[680 - 488];
     int pad;
     int nextpad;
     unsigned char pad2b0[1000];
@@ -81,6 +83,10 @@ extern int curgameparms[];
 extern int story_state1;
 extern int updateframesi;
 void doorOpen(int door);
+void doorUnlock(int door);
+void bgPortalEnableFromRooms(int r1, int r2);
+int padGetLinkNum(int p1, int p2);
+void linkEnable(int link);
 void soundStart(int sound, int *pos);
 void specialfxFreeSpawn(int *p);
 void chrClearGuns(EnemyChr *chr);
@@ -254,8 +260,49 @@ int enemyStoryPlayerAtPad(int extref) {
     return 0;
 }
 __asm__(".include \"asm/fn/enemyAIDefaultSpawnHandler1.s\"");
-__asm__(".include \"asm/fn/enemyAITombHandler1.s\"");
-__asm__(".include \"asm/fn/enemyAIChineseHandler1.s\"");
+void enemyAITombHandler1(void) {
+    if (story_state1 == 0) {
+        int i;
+        int found = 0;
+        for (i = 0; i < lvnumplayers; i++) {
+            if (chrinfo[i].unk1e4 != 0) {
+                found = 1;
+            }
+        }
+        if (found) {
+            if (curgameparms[19] == 2) {
+                doorOpen(6);
+                linkEnable(padGetLinkNum(1169, 1505));
+                doorOpen(1);
+                linkEnable(padGetLinkNum(1029, 1428));
+            }
+            story_state1 = 1;
+        }
+    }
+}
+
+void enemyAIChineseHandler1(void) {
+    if (story_state1 == 0) {
+        int i;
+        int found = 0;
+        for (i = 0; i < lvnumplayers; i++) {
+            if (chrinfo[i].unk1e4 != 0) {
+                found = 1;
+            }
+        }
+        if (found) {
+            if (curgameparms[19] == 0) {
+                bgPortalEnableFromRooms(30, 33);
+                doorUnlock(1);
+            }
+            if (curgameparms[19] == 1) {
+                bgPortalEnableFromRooms(36, 35);
+                doorUnlock(2);
+            }
+            story_state1 = 1;
+        }
+    }
+}
 void enemyAIMansionHandler1(void) {
     if ((unsigned int)(curgameparms[19] - 1) < 2) {
         if (story_state1 != 1) {
@@ -279,7 +326,23 @@ void enemyAIDocksHandler1(void) {
 }
 
 __asm__(".include \"asm/fn/enemyAIScifiHandler1.s\"");
-__asm__(".include \"asm/fn/enemyAIVillageHandler1.s\"");
+void enemyAIVillageHandler1(void) {
+    if (story_state1 == 0) {
+        int i;
+        int found = 0;
+        for (i = 0; i < lvnumplayers; i++) {
+            if (chrinfo[i].unk1e4 != 0) {
+                found = 1;
+            }
+        }
+        if (found) {
+            bgPortalEnableFromRooms(18, 21);
+            doorOpen(1);
+            linkEnable(padGetLinkNum(1324, 1127));
+            story_state1 = 1;
+        }
+    }
+}
 __asm__(".include \"asm/fn/enemyAILaunchHandler1.s\"");
 __asm__(".include \"asm/fn/enemyFiredAt.s\"");
 void enemyDeleteNPC(Enemy *e) {

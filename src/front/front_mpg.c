@@ -257,6 +257,7 @@ extern PageDef40 characterselect_page;
 extern PageDef40 storychr_page;
 extern PageDef40 challengechr_page;
 extern PageDef40 gametype_page;
+extern PageDef40 arcadeoptions_page;
 extern PageDef40 signon_page;
 extern PageDef40 nplayers_page;
 extern PageDef40 signonplr_page;
@@ -1191,7 +1192,28 @@ void nplayers_pageGfx(PageInfo *page) {
     pagebackgroundGfx(page);
 }
 __asm__(".include \"asm/fn/nplayers_pageTick.s\"");
-__asm__(".include \"asm/fn/setlastgamemodepage.s\"");
+void setlastgamemodepage(void) {
+    int mode = mpg.unk0;
+    mpg.unk4 &= ~0x10000;
+    switch (mode) {
+    case 2:
+        mtreepos = 3;
+        frontPageSet(0, &story_page);
+        break;
+    case 3:
+        mtreepos = 4;
+        frontPageSet(0, &arcadeoptions_page);
+        break;
+    case 4:
+        mtreepos = 3;
+        frontPageSet(0, &challenge_page);
+        break;
+    case 6:
+        mtreepos = 2;
+        frontPageSet(0, &gametype_page);
+        break;
+    }
+}
 __asm__(".include \"asm/fn/setStatsUpdatePage.s\"");
 void statsupdate_pageDraw(PageInfo *page) {
     pagebackgroundGfx(page);
