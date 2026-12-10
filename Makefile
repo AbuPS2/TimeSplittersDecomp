@@ -1,11 +1,12 @@
 # TimeSplitters decompilation.
 #
-# make setup          makes roms/SLUS_200.90 from your own dump (a CHD, a disc image or the program itself).
-# make split          writes asm/ for every object of versions/us/units.tsv, build/us/link.ld and build/us/units.mk.
+# make setup          makes roms/<version>/<disc_id> from your own dump (a CHD, a disc image or the program itself).
+# make split          writes asm/<version>/ for every object of versions/<version>/units.tsv, build/<version>/link.ld and units.mk.
 # make                (the same as make check) builds the program from the objects and checks its SHA256.
+# make check-all      builds and verifies all versions configured in config.toml (us, us110, eu).
 # make check CHECK=tree
 #                     checks only the committed tree: every unit stands, no game byte is tracked.
-# make report         writes progress.json, docs/overview-us.svg, docs/map-us.json and the README block.
+# make report         writes progress.json, docs/overview-<v>.svg, docs/map-<v>.json and the README block.
 # make toolchain      downloads the EE compiler into toolchain/ (needed once a unit holds C).
 # local.mk (machine-local) names the tools: AS, LD, OBJDUMP, CC, PYTHON.
 SHELL := /bin/sh
@@ -26,9 +27,13 @@ export OBJDUMP AS
 export WINEDEBUG ?= -all
 ASFLAGS := -EL -march=r5900 -mabi=eabi -mno-pdr -G0 --no-pad-sections
 CFLAGS := -O2 -G8
-CASFLAGS := -EL -march=mips4 -mabi=eabi -mgp64 -mno-pdr -G8 --no-pad-sections
+CASFLAGS := -EL -march=mips4 -mabi=eabi -mgp64 -mno-pdr -G8 --no-pad-sections -Iasm/$(VERSION)
 LDFLAGS := -EL -m elf32ltsmip -e 0x200008
+VERSIONS := $(shell $(PYTHON) -c 'import tomllib;print(" ".join(tomllib.load(open("config.toml","rb"))["version"]))')
+DISC_ID := $(shell $(PYTHON) -c 'import tomllib;print(tomllib.load(open("config.toml","rb"))["version"]["$(VERSION)"]["disc_id"])')
 SHA := $(shell $(PYTHON) -c 'import tomllib;print(tomllib.load(open("config.toml","rb"))["version"]["$(VERSION)"]["sha256"])')
+ROM := $(if $(and $(filter us,$(VERSION)),$(wildcard roms/$(DISC_ID)),$(if $(wildcard roms/$(VERSION)/$(DISC_ID)),,1)),roms/$(DISC_ID),roms/$(VERSION)/$(DISC_ID))
+VERSION_DEF := -DVERSION_$(shell $(PYTHON) -c 'import sys;print(sys.argv[1].upper())' $(VERSION))
 B := build/$(VERSION)
 
 ifeq ($(CHECK),tree)
@@ -38,19 +43,22 @@ check:
 	$(Q)$(PYTHON) tools/test_check_tree.py
 	$(Q)$(PYTHON) tools/test_split.py
 else
-check: $(B)/SLUS_200.90
+check: $(B)/$(DISC_ID)
 	$(Q)echo "$(VERSION): the built program has sha256 $(SHA)"
 endif
 
-.PHONY: check setup split report toolchain clean
+.PHONY: check check-all setup split report toolchain clean
+
+check-all:
+	$(Q)for v in $(VERSIONS); do $(MAKE) VERSION=$$v check || exit 1; done
 
 setup:
-	$(Q)$(PYTHON) tools/setup.py .
+	$(Q)$(PYTHON) tools/setup.py . $(VERSION)
 
-roms/SLUS_200.90:
-	$(Q)$(PYTHON) tools/setup.py .
+$(ROM):
+	$(Q)$(PYTHON) tools/setup.py . $(VERSION)
 
-$(B)/units.mk: $(shell find src -type f) roms/SLUS_200.90 tools/split.py tools/elf.py versions/$(VERSION)/units.tsv versions/$(VERSION)/symbol_addrs.txt
+$(B)/units.mk: $(shell find src -type f) $(ROM) tools/split.py tools/elf.py versions/$(VERSION)/units.tsv versions/$(VERSION)/symbol_addrs.txt $(wildcard versions/$(VERSION)/asm_fallback.txt)
 	$(Q)$(PYTHON) tools/split.py . $(VERSION)
 
 split:
@@ -58,28 +66,28 @@ split:
 
 -include $(B)/units.mk
 
-FN_ASM := $(wildcard asm/fn/*.s)
-DATA_ASM := $(wildcard asm/data/*/*/*.s asm/data/*/*/*/*.s)
+FN_ASM := $(wildcard asm/$(VERSION)/fn/*.s)
+DATA_ASM := $(wildcard asm/$(VERSION)/data/*/*/*.s asm/$(VERSION)/data/*/*/*/*.s)
 
-$(B)/obj/%.o: asm/%.s
+$(B)/obj/%.o: asm/$(VERSION)/%.s
 	$(Q)mkdir -p $(dir $@)
 	$(Q)$(AS) $(ASFLAGS) $< -o $@
 
 define C_RULE
 $(1): src/$(basename $(patsubst $(B)/obj/%,%,$(basename $(1)))) tools/cc.py $(FN_ASM) $(DATA_ASM)
 	$$(Q)mkdir -p $$(dir $$@)
-	$$(Q)$$(PYTHON) tools/cc.py $$@ $$< -- $$(CC) $$(CFLAGS) -- $$(AS) $$(CASFLAGS)
+	$$(Q)$$(PYTHON) tools/cc.py $$@ $$< -- $$(CC) $$(CFLAGS) $$(VERSION_DEF) -- $$(AS) $$(CASFLAGS)
 endef
 $(foreach o,$(C_OBJS),$(eval $(call C_RULE,$(o))))
 
 $(B)/link.elf: $(UNITS) $(B)/link.ld
 	$(Q)$(LD) $(LDFLAGS) -T $(B)/link.ld -o $@ 2>/dev/null
 
-$(B)/SLUS_200.90: $(B)/link.elf tools/pack.py roms/SLUS_200.90
-	$(Q)$(PYTHON) tools/pack.py roms/SLUS_200.90 $(B)/link.elf $@ $(SHA)
+$(B)/$(DISC_ID): $(B)/link.elf tools/pack.py $(ROM)
+	$(Q)$(PYTHON) tools/pack.py $(ROM) $(B)/link.elf $@ $(SHA)
 
-report: $(B)/SLUS_200.90
-	$(Q)$(PYTHON) tools/report.py . $(VERSION)
+report: check-all
+	$(Q)$(PYTHON) tools/report.py .
 
 toolchain:
 	$(Q)$(PYTHON) tools/toolchain.py .

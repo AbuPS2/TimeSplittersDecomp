@@ -1,10 +1,10 @@
 """Write progress.json, docs/overview-<v>.svg, docs/map-<v>.json and the README progress block.
 
-    python3 -I tools/report.py ROOT VERSION
+    python3 -I tools/report.py ROOT [VERSION ...]
 
-Every figure is measured from the dump's program and the unit table. A unit counts as matched when its source
+Every figure is measured from each dump's program and unit table. A unit counts as matched when its source
 stands as hand-written assembly in the original (.s, .S, .vsm, .dsm); a unit whose C has been written counts
-when the build gives its bytes back. Nothing here is guessed.
+when the build gives its bytes back for that version. Nothing here is guessed.
 """
 import json
 import os
@@ -13,7 +13,7 @@ import sys
 import tomllib
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from elf import Elf  # noqa: E402
+from elf import Elf, find_rom  # noqa: E402
 
 HAND = (".s", ".S", ".vsm", ".dsm")
 CODE = {".text"}
@@ -31,14 +31,59 @@ def row(label, width, matched, total, tail=""):
                                          format(matched, ","), format(total, ","), tail)
 
 
-def main():
-    root, version = os.path.abspath(sys.argv[1]), sys.argv[2]
-    with open(os.path.join(root, "config.toml"), "rb") as f:
-        cfg = tomllib.load(f)
+def load_fallback(root, version):
+    path = os.path.join(root, "versions", version, "asm_fallback.txt")
+    out = set()
+    if os.path.isfile(path):
+        with open(path) as f:
+            for line in f:
+                s = line.split("#", 1)[0].strip()
+                if s:
+                    out.add(s)
+    return out
+
+
+def active_source(text, version):
+    """Strip inactive #ifdef/#ifndef VERSION_* blocks so report.py reads only code compiled for version."""
+    macro = "VERSION_" + version.upper()
+    out = []
+    stack = []  # list of (parent_active, branch_active, seen_true)
+    for line in text.split("\n"):
+        s = line.strip()
+        m_if = re.match(r"^#\s*if(n)?def\s+(VERSION_\w+)\b", s)
+        m_elif = re.match(r"^#\s*elif\s+defined\(\s*(VERSION_\w+)\s*\)", s)
+        if m_if:
+            cond = (m_if.group(2) == macro)
+            if m_if.group(1):
+                cond = not cond
+            parent = stack[-1][1] if stack else True
+            stack.append([parent, parent and cond, cond])
+            continue
+        if re.match(r"^#\s*else\b", s) and stack:
+            parent, _cur, seen = stack[-1]
+            stack[-1][1] = parent and (not seen)
+            stack[-1][2] = True
+            continue
+        if m_elif and stack:
+            parent, _cur, seen = stack[-1]
+            cond = (m_elif.group(1) == macro) and (not seen)
+            stack[-1][1] = parent and cond
+            stack[-1][2] = seen or (m_elif.group(1) == macro)
+            continue
+        if re.match(r"^#\s*endif\b", s) and stack:
+            stack.pop()
+            continue
+        if not stack or stack[-1][1]:
+            out.append(line)
+    return "\n".join(out)
+
+
+def report_version(root, cfg, version):
     v = cfg["version"][version]
-    with open(os.path.join(root, "roms", "SLUS_200.90"), "rb") as f:
+    with open(find_rom(root, cfg, version), "rb") as f:
         elf = Elf(f.read())
     rom_size = len(elf.data)
+    fallback = load_fallback(root, version)
     units = []
     with open(os.path.join(root, "versions", version, "units.tsv")) as f:
         next(f)
@@ -53,33 +98,43 @@ def main():
             if m:
                 funcs.append((m.group(1), int(m.group(2), 16), int(m.group(3), 16)))
     funcs.sort(key=lambda t: t[1])
+
+    stub_cache = {}
+
     def stub(p):
-        with open(os.path.join(root, "src", p)) as f:
-            return f.read()
+        if p not in stub_cache:
+            with open(os.path.join(root, "src", p)) as f:
+                stub_cache[p] = active_source(f.read(), version)
+        return stub_cache[p]
 
-    def whole(p):
-        # a unit counts whole when it is hand-written assembly in the original or its source holds no assembly text
-        return p.endswith(HAND) or "__asm__" not in stub(p)
+    def is_fb(p, o):
+        return p in fallback or ("%s.%d" % (p, o)) in fallback
 
-    done = {p for p, *_ in units if whole(p)}
-    # in a unit that still holds assembly text, a function counts when its C body stands in the source
+    def whole(p, o):
+        if p.endswith(HAND):
+            return True
+        if is_fb(p, o):
+            return False
+        return "__asm__" not in stub(p)
+
+    done_objs = {(p, o) for p, o, *_ in units if whole(p, o)}
+    done_units = {p for p, _o in done_objs}
     part = {}
-    for p, _o, sec, a, b in units:
-        if p not in done and sec in CODE and "asm/%s" % p not in stub(p):
+    for p, o, sec, a, b in units:
+        if (p, o) not in done_objs and not is_fb(p, o) and sec in CODE and "asm/%s" % p not in stub(p):
             part[p] = stub(p)
     fn_c = set()
     for n, a, _s in funcs:
-        for p, _o, sec, x, y in units:
+        for p, o, sec, x, y in units:
             if p in part and sec in CODE and x <= a < y and re.search(r"\b%s\s*\([^;{]*\)\s*{" % re.escape(n), part[p]):
                 fn_c.add(n)
-    hand_ranges = [(a, b) for p, _o, sec, a, b in units if p in done]
+    hand_ranges = [(a, b) for p, o, sec, a, b in units if (p, o) in done_objs]
     hand_ranges += [(a, a + s) for n, a, s in funcs if n in fn_c]
-    hand_code = sum(b - a for p, _o, s, a, b in units if p in done and s in CODE) + sum(
+    hand_code = sum(b - a for p, o, s, a, b in units if (p, o) in done_objs and s in CODE) + sum(
         s for n, a, s in funcs if n in fn_c)
     code_total = sum(b - a for _p, _o, s, a, b in units if s in CODE)
     data_total = sum(b - a for _p, _o, s, a, b in units if s in DATA)
-    data_hand = sum(b - a for p, _o, s, a, b in units if p in done and s in DATA)
-    # asm counts only what is hand written assembly in the original, never matched C
+    data_hand = sum(b - a for p, o, s, a, b in units if (p, o) in done_objs and s in DATA)
     hand_only = [(a, b) for p, _o, sec, a, b in units if p.endswith(HAND) and sec in CODE]
     asm_code = sum(b - a for a, b in hand_only)
     asm_fn = sum(1 for _n, a, _s in funcs if any(x <= a < y for x, y in hand_only))
@@ -89,7 +144,7 @@ def main():
     in_hand = lambda addr: any(a <= addr < b for a, b in hand_ranges)  # noqa: E731
     fn_hand = sum(1 for _n, a, _s in funcs if in_hand(a))
     disc = v["disc_id"].replace("_", "-").replace(".", "")
-    disc = "SLUS-20090" if v["disc_id"] == "SLUS_200.90" else disc
+    release = v.get("release", "2.00")
     cart = {
         "id": disc, "version": version, "kind": "disc", "rom_size": rom_size,
         "code": {"matched": hand_code, "asm": asm_code, "total": code_total},
@@ -97,22 +152,19 @@ def main():
         "functions": {"matched": fn_hand, "asm": asm_fn, "total": len(funcs)},
         "blobs": {"decoded": 0, "total": blobs_total},
         "header": {"kind": "elf", "bytes": header, "entry_point": elf.entry, "name": "TIMESPLITTERS",
-                   "game_id": disc, "country": v["region"], "release": "2.00", "sections": elf.shnum,
+                   "game_id": disc, "country": v["region"], "release": release, "sections": elf.shnum,
                    "segments": elf.phnum},
     }
-    with open(os.path.join(root, "progress.json"), "w") as f:
-        json.dump({"schema": 2, "carts": [cart]}, f, sort_keys=True)
-        f.write("\n")
-    # the map: functions by file offset, matched share
+
     text = elf.by_name[".text"]
     fns = []
     for n, a, s in funcs:
         path, line = None, None
-        for p, _o, sec, x, y in units:
-            if sec in CODE and x <= a < y and not p.endswith(HAND) and (p in done or n in fn_c):
-                # the 1 based line where the definition starts
+        for p, o, sec, x, y in units:
+            if sec in CODE and x <= a < y and not p.endswith(HAND) and ((p, o) in done_objs or n in fn_c):
                 pat = re.compile(r"^[A-Za-z_][\w\s\*]*\b%s\s*\(" % re.escape(n))
-                for i, text_line in enumerate(open(os.path.join(root, "src", p)).read().split("\n"), 1):
+                raw_lines = open(os.path.join(root, "src", p)).read().split("\n")
+                for i, text_line in enumerate(raw_lines, 1):
                     if pat.match(text_line) and not text_line.rstrip().endswith(";"):
                         path, line = "src/" + p, i
                         break
@@ -129,7 +181,7 @@ def main():
         json.dump({"schema": 1, "version": version, "rom_size": rom_size, "fns": fns, "blobs": [],
                    "spans": {"data": merged, "platform": [[0, header]]}}, f)
         f.write("\n")
-    # the overview: 12 rows of the file, 180 cells a row
+
     rows, cells = 12, 180
     per = rom_size / (rows * cells)
     cover = [0.0] * (rows * cells)
@@ -137,8 +189,8 @@ def main():
              if text.addr <= a < text.addr + text.size]
     for sec in DATA:
         s = elf.by_name[sec]
-        for p, _o, us, a, b in units:
-            if us == sec and p in done:
+        for p, o, us, a, b in units:
+            if us == sec and (p, o) in done_objs:
                 spans.append((a - s.addr + s.offset, b - s.addr + s.offset))
     for a, b in spans:
         c = int(a // per)
@@ -160,28 +212,54 @@ def main():
     out.append("</svg>")
     with open(os.path.join(root, "docs", "overview-%s.svg" % version), "w") as f:
         f.write("\n".join(out) + "\n")
-    # the README block
-    all_matched = hand_code + data_hand
-    top = [row(n, 5, all_matched, rom_size, " bytes") for n in ("all", version)]
+
+    print("report (%s): code %d of %d, data %d of %d, functions %d of %d, blobs 0 of %d, rom %d"
+          % (version, hand_code, code_total, data_hand, data_total, fn_hand, len(funcs), blobs_total, rom_size))
+    return cart
+
+
+def main():
+    root = os.path.abspath(sys.argv[1])
+    with open(os.path.join(root, "config.toml"), "rb") as f:
+        cfg = tomllib.load(f)
+    versions = sys.argv[2:] if len(sys.argv) > 2 else list(cfg["version"].keys())
+    carts = [report_version(root, cfg, ver) for ver in versions]
+    with open(os.path.join(root, "progress.json"), "w") as f:
+        json.dump({"schema": 2, "carts": carts}, f, sort_keys=True)
+        f.write("\n")
+
+    width = max(len("all"), *(len(c["version"]) for c in carts)) + 2
+    total_matched = sum(c["code"]["matched"] + c["data"]["matched"] for c in carts)
+    total_rom = sum(c["rom_size"] for c in carts)
+    top = [row("all", width, total_matched, total_rom, " bytes")]
+    for c in carts:
+        m = c["code"]["matched"] + c["data"]["matched"]
+        top.append(row(c["version"], width, m, c["rom_size"], " bytes"))
+    readme_ver = cfg.get("readme_map", carts[0]["version"])
     block = ["<!-- progress -->",
-             "<pre><code>%s</code><br><code>%s</code></pre>" % tuple(top),
+             "<pre>" + "<br>".join("<code>%s</code>" % t for t in top) + "</pre>",
              "",
-             '<a href="https://itsmo.me/attic/cake-unbake/slus-20090/"><img src="docs/overview-%s.svg" width="720"></a>' % version,
-             "",
-             "| %s (%s, %s). NTSC release. SHA256 `%s` |" % (version, disc, v["region"], v["sha256"]),
-             "|---|",
-             "| <pre><code>%s</code><br><code>%s</code><br><code>%s</code><br><code>%s</code></pre> |" % (
-                 row("code", 10, hand_code, code_total), row("data", 10, data_hand, data_total),
-                 row("functions", 10, fn_hand, len(funcs)), row("blobs", 10, 0, blobs_total)),
-             "<!-- /progress -->"]
+             '<a href="https://itsmo.me/attic/cake-unbake/slus-20090/"><img src="docs/overview-%s.svg" width="720"></a>' % readme_ver]
+    for c in carts:
+        ver = c["version"]
+        v = cfg["version"][ver]
+        block.extend([
+            "",
+            "| %s (%s, %s). %s SHA256 `%s` |" % (ver, c["id"], v["region"], v["description"], v["sha256"]),
+            "|---|",
+            "| <pre><code>%s</code><br><code>%s</code><br><code>%s</code><br><code>%s</code></pre> |" % (
+                row("code", 10, c["code"]["matched"], c["code"]["total"]),
+                row("data", 10, c["data"]["matched"], c["data"]["total"]),
+                row("functions", 10, c["functions"]["matched"], c["functions"]["total"]),
+                row("blobs", 10, c["blobs"]["decoded"], c["blobs"]["total"])),
+        ])
+    block.append("<!-- /progress -->")
     path = os.path.join(root, "README.md")
     with open(path) as f:
         readme = f.read()
     new = re.sub(r"<!-- progress -->.*<!-- /progress -->", lambda m: "\n".join(block), readme, flags=re.S)
     with open(path, "w") as f:
         f.write(new)
-    print("report: code %d of %d, data %d of %d, functions %d of %d, blobs 0 of %d, rom %d"
-          % (hand_code, code_total, data_hand, data_total, fn_hand, len(funcs), blobs_total, rom_size))
 
 
 if __name__ == "__main__":

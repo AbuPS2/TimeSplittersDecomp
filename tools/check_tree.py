@@ -13,7 +13,7 @@ import sys
 
 BAD_SUFFIX = (".iso", ".bin", ".cue", ".chd", ".elf", ".o", ".a", ".irx", ".img", ".pak", ".msc", ".vag", ".adp",
               ".pss", ".ico", ".tm2", ".tim", ".dat", ".z64", ".n64", ".v64", ".gz", ".xz", ".zip", ".7z", ".tar")
-BAD_NAME = re.compile(r"^(SLUS_\d+\.\d+|SYSTEM\.CNF|ZDATA\d*\.?|IOP\.IMG)$", re.I)
+BAD_NAME = re.compile(r"^(SL[EU]S_\d+\.\d+|SC[EU]S_\d+\.\d+|SLPM_\d+\.\d+|SYSTEM\.CNF|ZDATA\d*\.?|IOP\.IMG)$", re.I)
 BAD_DIR = ("asm/", "roms/", "build/", "assets/", "toolchain/", "extracted/")
 MAX_BYTES = 2 * 1024 * 1024
 MARKER = b"Generated from the owner's " b"dump by tools/split.py"

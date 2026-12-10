@@ -21,7 +21,11 @@ struct reent {
 	char sf[3][88];
 };
 
+#ifdef VERSION_US110
+static const char localec[8] __attribute__((section(".rodata"))) = "C";
+#else
 static const char localec[16] __attribute__((section(".rodata"))) = "C";
+#endif
 
 struct reent impure_data __attribute__((section(".data"))) = {
 	0, &impure_data.sf[0][0], &impure_data.sf[1][0], &impure_data.sf[2][0], 0, { 0 }, 0, localec, { 0 }, 1

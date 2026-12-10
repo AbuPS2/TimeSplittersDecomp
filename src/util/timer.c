@@ -38,7 +38,11 @@ float timeGet(void)
 
 	T0_MODE = 131;
 	c = T0_COUNT;
+#ifdef VERSION_EU
+	return (float)c / 312.5f;
+#else
 	return (float)c / 262.5f;
+#endif
 }
 
 void timeTickStart(void)

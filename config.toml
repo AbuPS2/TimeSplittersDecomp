@@ -11,4 +11,21 @@ disc_id = "SLUS_200.90"
 sha256 = "19f3adca55a338d75ec7acbf56a808ec1a3e62eb567971867a7d38e1e39938c2"
 size = 2606981
 region = "North America"
+release = "2.00"
 description = "NTSC release, v2.00."
+
+[version.us110]
+disc_id = "SLUS_200.90"
+sha256 = "68f6497d79d9aa6e03843d6d2cd79925fa59d038a8a831f92772b50c2f966aa8"
+size = 2538278
+region = "North America"
+release = "1.10"
+description = "NTSC release, v1.10."
+
+[version.eu]
+disc_id = "SLES_500.78"
+sha256 = "4f7733232ce5ce2d69a4892180b2879cb48fd0e10b48c2d78063168b354493eb"
+size = 2714195
+region = "Europe"
+release = "1.00"
+description = "PAL release (EnFrDeEsIt), v1.00."

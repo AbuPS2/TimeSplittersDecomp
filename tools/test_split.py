@@ -1,9 +1,12 @@
-"""Unit test of the code word count of tools/split.py: python3 -I tools/test_split.py"""
+"""Unit test of the code word count and multi-version helpers: python3 -I tools/test_split.py"""
 import os
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from elf import find_rom  # noqa: E402
+from report import active_source  # noqa: E402
 from split import code_words, data_asm, function_asm, vu_words  # noqa: E402
 
 
@@ -40,37 +43,6 @@ class FunctionAssembly(unittest.TestCase):
         self.assertIn(".Lsample_00000108:", lines)
         self.assertIn("\t.set noreorder", lines)
         self.assertEqual(lines[-4:], ["\t.popsection", "\t.set pop", "\t.set reorder", "\t.set at"])
-
-
-class DataAssembly(unittest.TestCase):
-    def test_data_asm_wraps_slice_in_pushsection(self):
-        class Stub:
-            def __init__(self):
-                self.sec_addr = {".data": 0x1000}
-                self.sec_bytes = {".data": b"\x01\x00\x00\x00\x02\x00\x00\x00"}
-                self.symbols = {0x1000: ["tbl"]}
-                self.auto = {}
-
-            def label_cuts(self, a, b):
-                return []
-
-            def labels_at(self, addr):
-                return self.symbols.get(addr, [])
-
-            def emit_labels(self, lines, addr):
-                for n in self.labels_at(addr):
-                    lines.extend(["\t.globl " + n, n + ":"])
-
-            def word(self, sec, addr):
-                o = addr - self.sec_addr[sec]
-                return int.from_bytes(self.sec_bytes[sec][o:o + 4], "little")
-
-            def emit_data(self, lines, sec, a, b):
-                lines.append("\t.word\t0x%08x" % self.word(sec, a))
-
-        lines = data_asm(Stub(), ".data", ".data", 0x1000, 0x1008, 0x1000, 0x1004)
-        self.assertIn('\t.pushsection .data,"aw",@progbits', lines)
-        self.assertEqual(lines[-2:], ["\t.popsection", "\t.set pop"])
 
     def test_unrecognized_instruction_keeps_its_word(self):
         lines = function_asm("odd", 0x200, 0x204, {0x200: ("(bad)", "")}, {}, {},
@@ -114,6 +86,28 @@ class DataAssembly(unittest.TestCase):
         lines = data_asm(Stub(), ".data", ".data", 0x1000, 0x1008, 0x1000, 0x1004)
         self.assertIn('\t.pushsection .data,"aw",@progbits', lines)
         self.assertEqual(lines[-2:], ["\t.popsection", "\t.set pop"])
+
+
+class MultiVersionHelpers(unittest.TestCase):
+    def test_find_rom_prefers_version_dir_and_falls_back_for_us(self):
+        cfg = {"version": {"us": {"disc_id": "SLUS_200.90"}, "eu": {"disc_id": "SLES_500.78"}}}
+        with tempfile.TemporaryDirectory() as tmp:
+            legacy = os.path.join(tmp, "roms", "SLUS_200.90")
+            os.makedirs(os.path.dirname(legacy), exist_ok=True)
+            open(legacy, "wb").close()
+            self.assertEqual(find_rom(tmp, cfg, "us"), legacy)
+            us_new = os.path.join(tmp, "roms", "us", "SLUS_200.90")
+            os.makedirs(os.path.dirname(us_new), exist_ok=True)
+            open(us_new, "wb").close()
+            self.assertEqual(find_rom(tmp, cfg, "us"), us_new)
+            self.assertEqual(find_rom(tmp, cfg, "eu"), os.path.join(tmp, "roms", "eu", "SLES_500.78"))
+
+    def test_active_source_filters_version_ifdefs(self):
+        src = "#ifdef VERSION_EU\nint x = 50;\n#else\nint x = 60;\n#endif\n"
+        self.assertIn("int x = 50;", active_source(src, "eu"))
+        self.assertNotIn("int x = 60;", active_source(src, "eu"))
+        self.assertIn("int x = 60;", active_source(src, "us"))
+        self.assertNotIn("int x = 50;", active_source(src, "us"))
 
 
 if __name__ == "__main__":

@@ -7,7 +7,11 @@ typedef struct {
 } UnlockDef;
 
 typedef struct {
+#ifdef VERSION_US110
+	const char *name;
+#else
 	int text_id;
+#endif
 	int mode;
 	UnlockDef *unlock;
 } CheatDef;
@@ -25,27 +29,50 @@ extern signed char pcarray[];
 extern int lvlevelnum;
 extern GameParms curgameparms;
 
-UnlockDef unlock_cheat_bigheads __attribute__((section(".sdata"))) = {1, 2, 0x00080000, 0, 0x2a30};
-UnlockDef unlock_cheat_smallheads __attribute__((section(".sdata"))) = {1, 2, 0x001b0002, 0, 0x5b68};
-UnlockDef unlock_cheat_bigguns __attribute__((section(".sdata"))) = {1, 2, 0x00180001, 0, 0x2a30};
-UnlockDef unlock_cheat_infiniteammo __attribute__((section(".sdata"))) = {1, 2, 0x00050001, 0, 0x1518};
-UnlockDef unlock_cheat_paintball __attribute__((section(".sdata"))) = {1, 2, 0x00170000, 0, 0x0e10};
-UnlockDef unlock_cheat_gunsounds __attribute__((section(".sdata"))) = {1, 2, 0x00150001, 0, 0x300c};
-UnlockDef unlock_cheat_npcrockets __attribute__((section(".sdata"))) = {1, 2, 0x000e0002, 0, 0x6270};
+#ifdef VERSION_EU
+#define CHEAT_TIME(n) ((n) * 5 / 6)
+#else
+#define CHEAT_TIME(n) (n)
+#endif
+
+UnlockDef unlock_cheat_bigheads __attribute__((section(".sdata"))) = {1, 2, 0x00080000, 0, CHEAT_TIME(0x2a30)};
+UnlockDef unlock_cheat_smallheads __attribute__((section(".sdata"))) = {1, 2, 0x001b0002, 0, CHEAT_TIME(0x5b68)};
+UnlockDef unlock_cheat_bigguns __attribute__((section(".sdata"))) = {1, 2, 0x00180001, 0, CHEAT_TIME(0x2a30)};
+UnlockDef unlock_cheat_infiniteammo __attribute__((section(".sdata"))) = {1, 2, 0x00050001, 0, CHEAT_TIME(0x1518)};
+UnlockDef unlock_cheat_paintball __attribute__((section(".sdata"))) = {1, 2, 0x00170000, 0, CHEAT_TIME(0x0e10)};
+UnlockDef unlock_cheat_gunsounds __attribute__((section(".sdata"))) = {1, 2, 0x00150001, 0, CHEAT_TIME(0x300c)};
+UnlockDef unlock_cheat_npcrockets __attribute__((section(".sdata"))) = {1, 2, 0x000e0002, 0, CHEAT_TIME(0x6270)};
 UnlockDef unlock_cheat_npcbricks __attribute__((section(".sdata"))) = {1, 6, 0x0000000a, 2, 0};
 UnlockDef unlock_cheat_npcbonuschr1 __attribute__((section(".sdata"))) = {1, 6, 0x0000000d, 2, 0};
 UnlockDef unlock_cheat_npcbonuschr2 __attribute__((section(".sdata"))) = {1, 6, 0x00000016, 2, 0};
 UnlockDef unlock_cheat_npcbonuschr3 __attribute__((section(".sdata"))) = {1, 6, 0x00000013, 2, 0};
 UnlockDef unlock_cheat_npcbonuschr4 __attribute__((section(".sdata"))) = {1, 6, 0x00000004, 2, 0};
 UnlockDef unlock_cheat_npcbonuschr5 __attribute__((section(".sdata"))) = {1, 6, 0x00000007, 2, 0};
-UnlockDef unlock_cheat_headless __attribute__((section(".sdata"))) = {1, 2, 0x00090002, 0, 0x49d4};
-UnlockDef unlock_cheat_headsremovable __attribute__((section(".sdata"))) = {1, 2, 0x00020000, 0, 0x0708};
+UnlockDef unlock_cheat_headless __attribute__((section(".sdata"))) = {1, 2, 0x00090002, 0, CHEAT_TIME(0x49d4)};
+UnlockDef unlock_cheat_headsremovable __attribute__((section(".sdata"))) = {1, 2, 0x00020000, 0, CHEAT_TIME(0x0708)};
 
 int unlockedcheats __attribute__((section(".sdata"))) = 0;
 int selectedcheats __attribute__((section(".sdata"))) = 0;
 int allowedcheats __attribute__((section(".sdata"))) = 0;
 
 CheatDef cheatdefs[15] __attribute__((section(".data"))) = {
+#ifdef VERSION_US110
+	{"Big Heads", 3, &unlock_cheat_bigheads},
+	{"Small Heads", 3, &unlock_cheat_smallheads},
+	{"Big Hands", 3, &unlock_cheat_bigguns},
+	{"Infinite Ammo", 3, &unlock_cheat_infiniteammo},
+	{"Paintball", 3, &unlock_cheat_paintball},
+	{"Gun Sounds", 3, &unlock_cheat_gunsounds},
+	{"Enemy Rockets", 1, &unlock_cheat_npcrockets},
+	{"Enemy Bricks", 1, &unlock_cheat_npcbricks},
+	{"All enemies are Impersonators", 1, &unlock_cheat_npcbonuschr1},
+	{"All enemies are Bunnies", 1, &unlock_cheat_npcbonuschr2},
+	{"All enemies are Gingerbread's", 1, &unlock_cheat_npcbonuschr3},
+	{"All enemies are Ducks", 1, &unlock_cheat_npcbonuschr4},
+	{"All enemies are Robofish", 1, &unlock_cheat_npcbonuschr5},
+	{"All Characters Headless", 3, &unlock_cheat_headless},
+	{"All Heads Detachable", 3, &unlock_cheat_headsremovable}
+#else
 	{0x29e, 3, &unlock_cheat_bigheads},
 	{0x29f, 3, &unlock_cheat_smallheads},
 	{0x2a0, 3, &unlock_cheat_bigguns},
@@ -61,6 +88,7 @@ CheatDef cheatdefs[15] __attribute__((section(".data"))) = {
 	{0x2aa, 1, &unlock_cheat_npcbonuschr5},
 	{0x2ab, 3, &unlock_cheat_headless},
 	{0x2ac, 3, &unlock_cheat_headsremovable}
+#endif
 };
 
 void cheatsUpdate(void)

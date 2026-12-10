@@ -54,7 +54,11 @@ typedef struct Prop {
     DoorData *door;
     unsigned char pad164[4];
     PropHandler handlers[4];
+#ifdef VERSION_US110
+    unsigned char pad198[168];
+#else
     unsigned char pad198[184];
+#endif
 } Prop;
 
 typedef struct WallMem {

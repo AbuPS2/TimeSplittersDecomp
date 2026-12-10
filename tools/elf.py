@@ -1,5 +1,19 @@
 """Minimal reader for 32 bit little endian ELF files: header, program headers and sections."""
+import os
 import struct
+
+
+def find_rom(root, config, version):
+    """Resolve the dump ELF path for a version, with legacy root fallback for us."""
+    disc_id = config["version"][version]["disc_id"]
+    path = os.path.join(root, "roms", version, disc_id)
+    if os.path.isfile(path):
+        return path
+    if version == "us":
+        legacy = os.path.join(root, "roms", disc_id)
+        if os.path.isfile(legacy):
+            return legacy
+    return path
 
 
 class Elf:

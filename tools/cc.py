@@ -162,6 +162,9 @@ def main():
     lines = open(s).read().split("\n")
     ext = [l for l in lines if l.lstrip().startswith(".extern")]
     body = [l for l in lines if not l.lstrip().startswith(".extern")]
+    # When assembling with -Iasm/<version>, rewrite .include "asm/..." to .include "..." so per-version asm resolves.
+    if any(a.startswith("-I") for a in asm):
+        body = [re.sub(r'(\.include\s+\\?")asm/', r"\1", l) for l in body]
     # The Sony assembler makes move as daddu rd,rs,zero. The GNU assembler makes or.
     body = [re.sub(r"^(\s*)move\t(\$\w+),(\$\w+)", r"\1daddu\t\2,\3,$0", l) for l in body]
     body = div_nops(hazards(label_nops(compare_nops(body))))
