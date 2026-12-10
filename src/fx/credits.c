@@ -38,7 +38,6 @@ extern unsigned int ucode_loadrgba[6];
 __asm__(".include \"asm/data/fx/credits.c.0/data.s\"");
 __asm__(".include \"asm/data/fx/credits.c.0/rodata.s\"");
 __asm__(".include \"asm/data/fx/credits.c.0/sdata.s\"");
-__asm__(".include \"asm/data/fx/credits.c.0/lit4.s\"");
 
 extern CreditsTextEntry creditsText[];
 extern int creditsTextIndex;
@@ -389,10 +388,6 @@ void creditsEnd(void)
 #endif
 }
 
-#ifdef VERSION_US_1_1
-__asm__(".include \"asm/fn/creditsTick.s\"");
-__asm__(".include \"asm/fn/creditsGfx.s\"");
-#else
 void creditsTick(void)
 {
 #ifdef VERSION_EU
@@ -404,6 +399,10 @@ void creditsTick(void)
 	creditsTextTick();
 }
 
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/fx/credits.c.0/lit4.0004_0030.s\"");
+__asm__(".include \"asm/fn/creditsGfx.s\"");
+#else
 void creditsGfx(void)
 {
 	static int blur = 88;

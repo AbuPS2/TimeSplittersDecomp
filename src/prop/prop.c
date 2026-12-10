@@ -143,6 +143,15 @@ extern Prop *doors[];
 struct Prop *propNew(void);
 
 void pickupposRestart(void);
+void preloadAddTexName(const char *name, void *arg);
+typedef struct {
+    unsigned char pad[20];
+    int texnum;
+} PickupPreloadTexture;
+PickupPreloadTexture *preloadGetTexName(const char *name);
+extern const char pickupPositionTexture[];
+extern int num_pickuppos;
+extern int pickuppos_texnum;
 void propRestartWallMem(void);
 void preloadAddOb(int obnum, int arg);
 void propDelete(Prop *p);
@@ -162,6 +171,11 @@ extern Prop *p_roomprops[213][100];
 extern int p_numroomprops[214];
 
 __asm__(".include \"asm/data/prop/prop.c.0/data.s\"");
+#ifdef VERSION_US_1_1
+__asm__(".pushsection .rodata,\"a\",@progbits\n.set pickupPositionTexture, . + 0x5848\n.popsection");
+#else
+__asm__(".pushsection .rodata,\"a\",@progbits\n.set pickupPositionTexture, . + 0x5778\n.popsection");
+#endif
 __asm__(".include \"asm/data/prop/prop.c.0/rodata.s\"");
 __asm__(".include \"asm/data/prop/prop.c.0/lit4.s\"");
 __asm__(".include \"asm/data/prop/prop.c.0/sdata.s\"");
@@ -500,8 +514,15 @@ int propInPropList(Prop *p) {
     return 0;
 }
 __asm__(".include \"asm/fn/propNewPickupOnPadExtref.s\"");
-__asm__(".include \"asm/fn/pickupposPreload.s\"");
-__asm__(".include \"asm/fn/pickupposRestart.s\"");
+void pickupposPreload(void) {
+    preloadAddTexName(pickupPositionTexture, 0);
+}
+
+void pickupposRestart(void) {
+    PickupPreloadTexture *texture = preloadGetTexName(pickupPositionTexture);
+    num_pickuppos = 0;
+    pickuppos_texnum = texture->texnum;
+}
 void pickupposReset(void) {
     pickupposRestart();
 }

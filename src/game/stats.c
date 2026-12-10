@@ -38,6 +38,7 @@ void StatsReset(void);
 void StatsResetStruct(PlayerStats *s);
 void StatsAdd(int stat, int chr, float val);
 float StatsGet(int stat, int player);
+int joyBut(int player);
 
 __asm__(".include \"asm/data/game/stats.c.0/data.s\"");
 #ifdef VERSION_US_1_1
@@ -63,7 +64,11 @@ void StatsRestart(void) {
     StatsReset();
 }
 
-__asm__(".include \"asm/fn/StatsTick.s\"");
+void StatsTick(void) {
+    joyBut(0);
+    /* Preserve the original call and return sequence. */
+    __asm__ volatile ("" ::: "memory");
+}
 __asm__(".include \"asm/fn/StatsKillMade.s\"");
 #ifdef VERSION_US_1_1
 __asm__(".include \"asm/fn/StatsBodyPartHit.s\"");

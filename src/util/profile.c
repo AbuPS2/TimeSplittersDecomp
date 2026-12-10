@@ -32,7 +32,16 @@ void profileReset(void)
 	profileRestart();
 }
 
-__asm__(".include \"asm/fn/profileTick.s\"");
+void profileTick(void)
+{
+	Profile *entry = profdata;
+	do {
+		if (entry->active) {
+			entry->time = 0.0f;
+		}
+		entry++;
+	} while ((int)entry < (int)(profdata + 20));
+}
 
 static const float lit4_sim __attribute__((section(".lit4"))) = 0.1f;
 __asm__(".include \"asm/fn/profileSimpleTimeBar.s\"");

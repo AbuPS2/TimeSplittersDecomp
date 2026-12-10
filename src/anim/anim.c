@@ -61,7 +61,11 @@ void sceVu0UnitMatrix(float *m);
 
 __asm__(".include \"asm/data/anim/anim.c.0/data.s\"");
 __asm__(".include \"asm/data/anim/anim.c.0/rodata.s\"");
-__asm__(".include \"asm/data/anim/anim.c.0/lit4.s\"");
+#ifdef VERSION_EU
+__asm__(".include \"asm/data/anim/anim.c.0/lit4.0000_0028.s\"");
+#else
+__asm__(".include \"asm/data/anim/anim.c.0/lit4.0000_0020.s\"");
+#endif
 __asm__(".include \"asm/data/anim/anim.c.0/sdata.s\"");
 __asm__(".include \"asm/data/anim/anim.c.0/sbss.s\"");
 __asm__(".include \"asm/data/anim/anim.c.0/bss.s\"");
@@ -269,7 +273,19 @@ void curAnimSpeed(CurAnim *a, float speed) {
     }
     a->speed = speed;
 }
-__asm__(".include \"asm/fn/animHitReact.s\"");
+typedef struct {
+    unsigned char pad[200];
+    float hitReactTime;
+} AnimHitReact;
+
+void animHitReact(AnimHitReact *anim) {
+    anim->hitReactTime = 0.3f;
+}
+#ifdef VERSION_EU
+__asm__(".include \"asm/data/anim/anim.c.0/lit4.002c_0048.s\"");
+#else
+__asm__(".include \"asm/data/anim/anim.c.0/lit4.0024_0040.s\"");
+#endif
 __asm__(".include \"asm/fn/animHitReactUpdate.s\"");
 void loadSkeleton(int idx, int arg) {
     Skeleton *s = &skeletons[idx];

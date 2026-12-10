@@ -189,7 +189,10 @@ void joyMtapTick(void)
 	mtappollcount = (mtappollcount + 1) % 120;
 }
 
-__asm__(".include \"asm/fn/joyMtapGetSlots.s\"");
+int joyMtapGetSlots(int port)
+{
+	return max_slots[port];
+}
 
 void set_cheat(int idx)
 {

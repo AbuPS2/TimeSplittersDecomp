@@ -382,7 +382,10 @@ void soundselect_pageDraw(PageInfo *page) {
     pagedrawbg(page, "SOUND SELECT");
 }
 #else
-__asm__(".include \"asm/fn/soundselect_pageDraw.s\"");
+void soundselect_pageDraw(PageInfo *page) {
+    dlSetBlend(2);
+    pagedrawbg(page, (char *)(_st_rodata_start + 0x3698));
+}
 #endif
 
 __asm__(".include \"asm/fn/soundselect_pageTick.s\"");
