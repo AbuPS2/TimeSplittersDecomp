@@ -48,14 +48,42 @@ extern TexBuf *thistexbuf;
 extern int cur_language;
 extern char **languages[];
 
+#ifdef VERSION_US110
+extern const char gui_loading_str[];
+__asm__(
+	".pushsection .sdata,\"aw\",@progbits\n"
+	"\t.align 0\n"
+	"\t.word 0\n"
+"gui_loading_str:\n"
+	"\t.asciz \"LOADING\"\n"
+	"\t.popsection\n"
+);
+#endif
 unsigned char flashalpha __attribute__((section(".sdata"))) = 0;
 unsigned char quickflash __attribute__((section(".sdata"))) = 0;
+#ifdef VERSION_US
 static const int sdata_5f __attribute__((section(".sdata"))) = 0x5f;
+#endif
 
-static const unsigned int rodata_tbl[8] __attribute__((section(".rodata"))) = {
-	0x0022e72c, 0x0022e73c, 0x0022e74c, 0x0022e75c,
-	0x0022e76c, 0x0022e778, 0x00000000, 0x00000000
-};
+__asm__(
+	".pushsection .rodata,\"a\",@progbits\n"
+#ifndef VERSION_US
+	"\t.p2align 3\n"
+	"\t.asciz \"host0:textures/misc/mm_button0%d.qpm\"\n"
+	"\t.p2align 3\n"
+	"\t.asciz \"host0:textures/misc/mm_cursor%d.qpm\"\n"
+#endif
+	"\t.p2align 3\n"
+	"\t.word (hsv2col + 0x11c), (hsv2col + 0x12c), (hsv2col + 0x13c), (hsv2col + 0x14c)\n"
+#ifdef VERSION_US110
+	"\t.word (hsv2col + 0x15c), (hsv2col + 0x168)\n"
+	"\t.asciz \"CAPS OFF\"\n"
+	"\t.p2align 3\n"
+#else
+	"\t.word (hsv2col + 0x15c), (hsv2col + 0x168), 0, 0\n"
+#endif
+	"\t.popsection\n"
+);
 
 char buttontex_filenames[5][38] __attribute__((section(".bss")));
 char cursortex_filenames[37][38] __attribute__((section(".bss")));
@@ -125,17 +153,30 @@ void guiDrawBox(int x1, int y1, int x2, int y2, unsigned int col, unsigned int f
 
 void guiLoadingGfx(void)
 {
+#ifdef VERSION_US110
+	int oldblend = dlSetBlend(2);
+#else
 	int oldblend = dlSetBlend(1);
+#endif
 	int olddither = dlSetDitherMatrix(2);
 	int oldzb = dlSetZB(0);
+#ifdef VERSION_US110
+	const char *msg = gui_loading_str;
+#else
 	const char *msg = languages[cur_language][364];
+#endif
 	int oldfont = textSelect(4);
 	int w, h;
 	int x, y;
 	textSize(&w, &h, msg);
 	x = (640 - w) / 2;
+#ifdef VERSION_EU
+	y = (256 - h) / 2;
+	dlFillRectangle(0, 0, 639, 255, 0x2850);
+#else
 	y = (224 - h) / 2;
 	dlFillRectangle(0, 0, 639, 223, 0x2850);
+#endif
 	textOutline(x, y, msg, 0x40787880, 0x5080);
 	textSelect(oldfont);
 	dlSetDitherMatrix(olddither);

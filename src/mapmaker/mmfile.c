@@ -1,6 +1,10 @@
 /* TimeSplitters (USA) v2.00, mapmaker/mmfile.c. */
 typedef struct {
+#ifdef VERSION_US110
+	const char *name;
+#else
 	short text_id;
+#endif
 	const char *filename;
 } BuiltinMap;
 
@@ -42,6 +46,33 @@ extern Preload *preloadGetFile(const char *name);
 extern void *memcpy(void *dst, const void *src, unsigned int n);
 extern void *memAlloc(int size, int eter);
 
+#ifdef VERSION_US110
+BuiltinMap builtinmaps[10] __attribute__((section(".data"))) = {
+	{"Duplex", "host0:mapmaker/builtinmaps/001.dat"},
+	{"Atrium", "host0:mapmaker/builtinmaps/002.dat"},
+	{"Knot", "host0:mapmaker/builtinmaps/003.dat"},
+	{"Quiver", "host0:mapmaker/builtinmaps/004.dat"},
+	{"Pulse", "host0:mapmaker/builtinmaps/005.dat"},
+	{"Centrum", "host0:mapmaker/builtinmaps/006.dat"},
+	{"Frantic", "host0:mapmaker/builtinmaps/007.dat"},
+	{"Commit", "host0:mapmaker/builtinmaps/008.dat"},
+	{"Drop In", "host0:mapmaker/builtinmaps/009.dat"},
+	{"Foxed", "host0:mapmaker/builtinmaps/010.dat"}
+};
+#elif defined(VERSION_EU)
+BuiltinMap builtinmaps[10] __attribute__((section(".data"))) = {
+	{0x400, "host0:mapmaker/builtinmaps/001.dat"},
+	{0x401, "host0:mapmaker/builtinmaps/002.dat"},
+	{0x402, "host0:mapmaker/builtinmaps/003.dat"},
+	{0x403, "host0:mapmaker/builtinmaps/004.dat"},
+	{0x404, "host0:mapmaker/builtinmaps/005.dat"},
+	{0x405, "host0:mapmaker/builtinmaps/006.dat"},
+	{0x406, "host0:mapmaker/builtinmaps/007.dat"},
+	{0x407, "host0:mapmaker/builtinmaps/008.dat"},
+	{0x408, "host0:mapmaker/builtinmaps/009.dat"},
+	{0x409, "host0:mapmaker/builtinmaps/010.dat"}
+};
+#else
 BuiltinMap builtinmaps[11] __attribute__((section(".data"))) = {
 	{0x400, "host0:mapmaker/builtinmaps/001.dat"},
 	{0x401, "host0:mapmaker/builtinmaps/002.dat"},
@@ -55,12 +86,15 @@ BuiltinMap builtinmaps[11] __attribute__((section(".data"))) = {
 	{0x409, "host0:mapmaker/builtinmaps/010.dat"},
 	{0, 0}
 };
+#endif
 
+#ifdef VERSION_US
 static const unsigned int rodata_pad[10] __attribute__((section(".rodata"))) = {
 	0x00000000, 0x00000000,
 	0x7f7fffff, 0x7f7fffff, 0x7f7fffff, 0x00000000,
 	0xff7fffff, 0xff7fffff, 0xff7fffff, 0x00000000
 };
+#endif
 
 MapDir *mapdir1 __attribute__((section(".sdata"))) = 0;
 
@@ -69,7 +103,11 @@ void mmfileDirBuiltinMaps(void)
 	int i;
 	mapdir1->numentries = 10;
 	for (i = 0; i < 10; i++) {
+#ifdef VERSION_US110
+		strncpy(mapdir1->entries[i].name, builtinmaps[i].name, 31);
+#else
 		strncpy(mapdir1->entries[i].name, (const char *)languages[cur_language][builtinmaps[i].text_id], 31);
+#endif
 		mapdir1->entries[i].name[31] = 0;
 	}
 }

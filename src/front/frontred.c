@@ -21,9 +21,32 @@ extern const char textbox_dash[];
 extern const char frontred_title[];
 extern LevelEntry levels[6];
 
+#ifdef VERSION_EU
+extern const char frontred_dash[];
+#endif
+
+#ifdef VERSION_US110
+LevelEntry levels[6] = {
+	{ "Prison\n", 1 },
+	{ "Village\n", 2 },
+	{ "NSA1\n", 3 },
+	{ "Outskirts\n", 4 },
+	{ "Asylum\n", 7 },
+	{ 0, 0 }
+};
+
+int curselect = 0;
+static int numlevels __attribute__((section(".sbss")));
+static const char frontred_title[] __attribute__((section(".rodata"))) = "Redemption Temporary Menu\n\n";
+#else
 __asm__(
 	".pushsection .sdata,\"aw\",@progbits\n"
 	"\t.align 0\n"
+#ifdef VERSION_EU
+	"\t.globl frontred_dash\n"
+	"frontred_dash:\n"
+	"\t.word 0x00000a2d\n"
+#endif
 	"\t.globl curselect\n"
 	"curselect:\n"
 	"\t.word 0x00000000\n"
@@ -34,9 +57,14 @@ __asm__(
 	"\t.align 0\n"
 	"\t.globl numlevels\n"
 	"numlevels:\n"
+#ifdef VERSION_EU
+	"\t.space 8\n"
+#else
 	"\t.space 4\n"
+#endif
 	"\t.popsection\n"
 );
+#endif
 
 __asm__(
 	".pushsection .text,\"ax\",@progbits\n"
@@ -69,6 +97,7 @@ __asm__(
 	"\t.popsection\n"
 );
 
+#ifdef VERSION_US
 LevelEntry levels[6] = {
 	{ textbox_dash, 1 },
 	{ textbox_dash, 2 },
@@ -77,3 +106,13 @@ LevelEntry levels[6] = {
 	{ textbox_dash, 7 },
 	{ 0, 0 }
 };
+#elif defined(VERSION_EU)
+LevelEntry levels[6] = {
+	{ frontred_dash, 1 },
+	{ frontred_dash, 2 },
+	{ frontred_dash, 3 },
+	{ frontred_dash, 4 },
+	{ frontred_dash, 7 },
+	{ 0, 0 }
+};
+#endif

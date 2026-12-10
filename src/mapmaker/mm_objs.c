@@ -42,9 +42,11 @@ extern void *memset(void *s, int c, unsigned int n);
 extern TileDef *tiles[];
 extern ItemDef itemdefs[];
 
+#ifdef VERSION_US
 static const unsigned int sdata_pad[5] __attribute__((section(".sdata"))) = {
 	0x00000000, 0x63697242, 0x0000006b, 0x4f525245, 0x00000052
 };
+#endif
 
 extern int nummapobjects;
 extern MMObj *mapobjects;
@@ -53,7 +55,11 @@ extern MMItem *itemspool;
 extern int numfreeobjs;
 
 __asm__(
+#ifdef VERSION_US
 	".pushsection .sdata.p1,\"aw\",@progbits\n"
+#else
+	".pushsection .sdata,\"aw\",@progbits\n"
+#endif
 	"\t.align 2\n"
 	"\t.globl nummapobjects\n"
 	"nummapobjects:\n"

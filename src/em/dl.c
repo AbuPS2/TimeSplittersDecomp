@@ -154,6 +154,18 @@ void dlSetFixedRGBA(u32 rgba) {
     fixed_rgba = rgba;
 }
 
+#ifdef VERSION_US110
+__asm__(
+	".pushsection .text,\"ax\",@progbits\n"
+	"\t.include \"asm/fn/dlSetBlend.s\"\n"
+	"\t.popsection\n"
+	".pushsection .rodata,\"a\",@progbits\n"
+	"\t.p2align 3\n"
+	"\t.word (dlSetBlend + 0xbc), (dlSetBlend + 0xc4), (dlSetBlend + 0xcc), (dlSetBlend + 0xd4)\n"
+	"\t.word (dlSetBlend + 0xdc), 0, 0, 0\n"
+	"\t.popsection\n"
+);
+#else
 int dlSetBlend(int mode) {
     int prev = dlBlendMode;
     if (mode != prev && mode != -1) {
@@ -202,6 +214,7 @@ int dlSetBlend(int mode) {
     }
     return prev;
 }
+#endif
 void dlSetClip(int x1, int y1, int x2, int y2) {
     u32 *p = (u32 *)memdbAlloc(48);
     ((u8 *)gfxtag)[3] = 48;
@@ -212,7 +225,11 @@ void dlSetClip(int x1, int y1, int x2, int y2) {
     *p++ = 0x8001;
     if (x1 < 0) x1 = 0;
     *p++ = 0x10000000;
+#ifdef VERSION_EU
+    if (y2 >= 256) y2 = 255;
+#else
     if (y2 >= 224) y2 = 223;
+#endif
     *p++ = 14;
     *p++ = 0;
     *p++ = x1 | (x2 << 16);

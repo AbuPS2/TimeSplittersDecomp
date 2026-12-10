@@ -195,7 +195,11 @@ __asm__(
 
 void debugsignon(void) {
 	int i;
+#ifdef VERSION_EU
+	if ((tickframenum % 50) == 0) {
+#else
 	if ((tickframenum % 60) == 0) {
+#endif
 		for (i = 0; i < signonCount(); i++) {
 		}
 	}
@@ -218,7 +222,11 @@ __asm__(
 	"\t.align 0\n"
 	"\t.globl signonarray\n"
 	"signonarray:\n"
+#ifdef VERSION_US
 	"\t.word 0x00000000, 0x7f7fffff, 0x7f7fffff, 0x00000000\n"
+#else
+	"\t.word 0x00000000\n"
+#endif
 	"\t.popsection\n"
 	".pushsection .sbss,\"aw\",@nobits\n"
 	"\t.align 0\n"

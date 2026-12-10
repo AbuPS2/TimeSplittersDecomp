@@ -50,11 +50,19 @@ __asm__(
 
 Star stars[200] = { { 0 } };
 float spacefires[50][6] = { { 0 } };
+#ifdef VERSION_US110
+static int starfield_data_pad[2] __attribute__((section(".data"))) = { 0 };
+#endif
 
 __asm__(
+#ifdef VERSION_US
 	".pushsection .rodata.p1,\"a\",@progbits\n"
 	"\t.align 0\n"
 	"\t.word 0x00000000\n"
+#else
+	".pushsection .rodata,\"a\",@progbits\n"
+	"\t.p2align 3\n"
+#endif
 "starfield_tex1:\n"
 	"\t.asciz \"host0:textures/misc/glow_128.qpm\"\n"
 	"\t.space 7\n"

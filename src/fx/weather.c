@@ -1,4 +1,19 @@
 /* TimeSplitters (USA) v2.00, fx/weather.c. */
+#ifdef VERSION_US110
+typedef struct {
+	int unk00;
+	void *def;
+	float unk08;
+	int unk0c;
+	float unk10;
+	float unk14;
+	float cur[3];
+	int unk24;
+	float unk28;
+	float unk2c;
+	float unk30;
+} Weather;
+#else
 typedef struct {
 	int unk00;
 	void *def;
@@ -17,6 +32,7 @@ typedef struct {
 	float zscale;
 	float time;
 } Weather;
+#endif
 
 extern void *memset(void *s, int c, unsigned int n);
 
@@ -43,6 +59,33 @@ void weatherReset(void)
 	weatherRestart();
 }
 
+#ifdef VERSION_US110
+void weatherSet(void)
+{
+	weather.def = defaultweather;
+	weather.unk0c = 0;
+	weather.cur[0] = 0.0f;
+	weather.unk24 = 0;
+	weather.unk30 = 0.5f;
+}
+
+void weatherGetWindAtPosition(float *pos, int unused, float *out)
+{
+	out[0] = weather.cur[0];
+	out[1] = weather.cur[1];
+	out[2] = weather.cur[2];
+}
+
+float weatherCalcWindStrengthInDir(float *pos, int unused, float *dir)
+{
+	return weather.cur[2];
+}
+
+static const float lit4_03a __attribute__((section(".lit4"))) = 0.3f;
+static const float lit4_03b __attribute__((section(".lit4"))) = 0.3f;
+
+__asm__(".include \"asm/fn/weatherTick.s\"");
+#else
 void weatherSet(void)
 {
 	weather.def = defaultweather;
@@ -60,14 +103,20 @@ float weatherCalcPositionalTime(float *pos)
 	return pos[0] / weather.xscale + pos[1] / weather.yscale + pos[2] / weather.zscale;
 }
 
+#ifdef VERSION_US
 static const double rodata_pi __attribute__((section(".rodata"))) = 3.141592653589793;
 static const double rodata_0025 __attribute__((section(".rodata"))) = (double)0.025f;
 static const double rodata_rad __attribute__((section(".rodata"))) = (double)325.94931f;
 static const double rodata_04 __attribute__((section(".rodata"))) = (double)0.4f;
 static const double rodata_03 __attribute__((section(".rodata"))) = (double)0.3f;
 static const double rodata_035 __attribute__((section(".rodata"))) = (double)0.35f;
+#endif
 static const float lit4_06 __attribute__((section(".lit4"))) = 0.6f;
+#ifdef VERSION_EU
+static const float lit4_tick __attribute__((section(".lit4"))) = 1.0f / 50.0f;
+#else
 static const float lit4_tick __attribute__((section(".lit4"))) = 1.0f / 60.0f;
+#endif
 
 void weatherCalcWindAtTime(float *out, float time);
 __asm__(".include \"asm/fn/weatherCalcWindAtTime.s\"");
@@ -85,6 +134,7 @@ float weatherCalcWindStrengthInDir(float *pos, int unused, float *dir)
 }
 
 __asm__(".include \"asm/fn/weatherTick.s\"");
+#endif
 
 void weatherGfx(void)
 {

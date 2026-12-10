@@ -10,16 +10,27 @@ int flexcam[6] = { 0 };
 __asm__(
 	".pushsection .rodata,\"a\",@progbits\n"
 	"\t.align 0\n"
+#ifndef VERSION_US
+	"\t.word 0x00000000, 0x3f800000, 0x00000000, 0x00000000\n"
+#endif
 	"\t.word (camTick + 0xbf0), (camTick + 0xa30), (camTick + 0xa48), (camTick + 0xc30)\n"
 	"\t.word (camTick + 0x1d4), (camTick + 0x254), (camTick + 0x8b8), (camTick + 0xba8)\n"
 	"\t.word (camTick + 0xb78), (camTick + 0x684), 0x00000000, 0x40768000\n"
 	"\t.word 0x00000000, 0x40768000, 0x00000000, 0x40768000\n"
 	"\t.word 0x00000000, 0x40768000, 0x00000000, 0x40768000\n"
 	"\t.word 0x00000000, 0x40768000, 0x66666666, 0x3fe66666\n"
+#ifdef VERSION_US110
+	"\t.asciz \"Hero (Health - 10)\"\n"
+	"\t.p2align 3\n"
+#endif
 	"\t.popsection\n"
 	".pushsection .lit4,\"aw\",@progbits\n"
 	"\t.align 0\n"
+#ifdef VERSION_EU
+	"\t.word 0x3f088888, 0x40490fdb, 0x40490fdb, 0x3eb851ec\n"
+#else
 	"\t.word 0x3eeeeeef, 0x40490fdb, 0x40490fdb, 0x3e99999a\n"
+#endif
 	"\t.word 0x40490fdb\n"
 	"\t.popsection\n"
 	".pushsection .sdata,\"aw\",@progbits\n"
@@ -38,8 +49,12 @@ __asm__(
 	"\t.word 0x447a0000\n"
 	"\t.globl viewprop_mode\n"
 	"viewprop_mode:\n"
+#ifdef VERSION_US
 	"\t.word 0x00000000, 0xff7fffff, 0x00000000, 0x25207325\n"
 	"\t.word 0x00000073\n"
+#else
+	"\t.word 0x00000000\n"
+#endif
 	"\t.popsection\n"
 	".pushsection .sbss,\"aw\",@nobits\n"
 	"\t.align 0\n"
@@ -57,7 +72,11 @@ __asm__(
 	"\t.space 4\n"
 	"\t.globl viewprop_height\n"
 	"viewprop_height:\n"
+#ifdef VERSION_US110
+	"\t.space 8\n"
+#else
 	"\t.space 4\n"
+#endif
 	"\t.popsection\n"
 	".pushsection .bss,\"aw\",@nobits\n"
 	"\t.align 0\n"
