@@ -44,6 +44,8 @@ extern TunnelData *tunnelDataHead;
 extern int currenttunnelsection;
 extern const char *tunneltexturename[];
 extern float creditstime;
+extern float creditscampos[3];
+extern float creditscamrotz;
 void creditsTextReset(void);
 void creditsRestartTunnel(void);
 void creditsTextTick(void);
@@ -452,7 +454,15 @@ __asm__(".include \"asm/fn/getCreditTunnelSection.s\"");
 __asm__(".include \"asm/fn/creditsSetQuad.s\"");
 __asm__(".include \"asm/fn/creditsSetST.s\"");
 __asm__(".include \"asm/fn/creditsBgGfx.s\"");
-__asm__(".include \"asm/fn/creditsTextReset.s\"");
+void creditsTextReset(void)
+{
+	creditscampos[0] = 0.0f;
+	creditspagetime = 0.0f;
+	creditsTextIndex = 0;
+	creditscampos[1] = 0.0f;
+	creditscampos[2] = -10.0f;
+	creditscamrotz = 0.0f;
+}
 __asm__(".include \"asm/fn/creditsTextTick.s\"");
 __asm__(".include \"asm/fn/creditsCalcTextWave.s\"");
 #ifdef VERSION_US110

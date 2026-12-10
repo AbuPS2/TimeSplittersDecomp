@@ -4,11 +4,11 @@ typedef struct {
 	int unk00;
 	void *def;
 	float unk08;
-	int unk0c;
+	float unk0c;
 	float unk10;
 	float unk14;
 	float cur[3];
-	int unk24;
+	float unk24;
 	float unk28;
 	float unk2c;
 	float unk30;
@@ -35,6 +35,8 @@ typedef struct {
 #endif
 
 extern void *memset(void *s, int c, unsigned int n);
+extern int newrnd(void);
+extern float updateframesf;
 
 float defaultweather[15] __attribute__((section(".data"))) = {
 	0.0f, 0.0f, 0.0f, 0.0f,
@@ -81,10 +83,28 @@ float weatherCalcWindStrengthInDir(float *pos, int unused, float *dir)
 	return weather.cur[2];
 }
 
-static const float lit4_03a __attribute__((section(".lit4"))) = 0.3f;
-static const float lit4_03b __attribute__((section(".lit4"))) = 0.3f;
-
-__asm__(".include \"asm/fn/weatherTick.s\"");
+void weatherTick(void)
+{
+	float diff[3];
+	float t;
+	if (weather.unk30 >= 0.5f) {
+		weather.unk0c = weather.unk24;
+		weather.unk10 = weather.unk28;
+		weather.unk14 = weather.unk2c;
+		weather.unk30 = 0.0f;
+		weather.unk24 = (((float)(unsigned int)newrnd() * 2.3283064e-10f) - 0.5f) * 2.0f * 0.3f;
+		weather.unk28 = 0.0f;
+		weather.unk2c = (((float)(unsigned int)newrnd() * 2.3283064e-10f) - 0.5f) * 2.0f * 0.3f;
+	}
+	t = weather.unk30 * 2.0f;
+	diff[0] = weather.unk24 - weather.unk0c;
+	diff[1] = weather.unk28 - weather.unk10;
+	diff[2] = weather.unk2c - weather.unk14;
+	weather.cur[0] = weather.unk0c + t * diff[0];
+	weather.cur[1] = weather.unk10 + t * diff[1];
+	weather.cur[2] = weather.unk14 + t * diff[2];
+	weather.unk30 += updateframesf / 60.0f;
+}
 #else
 void weatherSet(void)
 {
