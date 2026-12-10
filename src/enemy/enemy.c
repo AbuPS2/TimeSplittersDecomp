@@ -46,7 +46,9 @@ typedef struct {
 } EnemyPlayer;
 
 typedef struct {
-    unsigned char pad0[16];
+    int unk0;
+    int type;
+    unsigned char pad8[8];
     unsigned int flags10;
     unsigned char pad14[28];
     float pos[3];
@@ -65,10 +67,17 @@ void specialfxFreeSpawn(int *p);
 void chrClearGuns(EnemyChr *chr);
 void enemySetMoveMode(Enemy *e, int mode);
 void enemyFromSleepToAwake(Enemy *e);
+int closestpad(float *pos, float f);
 int findpadslinked2pad(int pad, int *out, int max);
 int closestpadinlist(float *pos, int n, int *pads);
 
+extern int numPickupWeapons;
+extern int numPickupBags;
+extern int numPickupHealth;
 extern int numPickupDrops;
+extern EnemyBase weaponspawn[];
+extern EnemyBase bagspawn[];
+extern EnemyBase healthspawn[];
 extern EnemyBase dropspawn[];
 
 void enemyRestart(void);

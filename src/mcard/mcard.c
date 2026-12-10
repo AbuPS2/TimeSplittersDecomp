@@ -117,11 +117,13 @@ void mcardMake(void) {
 	sceMcInit();
 }
 
-__asm__(
-	".pushsection .text,\"ax\",@progbits\n"
-	"\t.include \"asm/fn/mcardReset.s\"\n"
-	"\t.popsection\n"
-);
+void mcardReset(void) {
+	iconfilename[0] = mcard_save_ico;
+	iconfilename[1] = mcard_map_ico;
+	iconfiledata[0] = fileLoad(mcard_host_save_ico, 1, &iconfilesize[0]);
+	iconfiledata[1] = fileLoad(mcard_host_map_ico, 1, &iconfilesize[1]);
+	mcardstate = 0;
+}
 
 void mcardEnd(void) {
 }
@@ -255,9 +257,35 @@ __asm__(
 	"\t.popsection\n"
 );
 
+__asm__(
+	".pushsection .rodata,\"a\",@progbits\n"
+	"\t.align 0\n"
+"mcard_title0:\n"
+	"\t.word 0x89827382, 0x85828d82, 0x90827282, 0x89828c82\n"
+	"\t.word 0x94829482, 0x92828582, 0x69819382, 0x81826682\n"
+	"\t.word 0x85828d82, 0x72824081, 0x94828582, 0x89829482\n"
+	"\t.word 0x87828e82, 0x6a819382, 0x00000000, 0x00000000\n"
+"mcard_save_ico:\n"
+	"\t.word 0x61737374, 0x692e6576, 0x00006f63, 0x00000000\n"
+"mcard_title1:\n"
+	"\t.word 0x89827382, 0x85828d82, 0x90827282, 0x89828c82\n"
+	"\t.word 0x94829482, 0x92828582, 0x69819382, 0x81827282\n"
+	"\t.word 0x85829682, 0x40818482, 0x81826c82, 0x93829082\n"
+	"\t.word 0x00006a81, 0x00000000\n"
+"mcard_map_ico:\n"
+	"\t.word 0x616d7374, 0x692e7370, 0x00006f63, 0x00000000\n"
+"mcard_host_save_ico:\n"
+	"\t.word 0x74736f68, 0x636d3a30, 0x2f647261, 0x61737374, 0x692e6576, 0x00006f63\n"
+"mcard_host_map_ico:\n"
+	"\t.word 0x74736f68, 0x636d3a30, 0x2f647261, 0x616d7374\n"
+	"\t.word 0x692e7370, 0x00006f63, 0x6e6f6369, 0x7379732e\n"
+	"\t.word 0x00000000, 0x00000000, 0x00000000, 0x00000000\n"
+	"\t.popsection\n"
+);
+
 #if defined(VERSION_US110) || defined(VERSION_EU)
 __asm__(
-	".include \"asm/data/mcard/mcard.c.0/rodata.0000_04b0.s\"\n"
+	".include \"asm/data/mcard/mcard.c.0/rodata.00e0_04b0.s\"\n"
 	"\t.pushsection .rodata,\"a\",@progbits\n"
 	"\t.align 0\n"
 "mcard_dir_opt:\n"
@@ -284,26 +312,6 @@ __asm__(
 __asm__(
 	".pushsection .rodata,\"a\",@progbits\n"
 	"\t.align 0\n"
-"mcard_title0:\n"
-	"\t.word 0x89827382, 0x85828d82, 0x90827282, 0x89828c82\n"
-	"\t.word 0x94829482, 0x92828582, 0x69819382, 0x81826682\n"
-	"\t.word 0x85828d82, 0x72824081, 0x94828582, 0x89829482\n"
-	"\t.word 0x87828e82, 0x6a819382, 0x00000000, 0x00000000\n"
-"mcard_save_ico:\n"
-	"\t.word 0x61737374, 0x692e6576, 0x00006f63, 0x00000000\n"
-"mcard_title1:\n"
-	"\t.word 0x89827382, 0x85828d82, 0x90827282, 0x89828c82\n"
-	"\t.word 0x94829482, 0x92828582, 0x69819382, 0x81827282\n"
-	"\t.word 0x85829682, 0x40818482, 0x81826c82, 0x93829082\n"
-	"\t.word 0x00006a81, 0x00000000\n"
-"mcard_map_ico:\n"
-	"\t.word 0x616d7374, 0x692e7370, 0x00006f63, 0x00000000\n"
-"mcard_host_save_ico:\n"
-	"\t.word 0x74736f68, 0x636d3a30, 0x2f647261, 0x61737374, 0x692e6576, 0x00006f63\n"
-"mcard_host_map_ico:\n"
-	"\t.word 0x74736f68, 0x636d3a30, 0x2f647261, 0x616d7374\n"
-	"\t.word 0x692e7370, 0x00006f63, 0x6e6f6369, 0x7379732e\n"
-	"\t.word 0x00000000, 0x00000000, 0x00000000, 0x00000000\n"
 	"\t.word (mcardTick + 0x10f4), (mcardTick + 0x48), (mcardTick + 0xbc), (mcardTick + 0xe0)\n"
 	"\t.word (mcardTick + 0x124), (mcardTick + 0x268), (mcardTick + 0x2cc), (mcardTick + 0x2ec)\n"
 	"\t.word (mcardTick + 0x320), (mcardTick + 0x344), (mcardTick + 0x378), (mcardTick + 0x3a4)\n"

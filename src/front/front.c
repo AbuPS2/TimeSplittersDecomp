@@ -132,9 +132,29 @@ __asm__(
 __asm__(
 	".pushsection .text,\"ax\",@progbits\n"
 	"\t.include \"asm/fn/gvGetStringValue.s\"\n"
-	"\t.include \"asm/fn/gvSetValue.s\"\n"
 	"\t.popsection\n"
 );
+
+void gvSetValue(GameVar *gv, int val) {
+	int old = gv->value;
+	if (val > gv->max) {
+		if (gv->flags & 1) {
+			val = gv->max;
+		} else {
+			val = gv->min;
+		}
+	} else if (val < gv->min) {
+		if (gv->flags & 1) {
+			val = gv->min;
+		} else {
+			val = gv->max;
+		}
+	}
+	gv->value = val;
+	if (gv->onchange != 0) {
+		gv->onchange(gv, old);
+	}
+}
 
 int gvDispIndex(GVDisp *d, int val) {
 	int i = 0;

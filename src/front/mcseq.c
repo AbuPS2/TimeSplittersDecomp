@@ -166,11 +166,9 @@ void mcseqController(int c) {
 	mcseq_controller = c;
 }
 
-__asm__(
-	".pushsection .text,\"ax\",@progbits\n"
-	"\t.include \"asm/fn/mcseqAddOption.s\"\n"
-	"\t.popsection\n"
-);
+void mcseqAddOption(int opt) {
+	mcseq_extra[mcseq_extras++] = opt;
+}
 
 void mcseqPollLoop(void) {
 	mcseq_pollcount = 0;

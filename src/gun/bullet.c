@@ -2,10 +2,13 @@
 
 typedef struct {
     int type;
-    unsigned char pad4[272];
+    int next;
+    int prev;
+    unsigned char padC[264];
 } Bullet;
 
 extern Bullet *bullets;
+extern int bullethead[2];
 extern int bullettail[2];
 void *memAlloc(int size, int align);
 void bulletRestart(void);
@@ -34,7 +37,14 @@ __asm__(".include \"asm/fn/bulletTypeExplosive.s\"");
 
 __asm__(".include \"asm/fn/addhead.s\"");
 __asm__(".include \"asm/fn/addtail.s\"");
-__asm__(".include \"asm/fn/bulletNew.s\"");
+
+Bullet *bulletNew(int type) {
+    int group = bulletGetGroupType(type);
+    int idx = bullettail[group];
+    disconnect(idx, group);
+    addhead(idx, group);
+    return &bullets[idx];
+}
 
 void bulletFree(Bullet *b) {
     int idx = b - bullets;

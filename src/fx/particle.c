@@ -5,12 +5,15 @@ typedef struct ParticleList {
     unsigned int flags;
     unsigned char padc[16];
     float x, y, z;
-    unsigned char pad28[8];
+    unsigned char pad28[4];
+    int rate;
     int viewmask;
     float fade;
     unsigned char pad38[12];
     struct ParticleList *next;
 } ParticleList;
+
+int particleGetNum(int n);
 
 typedef struct {
     char *name;
@@ -112,7 +115,12 @@ void particleSetViewmask(int *p, int m) {
     }
 }
 
-__asm__(".include \"asm/fn/particleUpdateRate.s\"");
+void particleUpdateRate(ParticleList *p, float rate) {
+    if (p != 0) {
+        int n = (int)rate;
+        p->rate = particleGetNum(n);
+    }
+}
 void particleUpdatePos(ParticleList *p, float *pos) {
     if (p != 0) {
         p->x = pos[0];

@@ -11,16 +11,21 @@ typedef struct {
 } GunFlashInfo;
 
 typedef struct {
-    unsigned char pad0[64];
+    int type;
+    unsigned char pad4[60];
     GunFlashInfo *info;
     unsigned char pad44[40];
 } GunFlashChr;
 
 typedef struct {
-    unsigned char pad0[268];
+    unsigned char pad0[260];
+    int combo;
+    int unk108;
     GunFlashChr left;
     GunFlashChr right;
-    unsigned char pad1bc[4544 - 484];
+    unsigned char pad1e4[620 - 484];
+    int ammo[34];
+    unsigned char pad2f4[4544 - 756];
     int mines[20];
 } GunChr;
 
@@ -31,7 +36,9 @@ typedef struct {
 } GunZoomPlayer;
 
 typedef struct {
-    unsigned char pad0[352];
+    unsigned char pad0[32];
+    GunFlashOb *ob;
+    unsigned char pad24[352 - 36];
     GunChr *chr;
 } GunProp;
 
@@ -50,7 +57,8 @@ typedef struct {
 } GunCombo;
 
 typedef struct {
-    unsigned char pad0[172];
+    int chr;
+    unsigned char pad4[168];
     int *unkac;
     unsigned char padb0[260 - 176];
     int type;
@@ -59,7 +67,34 @@ typedef struct {
 } GunHand;
 
 typedef struct {
-    unsigned char pad0[44];
+    unsigned char pad0[612];
+    GunProp *prop;
+    unsigned char pad268[756 - 616];
+    int unk2f4;
+    unsigned char pad2f8[1820 - 760];
+} GunPlayer;
+
+typedef struct {
+    unsigned char pad0[384];
+    GunProp *prop;
+} GunCurrentPlayer;
+
+typedef struct {
+    unsigned char pad0[3020];
+    void *gun;
+    unsigned char padbd0[4624 - 3024];
+} GunChrEntry;
+
+typedef struct {
+    int max;
+    int pad4;
+} AmmoInfo;
+
+typedef struct {
+    unsigned char pad0[16];
+    int ammotype;
+    int clipsize;
+    unsigned char pad18[20];
     float fov1;
     float fov2;
     int bullettype;
@@ -67,13 +102,22 @@ typedef struct {
 } GunInfo;
 
 extern GunInfo guns[];
+extern AmmoInfo ammoinfo[];
+extern int numactivechars;
+extern GunCurrentPlayer *currentplayer;
+extern GunChrEntry *chrinfo;
 
+extern int lvnumplayers;
+extern GunPlayer *players;
 extern unsigned int curgameparms[];
 extern GunCombo guncombos[];
 void gunRestart(void);
 int getmostpowerfulcombo(GunHand *g);
 int gunShouldKeepWithNoAmmo(GunChr *chr, int type);
 int gunShouldSwitchTo(GunHand *g, int idx);
+int gunLeftHandAble(GunHand *g);
+int gunGetGunAmmo(GunChr *chr, int ammotype);
+void enemyGunUpdate(void *gun);
 
 __asm__(".include \"asm/data/gun/gun.c.0/data.s\"");
 __asm__(".include \"asm/data/gun/gun.c.0/rodata.s\"");
@@ -152,12 +196,25 @@ void gunChrMuzzleOff(GunProp *p, int hand) {
 }
 __asm__(".include \"asm/fn/gunChrUpdate.s\"");
 __asm__(".include \"asm/fn/gunTick.s\"");
-__asm__(".include \"asm/fn/chrgunTick.s\"");
+void chrgunTick(void) {
+    int i;
+    for (i = lvnumplayers; i < lvnumplayers + numactivechars; i++) {
+        enemyGunUpdate(chrinfo[i].gun);
+    }
+}
 __asm__(".include \"asm/fn/gunGfx.s\"");
 void gunEnd(void) {
 }
 
-__asm__(".include \"asm/fn/gunAddAmmo.s\"");
+void gunAddAmmo(GunChr *chr, int ammotype, int amount) {
+    int in_gun = gunGetGunAmmo(chr, ammotype);
+    int max_ammo;
+    chr->ammo[ammotype] += amount;
+    max_ammo = ammoinfo[ammotype].max;
+    if (chr->ammo[ammotype] + in_gun > max_ammo) {
+        chr->ammo[ammotype] = max_ammo - in_gun;
+    }
+}
 __asm__(".include \"asm/fn/gunGetGunAmmo.s\"");
 __asm__(".include \"asm/fn/gunShouldSwitchTo.s\"");
 __asm__(".include \"asm/fn/gunPickedUpAmmo.s\"");

@@ -31,10 +31,15 @@ typedef struct {
     int buf;
 } ObTex;
 
+extern int lvlevelnum;
+extern int max_instances;
+extern void *obinstances;
 extern int numbglights;
 extern int num_instances;
 extern int num_deleted_instances;
 extern int doclip;
+void *memAlloc(int size, int align);
+void *memset(void *dst, int c, unsigned int n);
 extern void *tbuffers[];
 extern void *s_pLastHitInst;
 extern void *s_pPossibleLastHitInst;
@@ -93,7 +98,17 @@ __asm__(".include \"asm/fn/obMergePolys.s\"");
 __asm__(".include \"asm/fn/obMergeChunkPolys.s\"");
 __asm__(".include \"asm/fn/obCalcChunkBounds.s\"");
 __asm__(".include \"asm/fn/obCalcPartBounds.s\"");
-__asm__(".include \"asm/fn/obCalcBounds.s\"");
+void obCalcBounds(ObModel *ob, void *bounds) {
+    int n = ob->numparts;
+    ObPart *p = (ObPart *)ob - n;
+    int i = n - 1;
+    if (n != 0) {
+        do {
+            obCalcPartBounds(p, bounds);
+            p++;
+        } while (--i != -1);
+    }
+}
 __asm__(".include \"asm/fn/obRelocate.s\"");
 __asm__(".include \"asm/fn/obPreloadTextures.s\"");
 void obLoadSetClip(int clip) {

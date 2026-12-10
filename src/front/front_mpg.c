@@ -200,8 +200,8 @@ extern char mtreetitle[];
 extern u8 state__003ca130[4];
 #define mpg_state state__003ca130
 #elif defined(VERSION_US110)
-extern u8 state__003a4620[4];
-#define mpg_state state__003a4620
+extern u8 state[4];
+#define mpg_state state
 #else
 extern u8 state__003aff28[4];
 #define mpg_state state__003aff28
@@ -435,7 +435,9 @@ __asm__(".include \"asm/data/front/front_mpg.c.0/sdata.s\"");
 __asm__(".include \"asm/data/front/front_mpg.c.0/sbss.s\"");
 __asm__(".include \"asm/data/front/front_mpg.c.0/bss.s\"");
 
-__asm__(".include \"asm/fn/setStates.s\"");
+void setStates(int s) {
+    memset(mpg_state, (unsigned char)s, 4);
+}
 __asm__(".include \"asm/fn/makemtreeTitle.s\"");
 void pageRoot(void) {
     mtreepos = 0;

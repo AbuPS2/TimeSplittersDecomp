@@ -39,7 +39,7 @@ extern GameParms curgameparms;
 
 int sprintf(char *s, const char *fmt, ...);
 void *memAlloc(int size, int align);
-void memset(void *dst, int val, int size);
+void *memset(void *dst, int val, unsigned int size);
 void preloadAddFile(const char *name, int flag);
 int hr_calcestcost(int from, int to);
 int r_calcestcost(int from, int to);

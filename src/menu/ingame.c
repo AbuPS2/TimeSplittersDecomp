@@ -80,6 +80,7 @@ typedef struct {
 
 IgmFront *frontGet(int player);
 void guiRestart(void);
+void soundStart(int sound, int *pos);
 int ilinkGetNumLocalPlayers(void);
 void *memset(void *dst, int c, unsigned int n);
 
@@ -271,7 +272,28 @@ void vibration_onchange(int *val) {
         ((IgmPlayer *)currentplayer)->controls[1] &= ~0x10;
     }
 }
-__asm__(".include \"asm/fn/vibmode_onchange.s\"");
+void vibmode_onchange(int *val) {
+    IgmPlayer *p = (IgmPlayer *)currentplayer;
+    u16 c = p->controls[1] & ~0x60;
+    p->controls[1] = c;
+    {
+        u16 bits = c;
+        switch (*val) {
+        case 0:
+            break;
+        case 1:
+            bits |= 0x40;
+            break;
+        case 2:
+            bits |= 0x20;
+            break;
+        case 3:
+            bits |= 0x60;
+            break;
+        }
+        ((IgmPlayer *)currentplayer)->controls[1] = bits;
+    }
+}
 __asm__(".include \"asm/fn/prefs_vars.s\"");
 void prefs_pageGfx(void) {
     prefs_vars();

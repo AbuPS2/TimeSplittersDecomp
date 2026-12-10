@@ -31,6 +31,7 @@ typedef struct {
 
 typedef struct {
     int numparts;
+    int unk4;
 } PropObModel;
 
 typedef struct {
@@ -57,7 +58,11 @@ typedef struct Prop {
     PropOb *ob;
     unsigned char pad24[12];
     int pos[3];
-    unsigned char pad3c[80];
+    float fpos[3];
+    unsigned char pad48[20];
+    int unk5c;
+    float roll;
+    unsigned char pad64[40];
     int mode;
     unsigned char pad90[44];
     struct Prop *attached;
@@ -87,6 +92,28 @@ typedef struct {
     unsigned char pad[112];
 } PropHead;
 
+typedef struct {
+    unsigned char pad0[16];
+    int team;
+    unsigned char pad14[48];
+    int state;
+} BagData;
+
+typedef struct {
+    unsigned char pad0[352];
+    BagData *data;
+} BagProp;
+
+typedef struct {
+    unsigned char pad0[24];
+    int team;
+    unsigned char pad1c[484 - 28];
+    int unk1e4;
+    unsigned char pad1e8[2708 - 488];
+    int flags;
+} BagChr;
+
+extern int curgameparms[];
 extern int restart;
 extern int lvnumplayers;
 extern int num_props;
@@ -104,8 +131,15 @@ extern int tmpPickupDataUsed[];
 extern int corpseDataUsed[];
 extern int controlPanelActivated;
 extern int s_PropWallMem[];
+typedef struct {
+    int w0, w1, f0, f1;
+} PropOrigBounds;
+
 extern PropDef proptable[];
+extern PropOrigBounds PropWallsFloors[];
 extern Prop *doors[];
+
+struct Prop *propNew(void);
 
 void pickupposRestart(void);
 void propRestartWallMem(void);
@@ -141,6 +175,7 @@ void propResetWallMem(void) {
 __asm__(".include \"asm/fn/propAllocWallMem.s\"");
 __asm__(".include \"asm/fn/propGetOriginalWalls.s\"");
 __asm__(".include \"asm/fn/propGetOriginalFloors.s\"");
+
 __asm__(".include \"asm/fn/propDump.s\"");
 __asm__(".include \"asm/fn/propRestart.s\"");
 __asm__(".include \"asm/fn/propReset.s\"");
@@ -273,7 +308,9 @@ void doorActivate(Prop *p) {
     p->flags |= 1;
 }
 __asm__(".include \"asm/fn/doorNew.s\"");
-__asm__(".include \"asm/fn/gunNew.s\"");
+struct Prop *gunNew(void) {
+    return propNew();
+}
 __asm__(".include \"asm/fn/propCalcRooms.s\"");
 __asm__(".include \"asm/fn/propSetRoom.s\"");
 __asm__(".include \"asm/fn/propUpdate.s\"");
@@ -286,7 +323,17 @@ void propUpdateRooms(void) {
         }
     }
 }
-__asm__(".include \"asm/fn/propChrCanPickupBag.s\"");
+int propChrCanPickupBag(BagChr *chr, BagProp *bag) {
+    BagData *data = bag->data;
+    int can = 0;
+    if (!(chr->flags & 0x1020) && chr->unk1e4 == 0 && data->state != 4) {
+        can = 1;
+        if (curgameparms[18] != 1 && chr->team == data->team) {
+            can = 0;
+        }
+    }
+    return can;
+}
 __asm__(".include \"asm/fn/lobsterPropTick.s\"");
 __asm__(".include \"asm/fn/pickupPropTick.s\"");
 __asm__(".include \"asm/fn/propDropBagOnDrop.s\"");

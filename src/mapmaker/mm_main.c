@@ -43,6 +43,14 @@ extern char mapname[];
 extern char mapdesc[];
 extern int nummapobjects;
 typedef struct {
+    u8 pad0[28];
+    u8 r;
+    u8 g;
+    u8 pad1e[2];
+    int light;
+} MmTileLight;
+
+typedef struct {
     u8 pad[32];
     int mouse_x;
     int mouse_y;
@@ -98,7 +106,19 @@ void mmClearLassoed(void) {
 
 __asm__(".include \"asm/fn/mmCenterFlyingObj.s\"");
 
-__asm__(".include \"asm/fn/mmDeleteAllMarked.s\"");
+void mmDeleteAllMarked(void) {
+    MmObj *obj;
+    mmBackupMap();
+    obj = mapobjects;
+    while (obj != 0) {
+        MmObj *next = obj->next;
+        if (obj->flags != 0) {
+            mmFreeSingleObject(obj);
+        }
+        obj = next;
+    }
+    lassocount = 0;
+}
 
 __asm__(".include \"asm/fn/mmDoCopy.s\"");
 __asm__(".include \"asm/fn/mmDoPaste.s\"");

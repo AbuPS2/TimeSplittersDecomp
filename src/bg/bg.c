@@ -1,18 +1,56 @@
 /* TimeSplitters (USA) v2.00, bg/bg.c. */
 
 typedef struct {
-    unsigned char pad0[4];
+    void *ob;
+    int tex;
+} BgGlass;
+
+typedef struct {
+    void *ob;
     int *portals;
     void *floors;
     void *walls;
-    void *glass;
+    BgGlass **glass;
     unsigned char pad14[24];
 } BgRoom;
 
 typedef struct {
-    unsigned char pad0[22];
+    int count;
+    int pad4;
+    float verts[1][3];
+} BgFloorList;
+
+typedef struct {
+    int flags;
+    float v1[3];
+    float h1;
+    float v2[3];
+    float h2;
+} BgWall;
+
+typedef struct {
+    unsigned char pad0[12];
+    int count;
+    unsigned char items[1][40];
+} BgGlassList;
+
+typedef struct {
+    int r1;
+    int r2;
+    unsigned char pad8[14];
     unsigned short flags;
 } BgPortal;
+
+typedef struct {
+    int id;
+    int room;
+    unsigned char pad8[36];
+} BgTileVolume;
+
+typedef struct {
+    int r1;
+    int r2;
+} BgTilePortal;
 
 typedef struct {
     int id;
@@ -25,7 +63,9 @@ typedef struct {
 } BgVolume;
 
 typedef struct {
-    unsigned char pad0[16];
+    unsigned char pad0[8];
+    float y;
+    unsigned char padc[4];
     int rot;
 } BgTransformTile;
 
@@ -39,10 +79,18 @@ typedef struct {
 
 typedef struct {
     BgRoom *rooms;
-    unsigned char pad4[12];
+    BgTilePortal **portals;
+    unsigned char pad8[4];
+    BgTileVolume *volumes;
     int numrooms;
-    unsigned char pad14[16];
+    int numportals;
+    unsigned char pad18[4];
+    int numvolumes;
+    int roombase;
     int portalbase;
+    int texbase;
+    unsigned char pad2c[8];
+    unsigned short seal;
 } BgTile;
 
 typedef struct {
@@ -59,6 +107,7 @@ typedef struct {
 } BgRoomProps;
 
 extern int restart;
+extern int lvnumplayers;
 extern int bgNumRooms;
 extern void *roombb;
 extern void *portaldata;
@@ -66,16 +115,20 @@ extern BgRoomProps *roomprops;
 extern void *roomstack;
 
 extern RoomData *roomdata[];
+extern void *leveltextures;
 extern int *currentplayer;
 extern BgRoom *levelrooms;
 extern BgPortal **levelportals;
 extern BgVolume *levelvolumes;
 extern int bgNumVolumes;
 extern float tilerotang[];
+extern unsigned short roomseals[];
 
 int bgAmountGlassLeft(void);
 int bgGetPortalFromRooms(int r1, int r2);
 BgRoomProp *propNew(int id, float x, float y, float z, float rot);
+void propSetOb(int id, void *ob);
+void obSetTexList(void *ob, void *texs, int base);
 void matrixVecMul(void *m, float *v);
 void matrixVecRot(void *m, float *v);
 
@@ -88,6 +141,7 @@ __asm__(".include \"asm/data/bg/bg.c.0/bss.s\"");
 
 __asm__(".include \"asm/fn/bgLoad.s\"");
 __asm__(".include \"asm/fn/isroomvisible.s\"");
+
 __asm__(".include \"asm/fn/isRoomVisibleByAnyPlayer.s\"");
 __asm__(".include \"asm/fn/bgRoomBBIntersectionNumRooms.s\"");
 __asm__(".include \"asm/fn/bgCalcRoomArray.s\"");
@@ -100,13 +154,49 @@ void bgVolumeTransform(BgVolume *v, BgTransformTile *t, void *m) {
         v->ang -= 360.0f;
     }
 }
-__asm__(".include \"asm/fn/bgFloorTransform.s\"");
-__asm__(".include \"asm/fn/bgWallTransform.s\"");
-__asm__(".include \"asm/fn/bgGlassTransform.s\"");
+void bgFloorTransform(BgFloorList *f, void *m) {
+    unsigned int i;
+    for (i = 0; i < (unsigned int)f->count; i++) {
+        matrixVecMul(m, f->verts[i]);
+    }
+}
+
+void bgWallTransform(BgWall *w, BgTransformTile *t, void *m) {
+    matrixVecMul(m, w->v1);
+    matrixVecMul(m, w->v2);
+    w->h1 += t->y;
+    w->h2 += t->y;
+}
+
+void bgGlassTransform(BgGlassList *g, void *m) {
+    unsigned int i;
+    for (i = 0; i < (unsigned int)g->count; i++) {
+        matrixVecMul(m, (float *)g->items[i]);
+    }
+}
 __asm__(".include \"asm/fn/bgRoombbTransform.s\"");
 __asm__(".include \"asm/fn/bgPortalTransform.s\"");
 __asm__(".include \"asm/fn/bgTileLoad.s\"");
-__asm__(".include \"asm/fn/bgTileSetRoomNums.s\"");
+void bgTileSetRoomNums(BgTile *t) {
+    int i;
+    for (i = 0; i < t->numportals; i++) {
+        BgTilePortal *p = t->portals[i + 1];
+        if (p->r1 >= 0) {
+            p->r1 += t->roombase;
+        }
+        if (p->r2 >= 0) {
+            p->r2 += t->roombase;
+        }
+    }
+    for (i = 0; i < t->numvolumes; i++) {
+        t->volumes[i].room += t->roombase;
+    }
+    for (i = 0; i < t->numrooms; i++) {
+        int id = i + 513;
+        propSetOb(t->roombase + id, t->rooms[i + 1].ob);
+        roomseals[t->roombase + i] = t->seal;
+    }
+}
 void bgTileSetPortalNums(BgTile *t) {
     int i, j;
     for (i = 0; i < t->numrooms; i++) {
@@ -117,13 +207,34 @@ void bgTileSetPortalNums(BgTile *t) {
         }
     }
 }
-__asm__(".include \"asm/fn/bgTileSetTextureNums.s\"");
+void bgTileSetTextureNums(BgTile *t) {
+    int i, j;
+    for (i = 0; i < t->numrooms; i++) {
+        BgRoom *r = &t->rooms[i + 1];
+        obSetTexList(r->ob, leveltextures, t->texbase);
+        if (r->glass != 0) {
+            for (j = 0; r->glass[j] != 0; j++) {
+                r->glass[j]->tex += t->texbase;
+            }
+        }
+    }
+}
 __asm__(".include \"asm/fn/bgTileLoadLevel.s\"");
 __asm__(".include \"asm/fn/bgRoomInitBB.s\"");
 __asm__(".include \"asm/fn/bgPortalInitBB.s\"");
 __asm__(".include \"asm/fn/bgPreload.s\"");
 __asm__(".include \"asm/fn/bgPreloadTextures.s\"");
-__asm__(".include \"asm/fn/bgCreateRoomProps.s\"");
+void bgCreateRoomProps(void) {
+    int i;
+    ((BgRoomProp **)roomprops)[0] = 0;
+    for (i = 0; i < bgNumRooms; i++) {
+        BgRoomProp *p = propNew(i + 513, 0.0f, 0.0f, 0.0f, 0.0f);
+        ((BgRoomProp **)roomprops)[i + 1] = p;
+        p->room = i + 1;
+        p->unk8c = 0;
+        p->unk88 = 0;
+    }
+}
 __asm__(".include \"asm/fn/bgTileSetCreateRoomProps.s\"");
 __asm__(".include \"asm/fn/bgRestart.s\"");
 __asm__(".include \"asm/fn/bgReset.s\"");
@@ -181,7 +292,23 @@ void bgPortalEnable(int portal) {
     levelportals[portal]->flags &= ~1;
 }
 
-__asm__(".include \"asm/fn/bgGetPortalFromRooms.s\"");
+int bgGetPortalFromRooms(int r1, int r2) {
+    int *rp = levelrooms[r1].portals;
+    int n = rp[0];
+    int i;
+    for (i = 0; i < n; i++) {
+        int p = rp[i + 1];
+        BgPortal *portal = levelportals[p];
+        int other = portal->r1;
+        if (other == r1) {
+            other = portal->r2;
+        }
+        if (other == r2) {
+            return p;
+        }
+    }
+    return -1;
+}
 void bgPortalDisableFromRooms(int r1, int r2) {
     bgPortalDisable(bgGetPortalFromRooms(r1, r2));
 }

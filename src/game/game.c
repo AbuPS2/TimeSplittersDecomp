@@ -47,7 +47,7 @@ extern int restart;
 extern int lvnumplayers;
 extern int numactivechars;
 extern ChrInfo *chrinfo;
-extern Prop *escort;
+extern Prop *escort[];
 
 void frontmpgSetFlags(int f);
 void timePause(int pause);
@@ -178,7 +178,15 @@ __asm__(".include \"asm/fn/gmEscorteeReachedDest.s\"");
 
 __asm__(".include \"asm/fn/gmEscortTick.s\"");
 
-__asm__(".include \"asm/fn/getLastStandInfo.s\"");
+LastStandInfo *getLastStandInfo(int id) {
+    int i;
+    for (i = 0; i < 5; i++) {
+        if (lsdesc[i].id == id) {
+            return &lsdesc[i];
+        }
+    }
+    return 0;
+}
 
 int gmLastStandAllBasesDestroyed(void) {
     int i;
