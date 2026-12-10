@@ -6,6 +6,9 @@ extern int zoomtileww;
 extern int zoomtilewh;
 extern unsigned int zoomdestframes;
 extern int firsttile;
+extern int curlightcol;
+extern int custompalette[];
+extern int zoomtiledest[];
 
 void zoomboxDraw(int x1, int y1, int x2, int y2, int c1, int c2);
 
@@ -17,8 +20,13 @@ __asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/sdata.p1.s\"");
 __asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/sbss.s\"");
 __asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/bss.s\"");
 
-__asm__(".include \"asm/fn/mmDialogsSetCurLightCol.s\"");
-__asm__(".include \"asm/fn/mmDialogsGetCurLightColRGB.s\"");
+void mmDialogsSetCurLightCol(int col) {
+    custompalette[curlightcol & 0xf] = col;
+}
+
+int mmDialogsGetCurLightColRGB(void) {
+    return custompalette[curlightcol & 0xf];
+}
 __asm__(".include \"asm/fn/draw_neattext.s\"");
 __asm__(".include \"asm/fn/exitDialogs.s\"");
 __asm__(".include \"asm/fn/mmResetCursorPos.s\"");

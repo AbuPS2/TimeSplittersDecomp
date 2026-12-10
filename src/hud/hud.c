@@ -14,6 +14,7 @@ typedef struct {
 } HudParms;
 
 extern HudParms hudparms[4];
+extern int curgameparms[];
 void strncpy(char *dst, const char *src, unsigned int n);
 void hudRestart(void);
 
@@ -53,7 +54,9 @@ __asm__(".include \"asm/fn/drawTitleBox.s\"");
 __asm__(".include \"asm/fn/hudBaseGfx.s\"");
 __asm__(".include \"asm/fn/hudAmountBarGfx.s\"");
 __asm__(".include \"asm/fn/drawValueBox.s\"");
-__asm__(".include \"asm/fn/hudScoreWidth.s\"");
+int hudScoreWidth(void) {
+    return (curgameparms[18] == 1) ? 100 : 54;
+}
 __asm__(".include \"asm/fn/hudScoreGfx.s\"");
 __asm__(".include \"asm/fn/hudChallengeTimeLeftGfx.s\"");
 __asm__(".include \"asm/fn/hudChallengeScoreGfx.s\"");

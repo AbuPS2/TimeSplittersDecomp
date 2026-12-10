@@ -1,5 +1,20 @@
 /* TimeSplitters (USA) v2.00, gun/gun.c. */
 
+typedef struct {
+    unsigned char pad0[292];
+    unsigned short flags;
+} GunFlashOb;
+
+typedef struct {
+    unsigned char pad0[32];
+    GunFlashOb *ob;
+} GunFlashInfo;
+
+typedef struct {
+    unsigned char pad0[64];
+    GunFlashInfo *info;
+} GunFlashChr;
+
 typedef struct { unsigned char pad[484]; int x484; } GunHand;
 void gunRestart(void);
 
@@ -26,7 +41,9 @@ __asm__(".include \"asm/fn/gunReloadCore.s\"");
 __asm__(".include \"asm/fn/gunReload.s\"");
 __asm__(".include \"asm/fn/gunFireSfx.s\"");
 __asm__(".include \"asm/fn/fireCartridges.s\"");
-__asm__(".include \"asm/fn/chrMuzzleFlash.s\"");
+void chrMuzzleFlash(GunFlashChr *c) {
+    c->info->ob->flags |= 1;
+}
 __asm__(".include \"asm/fn/playerFireShots.s\"");
 __asm__(".include \"asm/fn/gunPlayerFire.s\"");
 __asm__(".include \"asm/fn/gunChrFire.s\"");

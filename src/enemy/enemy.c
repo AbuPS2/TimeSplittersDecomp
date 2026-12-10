@@ -1,5 +1,13 @@
 /* TimeSplitters (USA) v2.00, enemy/enemy.c. */
 
+typedef struct {
+    int unk0;
+    int unk4;
+} EnemyBase;
+
+extern int numBases;
+extern EnemyBase bases[];
+
 void enemyRestart(void);
 
 __asm__(".include \"asm/data/enemy/enemy.c.0/data.s\"");
@@ -71,8 +79,13 @@ __asm__(".include \"asm/fn/enemyAddToBagList.s\"");
 __asm__(".include \"asm/fn/enemyAddToHealthList.s\"");
 __asm__(".include \"asm/fn/enemyAddToDropList.s\"");
 __asm__(".include \"asm/fn/enemyAddToPropList.s\"");
-__asm__(".include \"asm/fn/enemyGetNumBases.s\"");
-__asm__(".include \"asm/fn/enemyGetBase.s\"");
+int enemyGetNumBases(void) {
+    return numBases;
+}
+
+int enemyGetBase(int idx) {
+    return bases[idx].unk4;
+}
 __asm__(".include \"asm/fn/enemyAddToEscortList.s\"");
 __asm__(".include \"asm/fn/enemySetRoom.s\"");
 __asm__(".include \"asm/fn/enemySetMoveMode.s\"");

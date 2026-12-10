@@ -1,5 +1,19 @@
 /* TimeSplitters (USA) v2.00, boss/boss.c. */
 
+typedef struct {
+    unsigned char pad0[128];
+    unsigned int madr;
+} DmaChan;
+
+extern unsigned char db[];
+extern int gsdone_sid;
+extern int alarm_activated;
+extern DmaChan *dmaSpr;
+
+void sceGsSwapDBuff(void *dbuff, int buf);
+void iSignalSema(int sid);
+void sceDmaSendN(DmaChan *ch, void *addr, int size);
+
 __asm__(".include \"asm/data/boss/boss.c.0/data.s\"");
 __asm__(".include \"asm/data/boss/boss.c.0/rodata.s\"");
 __asm__(".include \"asm/data/boss/boss.c.0/sdata.s\"");
@@ -12,9 +26,14 @@ __asm__(".include \"asm/fn/bossGetNextParm.s\"");
 __asm__(".include \"asm/fn/bossMakeAll.s\"");
 __asm__(".include \"asm/fn/sjeGsSetDefDBuff.s\"");
 __asm__(".include \"asm/fn/sjeGsSetHalfOffset.s\"");
-__asm__(".include \"asm/fn/sjeGsSwapDBuff.s\"");
+void sjeGsSwapDBuff(int buf) {
+    sceGsSwapDBuff(db, buf);
+}
 __asm__(".include \"asm/fn/bossMake.s\"");
-__asm__(".include \"asm/fn/bossDmaFromSpr.s\"");
+void bossDmaFromSpr(unsigned int spraddr, void *addr, unsigned int size) {
+    dmaSpr->madr = spraddr & 0x0fffffff;
+    sceDmaSendN(dmaSpr, addr, size >> 4);
+}
 void bossTurtleCpu(void) {
 }
 
@@ -26,7 +45,10 @@ void bossScreenDump(void) {
 }
 
 __asm__(".include \"asm/fn/cpuMain.s\"");
-__asm__(".include \"asm/fn/lockupalarm.s\"");
+void lockupalarm(int id, int time, int arg) {
+    alarm_activated = arg;
+    iSignalSema(gsdone_sid);
+}
 __asm__(".include \"asm/fn/gsMain.s\"");
 __asm__(".include \"asm/fn/vblIntHandler.s\"");
 __asm__(".include \"asm/fn/gsIntHandler.s\"");

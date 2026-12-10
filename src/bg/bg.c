@@ -1,6 +1,30 @@
 /* TimeSplitters (USA) v2.00, bg/bg.c. */
 
+typedef struct {
+    unsigned char pad0[8];
+    void *floors;
+    void *walls;
+    void *glass;
+    unsigned char pad14[24];
+} BgRoom;
+
+typedef struct {
+    unsigned char pad0[22];
+    unsigned short flags;
+} BgPortal;
+
+typedef struct {
+    int id;
+    unsigned char pad4[40];
+} BgVolume;
+
+extern BgRoom *levelrooms;
+extern BgPortal **levelportals;
+extern BgVolume *levelvolumes;
+extern int bgNumVolumes;
+
 int bgAmountGlassLeft(void);
+int bgGetPortalFromRooms(int r1, int r2);
 
 __asm__(".include \"asm/data/bg/bg.c.0/data.s\"");
 __asm__(".include \"asm/data/bg/bg.c.0/rodata.s\"");
@@ -44,16 +68,45 @@ __asm__(".include \"asm/fn/bgFloorBBIntersectionXZ.s\"");
 __asm__(".include \"asm/fn/bgWallBBIntersection.s\"");
 __asm__(".include \"asm/fn/bgPortalBBIntersection.s\"");
 __asm__(".include \"asm/fn/bgGetNeighbours.s\"");
-__asm__(".include \"asm/fn/bgGetFloors.s\"");
-__asm__(".include \"asm/fn/bgGetWalls.s\"");
-__asm__(".include \"asm/fn/bgGetGlass.s\"");
-__asm__(".include \"asm/fn/bgGetVolume.s\"");
+void *bgGetFloors(int room) {
+    return levelrooms[room].floors;
+}
+
+void *bgGetWalls(int room) {
+    return levelrooms[room].walls;
+}
+
+void *bgGetGlass(int room) {
+    return levelrooms[room].glass;
+}
+
+BgVolume *bgGetVolume(int id) {
+    int i;
+    for (i = 0; i < bgNumVolumes; i++) {
+        if (levelvolumes[i].id == id) {
+            return &levelvolumes[i];
+        }
+    }
+    return 0;
+}
+
 __asm__(".include \"asm/fn/bgPortalCalcInit.s\"");
-__asm__(".include \"asm/fn/bgPortalDisable.s\"");
-__asm__(".include \"asm/fn/bgPortalEnable.s\"");
+void bgPortalDisable(int portal) {
+    levelportals[portal]->flags |= 1;
+}
+
+void bgPortalEnable(int portal) {
+    levelportals[portal]->flags &= ~1;
+}
+
 __asm__(".include \"asm/fn/bgGetPortalFromRooms.s\"");
-__asm__(".include \"asm/fn/bgPortalDisableFromRooms.s\"");
-__asm__(".include \"asm/fn/bgPortalEnableFromRooms.s\"");
+void bgPortalDisableFromRooms(int r1, int r2) {
+    bgPortalDisable(bgGetPortalFromRooms(r1, r2));
+}
+
+void bgPortalEnableFromRooms(int r1, int r2) {
+    bgPortalEnable(bgGetPortalFromRooms(r1, r2));
+}
 __asm__(".include \"asm/fn/bgPortalBackFaceTest.s\"");
 __asm__(".include \"asm/fn/bgPortalCalcBackFace.s\"");
 __asm__(".include \"asm/fn/bgPortalCalcRoomDepth.s\"");

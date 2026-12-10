@@ -96,6 +96,9 @@ MenuItem *menuitem(void *m, u16 id);
 MenuBox *isinlist(void *m, u16 id);
 void gvSetValue(GvVal *gv, int val);
 void mmExitMenu(PageInfo *page);
+extern GvVal gv_tune;
+extern u8 disptunenums[];
+
 void frontPageSet(int idx, void *pd);
 
 __asm__(".include \"asm/data/mapmaker/mm_menus.c.0/data.s\"");
@@ -220,8 +223,18 @@ static void pagebackgroundGfx(PageInfo *page) {
 
 __asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
 
-__asm__(".include \"asm/fn/mmGetTuneNum.s\"");
-__asm__(".include \"asm/fn/mmSetTuneNum.s\"");
+int mmGetTuneNum(void) {
+    return disptunenums[gv_tune.step];
+}
+
+void mmSetTuneNum(int tune) {
+    unsigned int i;
+    for (i = 0; i < 24; i++) {
+        if (disptunenums[i] == tune) {
+            gvSetValue(&gv_tune, i);
+        }
+    }
+}
 int messageGetState(void) __asm__("messageGetState__0024c908");
 int messageGetState(void) { return msgbox_state; }
 

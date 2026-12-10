@@ -1,5 +1,9 @@
 /* TimeSplitters (USA) v2.00, player/player.c. */
 
+extern int autoaimskipframes;
+extern int nexttestfrom;
+extern int nexttestto;
+
 __asm__(".include \"asm/data/player/player.c.0/data.s\"");
 __asm__(".include \"asm/data/player/player.c.0/rodata.s\"");
 __asm__(".include \"asm/data/player/player.c.0/lit4.s\"");
@@ -7,7 +11,8 @@ __asm__(".include \"asm/data/player/player.c.0/sdata.s\"");
 __asm__(".include \"asm/data/player/player.c.0/sbss.s\"");
 __asm__(".include \"asm/data/player/player.c.0/bss.s\"");
 
-__asm__(".include \"asm/fn/playerprintpos.s\"");
+void playerprintpos(void) {
+}
 __asm__(".include \"asm/fn/playerSetWindow.s\"");
 __asm__(".include \"asm/fn/playerSetStartGun.s\"");
 __asm__(".include \"asm/fn/playerSetStartPos.s\"");
@@ -22,7 +27,11 @@ __asm__(".include \"asm/fn/playerDeathMessage.s\"");
 __asm__(".include \"asm/fn/playerDie.s\"");
 __asm__(".include \"asm/fn/playerOnGroundDie.s\"");
 __asm__(".include \"asm/fn/playerMessage.s\"");
-__asm__(".include \"asm/fn/playerAutoAimRestart.s\"");
+void playerAutoAimRestart(void) {
+    autoaimskipframes = 0;
+    nexttestfrom = 0;
+    nexttestto = 0;
+}
 __asm__(".include \"asm/fn/playerAutoAimCalc.s\"");
 __asm__(".include \"asm/fn/playerAutoAimTick.s\"");
 __asm__(".include \"asm/fn/playerDeathView.s\"");

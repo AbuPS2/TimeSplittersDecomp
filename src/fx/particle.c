@@ -1,5 +1,8 @@
 /* TimeSplitters (USA) v2.00, fx/particle.c. */
 
+extern int restart;
+extern void *pgroups;
+
 __asm__(".include \"asm/data/fx/particle.c.0/data.s\"");
 __asm__(".include \"asm/data/fx/particle.c.0/rodata.s\"");
 __asm__(".include \"asm/data/fx/particle.c.0/lit4.s\"");
@@ -13,7 +16,11 @@ __asm__(".include \"asm/fn/particleGetNum.s\"");
 __asm__(".include \"asm/fn/particlePreload.s\"");
 __asm__(".include \"asm/fn/particleRestart.s\"");
 __asm__(".include \"asm/fn/particleReset.s\"");
-__asm__(".include \"asm/fn/particleEnd.s\"");
+void particleEnd(void) {
+    if (!restart) {
+        pgroups = 0;
+    }
+}
 __asm__(".include \"asm/fn/particleprintlist.s\"");
 __asm__(".include \"asm/fn/particleprintsizes.s\"");
 __asm__(".include \"asm/fn/particleFree.s\"");

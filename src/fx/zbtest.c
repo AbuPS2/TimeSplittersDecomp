@@ -136,7 +136,9 @@ void zbtestEnd(void)
 }
 
 __asm__(".include \"asm/fn/flareGfx.s\"");
-__asm__(".include \"asm/fn/torchGfx.s\"");
+void torchGfx(void)
+{
+}
 __asm__(".include \"asm/fn/zbtestGfx.s\"");
 
 int zbtestStartAddGlow(void)

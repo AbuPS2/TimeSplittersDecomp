@@ -2,6 +2,14 @@
 
 typedef unsigned char u8;
 
+typedef struct {
+    u8 pad[40];
+    float scale;
+} ChrDef;
+
+extern int restart;
+extern int chrinfo;
+extern ChrDef chrs[];
 extern int s_LastHitPart__003afa2c;
 extern int s_PossibleLastHitPart__003afa30;
 
@@ -14,7 +22,11 @@ __asm__(".include \"asm/data/chr/chr.c.0/sdata.s\"");
 
 __asm__(".include \"asm/fn/chrRestart.s\"");
 __asm__(".include \"asm/fn/chrReset.s\"");
-__asm__(".include \"asm/fn/chrEnd.s\"");
+void chrEnd(void) {
+    if (!restart) {
+        chrinfo = 0;
+    }
+}
 
 void chrConfirmLastHitPart(void) {
     s_LastHitPart__003afa2c = s_PossibleLastHitPart__003afa30;
@@ -52,7 +64,9 @@ __asm__(".include \"asm/fn/chrCountKills.s\"");
 __asm__(".include \"asm/fn/chrCountLosses.s\"");
 __asm__(".include \"asm/fn/teamGetScore.s\"");
 __asm__(".include \"asm/fn/chrGetScore.s\"");
-__asm__(".include \"asm/fn/chrGetScale.s\"");
+float chrGetScale(int type) {
+    return chrs[type].scale;
+}
 
 __asm__("	.pushsection .text,\"ax\",@progbits
 	.p2align 3

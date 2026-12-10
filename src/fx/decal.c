@@ -8,6 +8,7 @@ typedef struct {
     int room;
 } PropRoom;
 
+extern int restart;
 extern u8 *s_Decals;
 extern int s_MovingPropRoom;
 
@@ -20,7 +21,11 @@ __asm__(".include \"asm/data/fx/decal.c.0/bss.s\"");
 __asm__(".include \"asm/fn/decalPreload.s\"");
 __asm__(".include \"asm/fn/decalRestart.s\"");
 __asm__(".include \"asm/fn/decalReset.s\"");
-__asm__(".include \"asm/fn/decalEnd.s\"");
+void decalEnd(void) {
+    if (!restart) {
+        s_Decals = 0;
+    }
+}
 __asm__(".include \"asm/fn/decalClipToPoly.s\"");
 
 __asm__(".include \"asm/fn/decalGetRoomFromProp.s\"");

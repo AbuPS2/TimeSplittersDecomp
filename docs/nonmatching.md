@@ -4,7 +4,7 @@ One line per function that stays assembly after honest tries.
 
 - util/rnd.c newrnd2: the body matches but the program holds the seed address in a register with addiu from the global pointer, and the compiler folds it into ld 0(gp). Tried a pointer, a one word array, an extern, a struct in sdata, volatile, other flags.
 - mem/mem.c memCheck, memMake, memReset, memAlloc, memAllocAlign64 and memFree: register allocation and instruction scheduling differ from the program. Their function bodies stay in asm/fn includes.
-- window/window.c windowSet and windowGfx: callee saved register order and instruction scheduling differ from the program. Their function bodies stay in asm/fn includes.
+- window/window.c windowGfx: callee saved register order and instruction scheduling differ from the program. Its function body stays in asm/fn includes.
 - fx/weather.c weatherCalcWindAtTime and weatherTick: double helper scheduling and float clamp branch polarity differ from the program. Their function bodies stay in asm/fn includes.
 - fx/blastring.c blastringNew and blastringGfx: store scheduling and loop frame layout differ from the program. Their function bodies stay in asm/fn includes.
 - mapmaker/mm_tiles.c mmAllocTile, mmMakeTileRotations and mmLoadTiles: register choice and loop scheduling differ from the program. Their function bodies stay in asm/fn includes.
@@ -18,7 +18,7 @@ One line per function that stays assembly after honest tries.
 - fx/imageproc.c ipSetScreenAsTexture, ipViewZB, ipInvertScreen, ipFishEye and ipGfx: float constant hoisting and loop branch scheduling differ from the program. Their function bodies stay in asm/fn includes.
 - file/file.c fileLoadCD, packfileLoad, packfileSeek, fileSize and fileLoadTo: register allocation and branch scheduling differ from the program. Their function bodies stay in asm/fn includes.
 - front/gui.c guiPreload, guiDrawButton, guiDrawImage, hsv2col, guiHGradient, guiVGradient, guiTriGradient and guiDrawFormattedText: float register allocation and branch scheduling differ from the program. Their function bodies stay in asm/fn includes.
-- fx/zbtest.c sjeStoreImage, zbtestReset, flareGfx, torchGfx, zbtestGfx, zbtestAddPoint, zbtestDrawGlow and zbtestGetVisibleBias: VU0 sequences, gp la expansion and loop register allocation differ from the program. Their function bodies stay in asm/fn includes.
+- fx/zbtest.c sjeStoreImage, zbtestReset, flareGfx, zbtestGfx, zbtestAddPoint, zbtestDrawGlow and zbtestGetVisibleBias: VU0 sequences, gp la expansion and loop register allocation differ from the program. Their function bodies stay in asm/fn includes.
 - gun/cartridge.c cartridgesEnd, addCartridge and cartridgesTick: vector loop unrolling and switch register allocation differ from the program. Their function bodies stay in asm/fn includes.
 - em/image.c MakeCSM1Palette, FindRawData, OpenXPM, RGBGetRow and OpenRGB: loop induction variable elimination and struct parsing differ from the program. Their function bodies stay in asm/fn includes.
 - menu/debugmenu.c cyclepropview, getpropview, debugmenuGfx and debugmenuEnd: range folding, shared rodata string placement and branch delay hoisting differ from the program. Their function bodies stay in asm/fn includes.
@@ -69,7 +69,7 @@ One line per function that stays assembly after honest tries.
 - fx/particle.c remaining 51 particle spawn, tick and render functions: particle pool management, quad generators and effect renders differ from the program. Their function bodies stay in asm/fn includes.
 - prop/prop.c remaining 112 prop simulation, collision and pickup functions: prop physics, door state switches and attachment math differ from the program. Their function bodies stay in asm/fn includes.
 - enemy/enemy.c remaining 97 enemy AI, pathing and combat handler functions: AI state trees, targeting checks and level handler switches differ from the program. Their function bodies stay in asm/fn includes.
-- menu/ingame.c remaining 54 in game menu setup and draw functions: pause menu layout, award draw loops and control binding menus differ from the program. Their function bodies stay in asm/fn includes.
+- menu/ingame.c remaining 48 in game menu setup and draw functions: pause menu layout, award draw loops and control binding menus differ from the program. Their function bodies stay in asm/fn includes.
 - mapmaker/mm_menus.c remaining 31 mapmaker menu and dialog functions: list scroll layout, message box text formatting and tile preset setup differ from the program. Their function bodies stay in asm/fn includes.
 - sound/soundtool.c remaining 9 sound editor draw and file functions: pitch table exponent math, host save formatting and envelope curve loops differ from the program. Their function bodies stay in asm/fn includes.
 - front/front_mpg.c remaining 141 frontend multiplayer, stats and animation functions: menu tree switches, controller signon setup and split message draw loops differ from the program. Their function bodies stay in asm/fn includes.

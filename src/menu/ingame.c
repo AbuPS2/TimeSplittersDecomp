@@ -30,7 +30,9 @@ typedef struct {
 } IgmParms;
 
 typedef struct {
-    u8 pad0[296];
+    u8 pad0[24];
+    u16 *controls;
+    u8 pad1c[296 - 28];
     int state;
     u8 pad1[1820 - 300];
 } IgmPlayer;
@@ -54,6 +56,13 @@ extern int gamestate;
 extern int *front;
 extern GameParms curgameparms;
 extern IgmParms igmparms[4];
+extern IgmItem mainsetupmenu_items[];
+
+void setup_vars(void);
+void prefs_vars(void);
+void drawPause(void);
+void guiPreload(void);
+void ingamemenuRestart(void);
 
 void tickRetryQuit(void);
 void gameLevelCompleted(void);
@@ -110,15 +119,21 @@ __asm__(".include \"asm/fn/lookahead_onchange.s\"");
 __asm__(".include \"asm/fn/invlook_onchange.s\"");
 __asm__(".include \"asm/fn/config_onchange.s\"");
 __asm__(".include \"asm/fn/setup_vars.s\"");
-__asm__(".include \"asm/fn/setup_pageGfx.s\"");
+void setup_pageGfx(void) {
+    setup_vars();
+}
 
 __asm__(".include \"asm/fn/setup_pageTick.s\"");
 __asm__(".include \"asm/fn/autoaim_onchange.s\"");
-__asm__(".include \"asm/fn/wpchange_onchange.s\"");
+void wpchange_onchange(int *val) {
+    ((int *)((IgmPlayer *)currentplayer)->controls)[22] = *val;
+}
 __asm__(".include \"asm/fn/vibration_onchange.s\"");
 __asm__(".include \"asm/fn/vibmode_onchange.s\"");
 __asm__(".include \"asm/fn/prefs_vars.s\"");
-__asm__(".include \"asm/fn/prefs_pageGfx.s\"");
+void prefs_pageGfx(void) {
+    prefs_vars();
+}
 
 __asm__(".include \"asm/fn/prefs_pageTick.s\"");
 __asm__(".include \"asm/fn/confirmendgame_pageTick.s\"");
@@ -134,7 +149,9 @@ static void challenge_pageTick(void) {
 
 __asm__(".include \"asm/fn/mainsetup_pageTick.s\"");
 __asm__(".include \"asm/fn/drawPause.s\"");
-__asm__(".include \"asm/fn/pause_pageGfx.s\"");
+void pause_pageGfx(void) {
+    drawPause();
+}
 
 void pause_pageTick(void) {
 }
@@ -200,10 +217,15 @@ static void main_pageTick(MenuPage *page) {
     }
 }
 
-__asm__(".include \"asm/fn/ingamemenuPreload.s\"");
+void ingamemenuPreload(void) {
+    guiPreload();
+}
 
 __asm__(".include \"asm/fn/ingamemenuRestart.s\"");
-__asm__(".include \"asm/fn/ingamemenuReset.s\"");
+void ingamemenuReset(void) {
+    mainsetupmenu_items[0].padA |= 0x240;
+    ingamemenuRestart();
+}
 __asm__(".include \"asm/fn/ingamemenuRoot.s\"");
 __asm__(".include \"asm/fn/setRootPages.s\"");
 __asm__(".include \"asm/fn/ingamemenuStart.s\"");

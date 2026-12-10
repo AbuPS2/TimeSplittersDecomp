@@ -109,6 +109,24 @@ typedef struct {
 } MpgState;
 
 typedef struct {
+    int unk0;
+    u8 pad4[256];
+} SplitMsg;
+
+typedef struct {
+    u8 pad0[2972];
+    float angle;
+} CharData;
+
+typedef struct {
+    u8 pad0[80];
+    int unk50;
+    float angle;
+    u8 pad58[264];
+    CharData *chr;
+} CharProp;
+
+typedef struct {
     int x;
     int w;
     int pad8[3];
@@ -141,6 +159,8 @@ extern int menuitem_bgcol;
 extern MTreeEntry mtree[];
 extern int mtreepos;
 extern char mtreetitle[];
+extern u8 state__003aff28[4];
+extern SplitMsg splitmsgs[];
 extern WindowInfo window;
 extern u8 fontflags;
 extern FontInfo *curfont;
@@ -194,6 +214,11 @@ u32 cheatsArcade(void);
 int textWidth(char *s);
 void menuitemHighlight(PageInfo *page);
 void pageSet(void *title, void *def);
+void pageSetTitle(void *title);
+void makemtreeTitle(void);
+void musicSetFrontEndVolume(void);
+void resetchrprops(void);
+void *memset(void *dst, int c, unsigned int n);
 void frontfxTick(int a);
 int storyDifficultyAvail(int lvl, int diff);
 int levelAvailSTORY(int id, int coop);
@@ -210,11 +235,19 @@ __asm__(".include \"asm/data/front/front_mpg.c.0/bss.s\"");
 
 __asm__(".include \"asm/fn/setStates.s\"");
 __asm__(".include \"asm/fn/makemtreeTitle.s\"");
-__asm__(".include \"asm/fn/pageRoot.s\"");
+void pageRoot(void) {
+    mtreepos = 0;
+}
 __asm__(".include \"asm/fn/pageOut.s\"");
 __asm__(".include \"asm/fn/pageIn.s\"");
-__asm__(".include \"asm/fn/pageSetTitle.s\"");
-__asm__(".include \"asm/fn/pageSet.s\"");
+void pageSetTitle(void *title) {
+    mtree[mtreepos].title = title;
+    makemtreeTitle();
+}
+void pageSet(void *title, void *def) {
+    mtree[mtreepos].def = def;
+    pageSetTitle(title);
+}
 static void menutick(PageInfo *page, MenuDef *m) __asm__("menutick__00230238");
 static void menutick(PageInfo *page, MenuDef *m) {
     MenuItem *mi;
@@ -387,7 +420,9 @@ static void pagebackgroundGfx(PageInfo *page) {
 __asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
 
 __asm__(".include \"asm/fn/splitMessageStart.s\"");
-__asm__(".include \"asm/fn/splitMessageClear.s\"");
+void splitMessageClear(int idx) {
+    splitmsgs[idx].unk0 = 0;
+}
 __asm__(".include \"asm/fn/splitMessageDraw.s\"");
 __asm__(".include \"asm/fn/splitMessageTick.s\"");
 __asm__(".include \"asm/fn/SetWindow.s\"");
@@ -395,7 +430,9 @@ __asm__(".include \"asm/fn/splitpageDraw.s\"");
 __asm__(".include \"asm/fn/splitpageTick.s\"");
 __asm__(".include \"asm/fn/splitpageInit.s\"");
 __asm__(".include \"asm/fn/displayoffsetx_onchange.s\"");
-__asm__(".include \"asm/fn/musicvolume_onchange.s\"");
+void musicvolume_onchange(void) {
+    musicSetFrontEndVolume();
+}
 __asm__(".include \"asm/fn/cheatOption.s\"");
 int messageGetState(int idx) __asm__("messageGetState__002312c0");
 int messageGetState(int idx) {
@@ -457,7 +494,9 @@ __asm__(".include \"asm/fn/weaponsetAvail.s\"");
 __asm__(".include \"asm/fn/weaponSetDec.s\"");
 __asm__(".include \"asm/fn/weaponSetInc.s\"");
 __asm__(".include \"asm/fn/weapons_pageDraw.s\"");
-__asm__(".include \"asm/fn/checkNoGuns.s\"");
+int checkNoGuns(void) {
+    return 0;
+}
 __asm__(".include \"asm/fn/weapons_pageTick.s\"");
 __asm__(".include \"asm/fn/chrsets_pageDraw.s\"");
 __asm__(".include \"asm/fn/botsetInit.s\"");
@@ -480,7 +519,11 @@ __asm__(".include \"asm/fn/audiovideo_pageDraw.s\"");
 __asm__(".include \"asm/fn/audiovideo_pageTick.s\"");
 __asm__(".include \"asm/fn/tlhAdjustChrPosition.s\"");
 __asm__(".include \"asm/fn/selectChar.s\"");
-__asm__(".include \"asm/fn/rotateChar.s\"");
+void rotateChar(CharProp *p, float angle) {
+    p->angle = angle;
+    p->chr->angle = angle;
+    p->unk50 = 0;
+}
 __asm__(".include \"asm/fn/drawChar.s\"");
 __asm__(".include \"asm/fn/drawSelectCharArrows.s\"");
 __asm__(".include \"asm/fn/drawCharName.s\"");
@@ -639,7 +682,9 @@ __asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
 __asm__(".include \"asm/fn/statistics_pageDraw.s\"");
 __asm__(".include \"asm/fn/statistics_pageDrawInfo.s\"");
 __asm__(".include \"asm/fn/statistics_pageTick.s\"");
-__asm__(".include \"asm/fn/gametype_pageDraw.s\"");
+void gametype_pageDraw(PageInfo *page) {
+    pagebackgroundGfx(page);
+}
 __asm__(".include \"asm/fn/gametype_pageTick.s\"");
 __asm__(".include \"asm/fn/makesignonmenu.s\"");
 __asm__(".include \"asm/fn/signonplr_pageDraw.s\"");
@@ -649,7 +694,9 @@ __asm__(".include \"asm/fn/soZoomStart.s\"");
 __asm__(".include \"asm/fn/soZoomGfx.s\"");
 __asm__(".include \"asm/fn/signon_pageDrawAfter.s\"");
 __asm__(".include \"asm/fn/signon_pageTick.s\"");
-__asm__(".include \"asm/fn/nplayers_pageGfx.s\"");
+void nplayers_pageGfx(PageInfo *page) {
+    pagebackgroundGfx(page);
+}
 __asm__(".include \"asm/fn/nplayers_pageTick.s\"");
 __asm__(".include \"asm/fn/setlastgamemodepage.s\"");
 __asm__(".include \"asm/fn/setStatsUpdatePage.s\"");
@@ -672,8 +719,13 @@ __asm__(".include \"asm/fn/demoplaybackTick.s\"");
 __asm__(".include \"asm/fn/frontmpgMake.s\"");
 __asm__(".include \"asm/fn/frontmpgPreload.s\"");
 __asm__(".include \"asm/fn/frontmpgReset.s\"");
-__asm__(".include \"asm/fn/frontmpgEnd.s\"");
-__asm__(".include \"asm/fn/frontmpgSetFlags.s\"");
+void frontmpgEnd(void) {
+    resetchrprops();
+}
+
+void frontmpgSetFlags(int flags) {
+    mpg.unk4 |= flags;
+}
 __asm__(".include \"asm/fn/settingsToMenus.s\"");
 __asm__(".include \"asm/fn/menusToSettings.s\"");
 __asm__(".include \"asm/fn/frontmpgStartGame.s\"");

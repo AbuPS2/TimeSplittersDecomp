@@ -2,6 +2,24 @@
 
 typedef struct { unsigned char pad[296]; int s0, s1, s2, s3; float f312; int c1, c2, c3; } ObInst;
 
+typedef struct {
+    int unk0;
+    unsigned char pad4[20];
+    int unk18;
+    int unk1c;
+} ObInstDel;
+
+extern int numbglights;
+extern int num_instances;
+extern int num_deleted_instances;
+extern int doclip;
+extern void *s_pLastHitInst;
+extern int s_LastHitPart__003aeaa0;
+extern int s_LastHitChunk;
+extern int s_LastHitPoly;
+
+void bglightRestart(void);
+
 __asm__(".include \"asm/data/ob/ob.c.0/data.s\"");
 __asm__(".include \"asm/data/ob/ob.c.0/rodata.s\"");
 __asm__(".include \"asm/data/ob/ob.c.0/lit4.s\"");
@@ -13,13 +31,19 @@ __asm__(".include \"asm/fn/v3NormalizeFaster.s\"");
 void bglightRestart(void) {
 }
 
-__asm__(".include \"asm/fn/bglightReset.s\"");
+void bglightReset(void) {
+    numbglights = 0;
+    bglightRestart();
+}
 __asm__(".include \"asm/fn/bglightAdd.s\"");
 __asm__(".include \"asm/fn/bglightGet.s\"");
 __asm__(".include \"asm/fn/obinstCalcAmbientLight.s\"");
 __asm__(".include \"asm/fn/bgBulletGetClosest.s\"");
 __asm__(".include \"asm/fn/obInstLightUpdate.s\"");
-__asm__(".include \"asm/fn/obRestart.s\"");
+void obRestart(void) {
+    num_instances = 0;
+    num_deleted_instances = 0;
+}
 __asm__(".include \"asm/fn/obReset.s\"");
 __asm__(".include \"asm/fn/obMergePolys.s\"");
 __asm__(".include \"asm/fn/obMergeChunkPolys.s\"");
@@ -28,7 +52,9 @@ __asm__(".include \"asm/fn/obCalcPartBounds.s\"");
 __asm__(".include \"asm/fn/obCalcBounds.s\"");
 __asm__(".include \"asm/fn/obRelocate.s\"");
 __asm__(".include \"asm/fn/obPreloadTextures.s\"");
-__asm__(".include \"asm/fn/obLoadSetClip.s\"");
+void obLoadSetClip(int clip) {
+    doclip = clip;
+}
 __asm__(".include \"asm/fn/texinfoRelocate.s\"");
 __asm__(".include \"asm/fn/obResetTextures.s\"");
 __asm__(".include \"asm/fn/obLoadTextures.s\"");
@@ -47,7 +73,12 @@ __asm__(".include \"asm/fn/obColour.s\"");
 __asm__(".include \"asm/fn/obInstNew.s\"");
 __asm__(".include \"asm/fn/obInstResetOverride.s\"");
 __asm__(".include \"asm/fn/obBindSkeleton.s\"");
-__asm__(".include \"asm/fn/obInstDelete.s\"");
+void obInstDelete(ObInstDel *inst) {
+    inst->unk1c = 0;
+    inst->unk0 = 0;
+    num_deleted_instances++;
+    inst->unk18 = 0;
+}
 __asm__(".include \"asm/fn/obInstSetAnim.s\"");
 __asm__(".include \"asm/fn/partGfx.s\"");
 __asm__(".include \"asm/fn/obInstGfx.s\"");
@@ -59,7 +90,12 @@ __asm__(".include \"asm/fn/transformPart.s\"");
 __asm__(".include \"asm/fn/transformHead.s\"");
 __asm__(".include \"asm/fn/LinePointDistanceSquared.s\"");
 __asm__(".include \"asm/fn/obConfirmLastHitInst.s\"");
-__asm__(".include \"asm/fn/obSetLastHitInst.s\"");
+void obSetLastHitInst(void *inst, int part, int chunk, int poly) {
+    s_pLastHitInst = inst;
+    s_LastHitPart__003aeaa0 = part;
+    s_LastHitChunk = chunk;
+    s_LastHitPoly = poly;
+}
 __asm__(".include \"asm/fn/obGetLastHitInst.s\"");
 __asm__(".include \"asm/fn/obInstLineTest.s\"");
 void obInstSetOverrideStates(ObInst *o, int a, int b, int c, unsigned char d) {

@@ -52,7 +52,30 @@ void windowEnd(void)
 {
 }
 
-__asm__(".include \"asm/fn/windowSet.s\"");
+extern int ilinkGetNumLocalPlayers(void);
+
+void windowSet(int x0, int y0, int x1, int y1)
+{
+	int w = x1 - x0 + 1;
+	int h;
+
+	window.x0 = x0;
+	window.x1 = x1;
+	window.xc = (x0 + x1 + 1) >> 1;
+	window.w = w;
+	window.hw = w >> 1;
+	window.xscale = (float)w / (float)window.sw;
+	window.xwide = ilinkGetNumLocalPlayers() >= 2;
+
+	h = y1 - y0 + 1;
+	window.y0 = y0;
+	window.y1 = y1;
+	window.yc = (y0 + y1 + 1) >> 1;
+	window.h = h;
+	window.hh = h >> 1;
+	window.yscale = (float)h / (float)window.sh;
+	window.ywide = ilinkGetNumLocalPlayers() >= 2;
+}
 
 void windowSave(void)
 {
@@ -72,3 +95,4 @@ void windowTick(void)
 
 static const float windowGfxLit __attribute__((section(".lit4"))) = -32767.0f;
 __asm__(".include \"asm/fn/windowGfx.s\"");
+__asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");

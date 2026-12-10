@@ -1,5 +1,8 @@
 /* TimeSplitters (USA) v2.00, prop/special.c. */
 
+extern int restart;
+extern void *levelspecials;
+
 __asm__(".include \"asm/data/prop/special.c.0/data.s\"");
 __asm__(".include \"asm/data/prop/special.c.0/rodata.s\"");
 __asm__(".include \"asm/data/prop/special.c.0/lit4.s\"");
@@ -9,7 +12,11 @@ __asm__(".include \"asm/data/prop/special.c.0/sbss.s\"");
 __asm__(".include \"asm/fn/specialPreload.s\"");
 __asm__(".include \"asm/fn/specialRestart.s\"");
 __asm__(".include \"asm/fn/specialReset.s\"");
-__asm__(".include \"asm/fn/specialEnd.s\"");
+void specialEnd(void) {
+    if (!restart) {
+        levelspecials = 0;
+    }
+}
 __asm__(".include \"asm/fn/specialPropNew.s\"");
 __asm__(".include \"asm/fn/specialPropDelete.s\"");
 __asm__(".include \"asm/fn/vtxlistWaterxyzPre.s\"");
