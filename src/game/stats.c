@@ -1,7 +1,28 @@
 /* TimeSplitters (USA) v2.00, game/stats.c. */
 
+typedef struct {
+    float vals[318];
+    int unk4f8;
+    int pad4fc[20];
+    int unk54c;
+    int unk550;
+    float unk554;
+} PlayerStats;
+
+typedef struct {
+    unsigned char pad0[72];
+    int gametype;
+    int pad4c;
+    int flags;
+} StatsGameParms;
+
+extern PlayerStats matchstats[14];
+extern StatsGameParms curgameparms;
+extern int lvnumplayers;
+extern int numactivechars;
 extern int awards[4][3];
 void StatsReset(void);
+void StatsResetStruct(PlayerStats *s);
 
 __asm__(".include \"asm/data/game/stats.c.0/data.s\"");
 __asm__(".include \"asm/data/game/stats.c.0/rodata.s\"");
@@ -10,7 +31,16 @@ __asm__(".include \"asm/data/game/stats.c.0/lit4.s\"");
 __asm__(".include \"asm/data/game/stats.c.0/sdata.s\"");
 #endif
 
-__asm__(".include \"asm/fn/StatsReset.s\"");
+void StatsReset(void) {
+    int i;
+    for (i = 0; i < 14; i++) {
+        StatsResetStruct(&matchstats[i]);
+        matchstats[i].unk4f8 = 0;
+        matchstats[i].unk54c = 0;
+        matchstats[i].unk554 = -100.0f;
+        matchstats[i].unk550 = 0;
+    }
+}
 __asm__(".include \"asm/fn/StatsResetStruct.s\"");
 void StatsRestart(void) {
     StatsReset();

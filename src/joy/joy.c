@@ -233,8 +233,23 @@ __asm__(".include \"asm/fn/joyClearAll.s\"");
 __asm__(".include \"asm/fn/joySetCentreZone.s\"");
 __asm__(".include \"asm/fn/joyGetAxis.s\"");
 __asm__(".include \"asm/fn/joySetShock.s\"");
-__asm__(".include \"asm/fn/joyGetShockLeft.s\"");
-__asm__(".include \"asm/fn/joyGetShockRight.s\"");
+int joyGetShockLeft(int player)
+{
+	if (lvlevelnum != 102 && player >= ilinkGetNumLocalPlayers()) {
+		int n = ilinkGetNumLocalPlayers() - 4;
+		player -= n;
+	}
+	return controllers[playercontrollers[player]].shock_left;
+}
+
+int joyGetShockRight(int player)
+{
+	if (lvlevelnum != 102 && player >= ilinkGetNumLocalPlayers()) {
+		int n = ilinkGetNumLocalPlayers() - 4;
+		player -= n;
+	}
+	return controllers[playercontrollers[player]].shock_right;
+}
 
 int joyNewButLOCAL(int player)
 {

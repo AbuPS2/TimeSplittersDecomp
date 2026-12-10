@@ -93,15 +93,53 @@ void toggledebug(void) {
 	debugmode = 1 - debugmode;
 }
 
-__asm__(
-	".pushsection .text,\"ax\",@progbits\n"
-	"\t.include \"asm/fn/focusnext.s\"\n"
-	"\t.include \"asm/fn/focusprev.s\"\n"
-	"\t.popsection\n"
-);
+void focusnext(void) {
+	MenuItem *first = 0;
+	MenuItem *next = 0;
+	int found = 0;
+	int i;
+	for (i = 0; i < curmenu->numitems; i++) {
+		MenuItem *it = &((MenuItem *)(curmenu + 1))[i];
+		if (it->flags & 1) {
+			if (!first) {
+				first = it;
+			}
+			if (!next) {
+				if (found) {
+					next = it;
+				}
+			}
+			if (it == curmenu->focus) {
+				found = 1;
+			}
+		}
+	}
+	curmenu->focus = next ? next : first;
+}
 
-extern void focusnext(void);
-extern void focusprev(void);
+void focusprev(void) {
+	MenuItem *last = 0;
+	MenuItem *prev = 0;
+	int found = 0;
+	int i = curmenu->numitems - 1;
+	for (; i >= 0; i--) {
+		MenuItem *it = &((MenuItem *)(curmenu + 1))[i];
+		if (it->flags & 1) {
+			if (!last) {
+				last = it;
+			}
+			if (!prev) {
+				if (found) {
+					prev = it;
+				}
+			}
+			if (it == curmenu->focus) {
+				found = 1;
+			}
+		}
+	}
+	curmenu->focus = prev ? prev : last;
+}
 
 int istext(unsigned int ptr) {
 	return ptr > (unsigned int)text_data_split;

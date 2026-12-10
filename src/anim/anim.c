@@ -6,7 +6,16 @@ typedef struct {
 } AnimEntry;
 
 typedef struct {
-    unsigned char pad0[140];
+    int unk0[3];
+    int mode;
+} AnimCurUnk58;
+
+typedef struct {
+    unsigned char pad0[88];
+    AnimCurUnk58 *unk58;
+    int pad5c;
+    int slot1;
+    unsigned char pad64[40];
     float speed;
     unsigned char pad90[8];
     int complete0;
@@ -16,12 +25,36 @@ typedef struct {
     int complete1;
 } CurAnim;
 
+typedef struct {
+    int pad0[2];
+    int unk8;
+} AnimChrSub;
+
+typedef struct {
+    unsigned char pad0[32];
+    CurAnim *cur;
+    unsigned char pad24[308];
+    int unk158;
+    int unk15c;
+    AnimChrSub *sub;
+} AnimChr;
+
+typedef struct {
+    void *p0;
+    void *p4;
+    int flag;
+    int idx;
+    int arg;
+} Skeleton;
+
 extern void *animMTXarray;
 extern int animMTX_stackpos;
 extern int animMTX_offset;
 extern float animMTX[][16];
 extern AnimEntry *pAnimations[];
+extern Skeleton skeletons[];
 
+void *memAlloc(int size, int align);
 void anim_SetModelview(void *mtx, int mode);
 
 __asm__(".include \"asm/data/anim/anim.c.0/data.s\"");
@@ -69,8 +102,33 @@ float *anim_GetModelview(void) {
 }
 __asm__(".include \"asm/fn/curAnim.s\"");
 __asm__(".include \"asm/fn/curAnimBases.s\"");
-__asm__(".include \"asm/fn/curAnimSlot1.s\"");
-__asm__(".include \"asm/fn/curAnimSlot2.s\"");
+int curAnimSlot1(AnimChr *a, int slot) {
+    if (a->sub->unk8 == 0) {
+        if ((unsigned int)(slot - 3) < 11 || (unsigned int)(slot - 113) < 11) {
+            slot += a->unk158 * 11;
+        }
+    }
+    if ((unsigned int)(slot - 443) < 32) {
+        if (a->cur->unk58->mode == 1) {
+            slot += 38;
+        }
+    }
+    return a->cur->slot1 == slot;
+}
+
+int curAnimSlot2(AnimChr *a, int slot) {
+    if (a->sub->unk8 == 0) {
+        if ((unsigned int)(slot - 3) < 11 || (unsigned int)(slot - 113) < 11) {
+            slot += a->unk158 * 11;
+        }
+    }
+    if ((unsigned int)(slot - 443) < 32) {
+        if (a->cur->unk58->mode == 1) {
+            slot += 38;
+        }
+    }
+    return a->cur->flag == slot;
+}
 int curAnimComplete(CurAnim *a) {
     if (!a->flag) {
         return a->complete0;
@@ -85,7 +143,14 @@ void curAnimSpeed(CurAnim *a, float speed) {
 }
 __asm__(".include \"asm/fn/animHitReact.s\"");
 __asm__(".include \"asm/fn/animHitReactUpdate.s\"");
-__asm__(".include \"asm/fn/loadSkeleton.s\"");
+void loadSkeleton(int idx, int arg) {
+    Skeleton *s = &skeletons[idx];
+    s->p0 = memAlloc(1152, 2);
+    s->p4 = memAlloc(512, 2);
+    s->flag = 1;
+    s->idx = idx;
+    s->arg = arg;
+}
 void animRestart(void) {
 }
 

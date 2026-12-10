@@ -34,6 +34,22 @@ typedef struct {
     int ch;
 } DelaySound;
 
+typedef struct {
+    int pad0[4];
+    u32 data;
+    u32 size;
+} SoundPreloadFile;
+
+typedef struct {
+    int pad0;
+    u32 file;
+    u16 pad8[7];
+    u16 flags;
+    u8 pad18[4];
+    u32 data;
+    u32 size;
+} SoundEntry;
+
 extern u8 sounds[];
 
 void sceSifInitIopHeap(void);
@@ -43,6 +59,8 @@ void sceSdRemoteInit(void);
 int sceSdRemote(int mode, int cmd, ...);
 int sceSdTransToIOP(void *src, int dst, int size, int flag);
 void preloadAddFile(u32 name, int flag);
+SoundPreloadFile *preloadGetFile(u32 name);
+void soundRestartAfter(void);
 
 int soundStartRange(int snd, float *pos, int range, float dist);
 int soundStartLoopRange(int snd, float *pos, float dist);
@@ -111,7 +129,21 @@ __asm__(".include \"asm/fn/soundReset.s\"");
 void soundRestartAfter(void) {
 }
 
-__asm__(".include \"asm/fn/soundResetAfter.s\"");
+void soundResetAfter(void) {
+    int i;
+    for (i = 0; i < 1215; i++) {
+        SoundEntry *s = &((SoundEntry *)sounds)[i];
+        if (s->flags & 0x80) {
+            SoundPreloadFile *f = preloadGetFile(s->file);
+            s->data = f->data;
+            s->size = f->size;
+        } else {
+            s->data = 0;
+            s->size = 0;
+        }
+    }
+    soundRestartAfter();
+}
 __asm__(".include \"asm/fn/soundPreload.s\"");
 
 void soundEnd(void) {

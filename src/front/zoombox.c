@@ -45,7 +45,17 @@ void zoomboxInit(int idx, Rect *rect, int fill)
 	z->fill = fill;
 }
 
-__asm__(".include \"asm/fn/zoomboxSet.s\"");
+void zoomboxSet(int idx, Rect *rect, int fill)
+{
+	ZoomBox *z = &zoomboxes[idx];
+	z->rect = *rect;
+	z->x = rect->x0;
+	z->y = rect->y0;
+	z->w = rect->x1 - rect->x0 + 1;
+	z->h = rect->y1 - rect->y0 + 1;
+	z->fill = fill;
+	z->timer = 0;
+}
 
 __asm__(".include \"asm/fn/zoomboxTick.s\"");
 

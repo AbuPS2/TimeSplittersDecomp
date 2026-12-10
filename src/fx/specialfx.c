@@ -5,7 +5,11 @@ void spawnfxTick(void);
 void specialfxGroupsTick(void);
 
 typedef struct {
-    unsigned char pad[92];
+    unsigned char pad0[12];
+    float pos[3];
+    float dir[3];
+    float vel[3];
+    unsigned char pad30[44];
 } SpecialFxGroup;
 
 extern SpecialFxGroup fxgroups[];
@@ -76,4 +80,23 @@ __asm__(".include \"asm/fn/specialfxIsOutdoors.s\"");
 __asm__(".include \"asm/fn/specialfxCalcDistSqFromWall.s\"");
 __asm__(".include \"asm/fn/specialfxIsSpace.s\"");
 __asm__(".include \"asm/fn/specialfxGetBestSpawnType.s\"");
-__asm__(".include \"asm/fn/specialfxUpdatePos.s\"");
+void specialfxUpdatePos(SpecialFxGroup *g, float *pos, float *dir, float *vel) {
+    int i;
+    if (g == 0) {
+        return;
+    }
+    for (i = 0; i < 56; i++) {
+        if (g == &fxgroups[i]) {
+            fxgroups[i].pos[0] = pos[0];
+            fxgroups[i].pos[1] = pos[1];
+            fxgroups[i].pos[2] = pos[2];
+            fxgroups[i].dir[0] = dir[0];
+            fxgroups[i].dir[1] = dir[1];
+            fxgroups[i].dir[2] = dir[2];
+            fxgroups[i].vel[0] = vel[0];
+            fxgroups[i].vel[1] = vel[1];
+            fxgroups[i].vel[2] = vel[2];
+            return;
+        }
+    }
+}

@@ -55,6 +55,10 @@ void gameEndLevelSound(void);
 void ingamemenuStart(int p);
 int gameStatusUpdated(void);
 int teamGetScore(int t);
+int UnlockCombo(void);
+void gameLevelCompleted(void);
+int enemyGetNumBases(void);
+u8 *enemyGetBase(int idx);
 void lvEnd(void);
 
 __asm__(".include \"asm/data/game/game.c.0/data.s\"");
@@ -149,7 +153,20 @@ void gmStoryTick(void) {
 __asm__(".include \"asm/fn/gmDeathmatchTick.s\"");
 __asm__(".include \"asm/fn/gmBagTagTick.s\"");
 
-__asm__(".include \"asm/fn/gmCtfTick.s\"");
+void gmCtfTick(void) {
+    if (curgameparms.scorelimit != 0) {
+        int i;
+        for (i = 0; i < 5; i++) {
+            if (teamGetScore(i + 1) == curgameparms.scorelimit) {
+                gameLevelCompleted();
+                break;
+            }
+        }
+    }
+    if (UnlockCombo()) {
+        gameLevelCompleted();
+    }
+}
 
 __asm__(".include \"asm/fn/knockoutSetup.s\"");
 __asm__(".include \"asm/fn/gmKnockOutTick.s\"");
@@ -161,7 +178,18 @@ __asm__(".include \"asm/fn/gmEscortTick.s\"");
 
 __asm__(".include \"asm/fn/getLastStandInfo.s\"");
 
-__asm__(".include \"asm/fn/gmLastStandAllBasesDestroyed.s\"");
+int gmLastStandAllBasesDestroyed(void) {
+    int i;
+    for (i = 0; i < enemyGetNumBases(); i++) {
+        if (*(float *)(enemyGetBase(i) + 532) < 1.0f) {
+            break;
+        }
+    }
+    if (i != 0 && i == enemyGetNumBases()) {
+        return 1;
+    }
+    return 0;
+}
 __asm__(".include \"asm/fn/gmLastStandTick.s\"");
 
 int gameGetRankTeam(int id) {

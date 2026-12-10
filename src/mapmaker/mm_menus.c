@@ -99,6 +99,8 @@ extern int menusize[];
 extern int pagemargins[];
 extern u8 flashalpha;
 extern u8 mmmain_page[];
+extern u8 settings_menu[];
+int menumake(void *boxes, void *m);
 extern WindowInfo window;
 
 void zoomboxGfx(int idx);
@@ -317,7 +319,14 @@ void message_pageTick(void) {
 __asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
 
 __asm__(".include \"asm/fn/mmStartMessage.s\"");
-__asm__(".include \"asm/fn/settings_pageTick.s\"");
+void settings_pageTick(PageInfo *page) {
+    if (joyNewBut(0) & 0x900) {
+        mmExitMenu(page);
+        return;
+    }
+    menutick(page, settings_menu);
+    page->unkc = menumake((void *)page->unk8, settings_menu);
+}
 void mmenterdesc_pageDraw(PageInfo *page) {
     pagebackgroundGfx(page);
     if (mfstate__003b0038 == 1) {

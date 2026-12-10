@@ -10,6 +10,16 @@ extern EnemyBase bases[];
 extern int numEscorts;
 extern void *escort[];
 typedef struct {
+    unsigned char pad0[16];
+    unsigned int flags;
+} EnemyProp;
+
+typedef struct {
+    unsigned char pad0[44];
+    int count;
+} EnemyGroup;
+
+typedef struct {
     int idx;
     unsigned char pad4[676];
     int pad;
@@ -18,8 +28,20 @@ typedef struct {
     int unk698;
     unsigned char pad69c[1000];
     int unka84;
-    unsigned char pada88[4624 - 2696];
+    unsigned char pada88[20];
+    int unka9c;
+    unsigned char padaa0[300];
+    EnemyProp *prop;
+    unsigned char padbd0[8];
+    EnemyGroup *group;
+    unsigned char padbdc[4624 - 3036];
 } EnemyChr;
+
+typedef struct {
+    unsigned char pad0[908];
+    int numrooms;
+    int rooms[227];
+} EnemyPlayer;
 
 typedef struct {
     unsigned char pad0[48];
@@ -31,8 +53,12 @@ typedef struct {
 } Enemy;
 
 extern EnemyChr *chrinfo;
+extern EnemyPlayer *players;
 extern int numactivechars;
+extern int lvnumplayers;
+extern int totactivespawnedchars;
 void specialfxFreeSpawn(int *p);
+void chrClearGuns(EnemyChr *chr);
 int findpadslinked2pad(int pad, int *out, int max);
 int closestpadinlist(float *pos, int n, int *pads);
 
@@ -185,7 +211,22 @@ __asm__(".include \"asm/fn/enemyAIScifiHandler1.s\"");
 __asm__(".include \"asm/fn/enemyAIVillageHandler1.s\"");
 __asm__(".include \"asm/fn/enemyAILaunchHandler1.s\"");
 __asm__(".include \"asm/fn/enemyFiredAt.s\"");
-__asm__(".include \"asm/fn/enemyDeleteNPC.s\"");
+void enemyDeleteNPC(Enemy *e) {
+    EnemyChr *chr = e->chr;
+    EnemyProp *prop;
+    EnemyGroup *group;
+    chr->unka9c = 0;
+    prop = chr->prop;
+    prop->flags = (prop->flags & ~0x21) | 0x80;
+    chrClearGuns(chr);
+    chr->pad = -1;
+    group = chr->group;
+    if (group != 0) {
+        chr->group = 0;
+        totactivespawnedchars--;
+        group->count--;
+    }
+}
 __asm__(".include \"asm/fn/enemyCreateNPC.s\"");
 __asm__(".include \"asm/fn/debugPrintStateInfo.s\"");
 __asm__(".include \"asm/fn/enemyAIFutureLastStandHandler.s\"");
@@ -205,7 +246,17 @@ void enemyRemoveFromExplosionList(void) {
 __asm__(".include \"asm/fn/enemyExplosionNearby.s\"");
 __asm__(".include \"asm/fn/playerCampingDetection.s\"");
 __asm__(".include \"asm/fn/campingPad.s\"");
-__asm__(".include \"asm/fn/enemyRoomDrawn.s\"");
+int enemyRoomDrawn(int room) {
+    int i, j;
+    for (i = 0; i < lvnumplayers; i++) {
+        for (j = 0; j < players[i].numrooms; j++) {
+            if (players[i].rooms[j] == room) {
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
 EnemyBase *enemyGetPadProp(int pad) {
     int i;
     for (i = 0; i < numPickupDrops; i++) {

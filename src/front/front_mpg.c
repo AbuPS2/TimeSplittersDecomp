@@ -284,6 +284,7 @@ int weaponsetAvail(int set);
 int challengeModeAvail(void);
 int levelAvail(int lvl);
 int botsetAvail(int set);
+int selectableTeam(int team);
 int goodiesGetLevels(void);
 int goodiesGetBotSets(void);
 void goodiesGetAvailableChrs(u8 *buf);
@@ -650,7 +651,15 @@ int checkNoGuns(void) {
 __asm__(".include \"asm/fn/weapons_pageTick.s\"");
 __asm__(".include \"asm/fn/chrsets_pageDraw.s\"");
 __asm__(".include \"asm/fn/botsetInit.s\"");
-__asm__(".include \"asm/fn/chrsetDec.s\"");
+void chrsetDec(void) {
+    soundStart(141, 0);
+    do {
+        gv_chrset.value--;
+        if (gv_chrset.value < 0) {
+            gv_chrset.value = 10;
+        }
+    } while (gv_chrset.value < 8 && !botsetAvail(gv_chrset.value));
+}
 void chrsetInc(void) {
     soundStart(141, 0);
     do {
@@ -688,7 +697,18 @@ int countBots(int team) {
     return count;
 }
 __asm__(".include \"asm/fn/selectableTeam.s\"");
-__asm__(".include \"asm/fn/onlyoneselectableteam.s\"");
+int onlyoneselectableteam(void) {
+    int last = 0;
+    int count = 0;
+    int i;
+    for (i = 0; i < 4; i++) {
+        if (selectableTeam(i + 1)) {
+            last = i;
+            count++;
+        }
+    }
+    return (count == 1) ? last + 1 : 0;
+}
 __asm__(".include \"asm/fn/checkOkToGo.s\"");
 __asm__(".include \"asm/fn/drawTeamPlayers.s\"");
 __asm__(".include \"asm/fn/drawTeamBots.s\"");
