@@ -18,6 +18,13 @@ void creditsBgTick(void);
 void creditsBgGfx(void);
 void creditsTextGfx(void);
 void creditsSetQuad(TunnelData *td, int s0, int s1, int quad);
+int dlSetDitherMatrix(int mode);
+int textSelect(int font);
+int textWidth(const char *s);
+int textHeight(const char *s);
+int creditsCalcTextWave(int y);
+void textPrint(int *px, int *py, const char *s, int col);
+void textOutline(int x, int y, const char *s, int col, int outline);
 
 #ifdef VERSION_US110
 __asm__(".include \"asm/data/fx/credits.c.0/data.s\"");
@@ -25,15 +32,24 @@ __asm__(".include \"asm/data/fx/credits.c.0/rodata.s\"");
 __asm__(".include \"asm/data/fx/credits.c.0/sdata.s\"");
 __asm__(".include \"asm/data/fx/credits.c.0/lit4.s\"");
 
+extern CreditsTextEntry creditsText[];
+extern int creditsTextIndex;
+extern int creditsPageSize;
+extern float creditsStartPos;
+extern float creditspagetime;
+extern float creditswaittime;
+extern float creditstexttime;
 extern TunnelData *currenttunneldata;
 extern TunnelData *tunnelDataHead;
+extern int currenttunnelsection;
+extern const char *tunneltexturename[];
 extern float creditstime;
 void creditsTextReset(void);
 void creditsRestartTunnel(void);
 void creditsTextTick(void);
-
-__asm__(".include \"asm/fn/creditsPreload.s\"");
 #else
+extern const char **languages[];
+extern int cur_language;
 CreditsTextEntry creditsText[183] __attribute__((section(".data"))) = {
 	{0x00000000, 0x00000000, 0x00000000, 0x00000004, 0x00000000, 0.0f, 0.0f},
 	{0x00000004, 0x80808080, 0x00000080, 0x00000002, 0x000001f2, 0.0f, 0.0f},
@@ -318,6 +334,7 @@ extern float creditstime;
 void creditsTextReset(void);
 void creditsRestartTunnel(void);
 void creditsTextTick(void);
+#endif
 
 void creditsPreload(void)
 {
@@ -327,7 +344,6 @@ void creditsPreload(void)
 		preloadAddTexName(*p++, 0);
 	} while (--i >= 0);
 }
-#endif
 
 void creditsReset(void)
 {
@@ -399,7 +415,36 @@ float randomsinewaveintensity __attribute__((section(".sdata"))) = 0.0f;
 float creditstime __attribute__((section(".sdata"))) = 0.0f;
 #endif
 
-__asm__(".include \"asm/fn/creditsRestartTunnel.s\"");
+void creditsRestartTunnel(void)
+{
+	int i;
+	int s;
+#ifdef VERSION_US110
+	tunnelDataHead = currenttunneldata;
+	for (i = 38; i >= 0; i--) {
+		currenttunneldata[i].next = &currenttunneldata[i + 1];
+	}
+	currenttunneldata[39].next = 0;
+	for (s = 0; s < 40; s++) {
+		TunnelData *sec = &currenttunneldata[39 - s];
+#else
+	currenttunneldata = tunnelDataHead;
+	for (i = 38; i >= 0; i--) {
+		tunnelDataHead[i].next = &tunnelDataHead[i + 1];
+	}
+	tunnelDataHead[39].next = 0;
+	for (s = 0; s < 40; s++) {
+		TunnelData *sec = &tunnelDataHead[39 - s];
+#endif
+		int next = s + 1;
+		int q;
+		sec->section = s;
+		for (q = 0; q < 12; q++) {
+			creditsSetQuad(sec, s, next, q);
+		}
+	}
+	currenttunnelsection = 0;
+}
 __asm__(".include \"asm/fn/creditsBgReset.s\"");
 __asm__(".include \"asm/fn/creditsBgTick.s\"");
 __asm__(".include \"asm/fn/getCreditTunnelPos.s\"");
@@ -410,7 +455,50 @@ __asm__(".include \"asm/fn/creditsBgGfx.s\"");
 __asm__(".include \"asm/fn/creditsTextReset.s\"");
 __asm__(".include \"asm/fn/creditsTextTick.s\"");
 __asm__(".include \"asm/fn/creditsCalcTextWave.s\"");
+#ifdef VERSION_US110
+void creditsTextGfx(void)
+{
+	int x;
+	int y;
+	int i;
+	dlSetDitherMatrix(0);
+	if (creditspagetime < creditswaittime) {
+		return;
+	}
+	y = (int)creditsStartPos;
+	i = creditsTextIndex;
+	while (creditsText[i].type != 4) {
+		if (creditsText[i].type == 0) {
+			y += creditsText[i].unk0;
+		} else {
+			int tx;
+			const char *str;
+			textSelect(creditsText[i].unk0);
+			str = (const char *)creditsText[i].id;
+			switch (creditsText[i].type) {
+			case 1:
+				tx = 64;
+				break;
+			case 3:
+				tx = 580 - textWidth(str);
+				break;
+			case 2:
+				tx = 320 - textWidth(str) / 2;
+				break;
+			}
+			x = tx + creditsCalcTextWave(y + textHeight(str) / 2);
+			if (!creditsText[i].unk8) {
+				textPrint(&x, &y, str, creditsText[i].unk4);
+			} else {
+				textOutline(x, y, str, creditsText[i].unk4, creditsText[i].unk8);
+			}
+		}
+		i++;
+	}
+}
+#else
 __asm__(".include \"asm/fn/creditsTextGfx.s\"");
+#endif
 
 #ifndef VERSION_US110
 #ifdef VERSION_EU

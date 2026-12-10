@@ -44,6 +44,7 @@ extern void *memAlloc(int size, int flags);
 extern void *memset(void *s, int c, unsigned int n);
 extern void *memcpy(void *dst, const void *src, unsigned int n);
 extern char *strcpy(char *dst, const char *src);
+extern int strcmp(const char *s1, const char *s2);
 extern int memcardFileSize(int size);
 extern void playerprefsNew(int *prefs);
 extern void statsNew(int *stats);
@@ -76,12 +77,60 @@ int *statsGetPlayer(int idx) {
 	return signonarray[s].stats;
 }
 
+extern void signonSet(int idx, int val);
+extern void StatsLifeReset(void *life);
+
 __asm__(
 	".pushsection .text,\"ax\",@progbits\n"
 	"\t.include \"asm/fn/statsDebug.s\"\n"
-	"\t.include \"asm/fn/statsNew.s\"\n"
 	"\t.popsection\n"
 );
+
+typedef struct {
+	int f0;
+	int f1;
+	int f2;
+	int f3;
+	int f4;
+	int f5;
+	int f6;
+	int f7;
+	int f8;
+} StatsRow;
+
+typedef struct {
+	int unk00[80];
+	StatsRow rows[30];
+	int pairs[27][2];
+	unsigned char life[3][396];
+} NewStats;
+
+void statsNew(int *stats) {
+	NewStats *s = (NewStats *)stats;
+	int i;
+	memset(s, 0, 2804);
+	for (i = 79; i >= 0; i--) {
+		s->unk00[i] = 0;
+	}
+	for (i = 0; i < 30; i++) {
+		s->rows[i].f0 = 0;
+		s->rows[i].f8 = 0;
+		s->rows[i].f1 = 0;
+		s->rows[i].f2 = 0;
+		s->rows[i].f3 = 0;
+		s->rows[i].f4 = 0;
+		s->rows[i].f5 = 0;
+		s->rows[i].f6 = 0;
+		s->rows[i].f7 = 0;
+	}
+	for (i = 0; i < 27; i++) {
+		s->pairs[i][0] = 0;
+		s->pairs[i][1] = 0;
+	}
+	StatsLifeReset(s->life[0]);
+	StatsLifeReset(s->life[1]);
+	StatsLifeReset(s->life[2]);
+}
 
 int *settingsGet(void) {
 	return &signonarray[signonGet(0)].settings;
@@ -132,14 +181,45 @@ int signonNew(const char *name) {
 	return -1;
 }
 
-__asm__(
-	".pushsection .text,\"ax\",@progbits\n"
-	"\t.include \"asm/fn/signonFileGetName.s\"\n"
-	"\t.include \"asm/fn/signonGetName.s\"\n"
-	"\t.include \"asm/fn/signonCheckSlot.s\"\n"
-	"\t.include \"asm/fn/signonAddFile.s\"\n"
-	"\t.popsection\n"
-);
+int signonFileGetName(Signon *s, const char *name) {
+	int i;
+	for (i = 0; i < 16; i++) {
+		if (strcmp((const char *)s[i].name, name) == 0) {
+			return i;
+		}
+	}
+	return -1;
+}
+
+int signonGetName(const char *name) {
+	int count = signonCount();
+	int i;
+	for (i = 0; i < count; i++) {
+		if (strcmp((const char *)signonarray[i].name, name) == 0) {
+			return i;
+		}
+	}
+	return -1;
+}
+
+void signonCheckSlot(int *file, int slot) {
+	int done;
+	do {
+		int i;
+		int n;
+		done = 1;
+		n = signonCount();
+		for (i = 0; i < n; i++) {
+			if (signoninfo[i].slot == slot && signoninfo[i].fileid != file[1]) {
+				signonDelete(i);
+				done = 0;
+				break;
+			}
+		}
+	} while (!done);
+}
+
+__asm__(".include \"asm/fn/signonAddFile.s\"");
 
 int signonFileCount(Signon *s) {
 	int i = 0;
@@ -161,11 +241,22 @@ int signonFileSize(void) {
 	return memcardFileSize(0xb790);
 }
 
-__asm__(
-	".pushsection .text,\"ax\",@progbits\n"
-	"\t.include \"asm/fn/signonDelete.s\"\n"
-	"\t.popsection\n"
-);
+void signonDelete(int idx) {
+	int i;
+	for (i = 0; i < 4; i++) {
+		int s = signonGet(i);
+		if (s == idx) {
+			signonSet(i, -1);
+		} else if (s > idx) {
+			signonSet(i, s - 1);
+		}
+	}
+	if (idx < 143) {
+		memcpy(&signonarray[idx], &signonarray[idx + 1], (143 - idx) * sizeof(Signon));
+		memcpy(&signoninfo[idx], &signoninfo[idx + 1], (143 - idx) * sizeof(SignonInfo));
+	}
+	signonarray[143].name[0] = 0;
+}
 
 int signonCount(void) {
     int i;

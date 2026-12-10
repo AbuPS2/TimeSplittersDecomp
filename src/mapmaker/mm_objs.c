@@ -23,16 +23,20 @@ typedef struct MMObj {
 	struct MMObj *next;
 } MMObj;
 
-typedef struct {
+typedef struct TileDef {
 	int pad[6];
 	int cost;
 	int pad2[21];
-	void *unk70;
+	struct TileDef *unk70;
 } TileDef;
 
 typedef struct {
+#ifdef VERSION_US110
+	char *name;
+#else
 	short name_id;
 	short pad;
+#endif
 	int group;
 	int pad2[2];
 } ItemDef;
@@ -83,10 +87,17 @@ MMObj *freeobjs __attribute__((section(".sbss")));
 MMItem *freeitems __attribute__((section(".sbss")));
 int numfreeitems __attribute__((section(".sbss")));
 
+extern MMObj *highlightobj;
+extern int usedobj;
+extern char **languages[];
+extern int cur_language;
+
 void mmFreeSingleObject(MMObj *obj);
 MMItem *mmAllocItem(void);
 void mmFreeItem(MMObj *obj, MMItem *item);
 int mmMapCost(void);
+int mmCalcFileSize(void);
+void mmSetTileLight(MMObj *obj, int a, int b, int col);
 int mmItemListCount(MMItem *list, int type);
 
 int debugitems(void)
@@ -127,6 +138,7 @@ void mmFreeObject(MMObj *obj)
 }
 
 __asm__(".include \"asm/fn/mmPlaceObject.s\"");
+
 __asm__(".include \"asm/fn/mmNewTile.s\"");
 MMItem *mmAllocItem(void)
 {
@@ -140,7 +152,31 @@ MMItem *mmAllocItem(void)
 	}
 	return it;
 }
-__asm__(".include \"asm/fn/mmFreeItem.s\"");
+void mmFreeItem(MMObj *obj, MMItem *item)
+{
+	MMItem *it = freeitems;
+	while (it != 0) {
+		it = it->next;
+	}
+	if (obj != 0) {
+		MMItem *cur = obj->items;
+		MMItem *prev = 0;
+		while (cur != 0 && cur != item) {
+			prev = cur;
+			cur = cur->next;
+		}
+		if (cur == item) {
+			if (prev != 0) {
+				prev->next = item->next;
+			} else {
+				obj->items = item->next;
+			}
+		}
+	}
+	item->next = freeitems;
+	freeitems = item;
+	numfreeitems++;
+}
 
 void mmDuplicateItems(MMObj *src, MMObj *dst)
 {
@@ -240,5 +276,28 @@ void mmItemGroupCount(MMItem *list, int *counts)
 	}
 }
 
+#ifdef VERSION_US110
 __asm__(".include \"asm/fn/mmItemGroupName.s\"");
+#else
+char *mmItemGroupName(int group)
+{
+	int i;
+	switch (group) {
+	case 0:
+		return languages[cur_language][1020];
+	case 5:
+		return languages[cur_language][1021];
+	case 6:
+		return languages[cur_language][1022];
+	case 7:
+		return languages[cur_language][1023];
+	}
+	for (i = 0; i < 20; i++) {
+		if (itemdefs[i].group == group) {
+			return languages[cur_language][itemdefs[i].name_id];
+		}
+	}
+	return 0;
+}
+#endif
 __asm__(".pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection");

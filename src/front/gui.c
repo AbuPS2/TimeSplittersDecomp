@@ -40,6 +40,16 @@ extern int dlSetZB(int mode);
 extern int textSelect(int font);
 extern void textSize(int *w, int *h, const char *str);
 extern void textOutline(int x, int y, const char *str, unsigned int col1, unsigned int col2);
+extern double floor(double x);
+extern void preloadAddTexName(const char *name, int flags);
+extern int sprintf(char *buf, const char *fmt, ...);
+extern char *strchr(const char *s, int c);
+extern unsigned int strlen(const char *s);
+extern int textWidth(const char *s);
+
+extern Font *curfont;
+extern unsigned char fontflags;
+extern Window window;
 
 extern int tickframenum;
 extern int lvlevelnum;
@@ -65,25 +75,7 @@ unsigned char quickflash __attribute__((section(".sdata"))) = 0;
 static const int sdata_5f __attribute__((section(".sdata"))) = 0x5f;
 #endif
 
-__asm__(
-	".pushsection .rodata,\"a\",@progbits\n"
-#ifndef VERSION_US
-	"\t.p2align 3\n"
-	"\t.asciz \"host0:textures/misc/mm_button0%d.qpm\"\n"
-	"\t.p2align 3\n"
-	"\t.asciz \"host0:textures/misc/mm_cursor%d.qpm\"\n"
-#endif
-	"\t.p2align 3\n"
-	"\t.word (hsv2col + 0x11c), (hsv2col + 0x12c), (hsv2col + 0x13c), (hsv2col + 0x14c)\n"
-#ifdef VERSION_US110
-	"\t.word (hsv2col + 0x15c), (hsv2col + 0x168)\n"
-	"\t.asciz \"CAPS OFF\"\n"
-	"\t.p2align 3\n"
-#else
-	"\t.word (hsv2col + 0x15c), (hsv2col + 0x168), 0, 0\n"
-#endif
-	"\t.popsection\n"
-);
+
 
 char buttontex_filenames[5][38] __attribute__((section(".bss")));
 char cursortex_filenames[37][38] __attribute__((section(".bss")));
@@ -99,7 +91,24 @@ void guiFlashAlpha(void)
 	quickflash = (tickframenum & 0x20) ? 128 : 64;
 }
 
+#ifdef VERSION_US
 __asm__(".include \"asm/fn/guiPreload.s\"");
+#else
+void guiPreload(void)
+{
+	int i;
+	for (i = 4; i >= 0; i--) {
+		sprintf(buttontex_filenames[i], "host0:textures/misc/mm_button0%d.qpm", i + 1);
+		preloadAddTexName(buttontex_filenames[i], 0);
+	}
+	for (i = 0; i < 37; i++) {
+		if (lvlevelnum == 103 || (unsigned int)(i - 24) >= 12) {
+			sprintf(cursortex_filenames[i], "host0:textures/misc/mm_cursor%d.qpm", i + 1);
+			preloadAddTexName(cursortex_filenames[i], 0);
+		}
+	}
+}
+#endif
 
 void guiRestart(void)
 {
@@ -119,7 +128,14 @@ void guiReset(void)
 	guiRestart();
 }
 
-__asm__(".include \"asm/fn/guiDrawButton.s\"");
+void guiDrawButton(int x, int y, int idx, int lit)
+{
+	int tex = texnum_text_gfx[idx];
+	int w = thistexbuf->texinfos[tex * 20];
+	int h = thistexbuf->texinfos[tex * 20 + 1];
+	dlSelectTextureKick(tex);
+	dlTextureRectangle(x, y, x + 24, y + 11, 0, 0, w << 4, h << 4, lit ? 0x7f7f7f7f : 0x5f5f5f3f);
+}
 
 int guiGetImageWidth(int idx)
 {
@@ -131,13 +147,66 @@ int guiGetImageHeight(int idx)
 	return thistexbuf->texinfos[cursortexnum[idx] * 20 + 1];
 }
 
-__asm__(".include \"asm/fn/guiDrawImage.s\"");
+void guiDrawImage(int idx, float x, float y, unsigned int col)
+{
+	int tex = cursortexnum[idx];
+	int w = thistexbuf->texinfos[tex * 20];
+	int h = thistexbuf->texinfos[tex * 20 + 1];
+	dlSelectTextureKick(tex);
+	dlTextureRectangleFloat(0, 0, (w - 1) << 4, (h - 1) << 4, col, x, y, x + (float)w, y + (float)h * 0.5f);
+}
 
-__asm__(".include \"asm/fn/hsv2col.s\"");
+unsigned int hsv2col(float h, float s, float v)
+{
+	int i;
+	float fl;
+	float f;
+	int a, b, c, d;
+	while (h >= 360.0f) {
+		h -= 360.0f;
+	}
+	h /= 60.0f;
+	fl = (float)floor((double)h);
+	i = (int)fl;
+	f = h - fl;
+	a = (int)((v * (1.0f - s)) * 127.0f) & 0xff;
+	d = (int)(v * 127.0f) & 0xff;
+	b = (int)((v * (1.0f - (s * f))) * 127.0f) & 0xff;
+	c = (int)((v * (1.0f - (s * (1.0f - f)))) * 127.0f) & 0xff;
+	switch (i) {
+	case 0:
+		return (d << 24) | (c << 16) | (a << 8) | 0x80;
+	case 1:
+		return (b << 24) | (d << 16) | (a << 8) | 0x80;
+	case 2:
+		return (a << 24) | (d << 16) | (c << 8) | 0x80;
+	case 3:
+		return (a << 24) | (b << 16) | (d << 8) | 0x80;
+	case 4:
+		return (c << 24) | (a << 16) | (d << 8) | 0x80;
+	case 5:
+		return (d << 24) | (a << 16) | (b << 8) | 0x80;
+	default:
+		return 0;
+	}
+}
 
-__asm__(".include \"asm/fn/guiHGradient.s\"");
-__asm__(".include \"asm/fn/guiVGradient.s\"");
-__asm__(".include \"asm/fn/guiTriGradient.s\"");
+__asm__(
+	".pushsection .text,\"ax\",@progbits\n"
+	"\t.include \"asm/fn/guiHGradient.s\"\n"
+	"\t.include \"asm/fn/guiVGradient.s\"\n"
+	"\t.include \"asm/fn/guiTriGradient.s\"\n"
+	"\t.popsection\n"
+);
+
+#ifdef VERSION_US110
+__asm__(
+	".pushsection .rodata,\"a\",@progbits\n"
+	"\t.asciz \"CAPS OFF\"\n"
+	"\t.p2align 3\n"
+	"\t.popsection\n"
+);
+#endif
 __asm__(".include \"asm/fn/guiDrawFormattedText.s\"");
 
 void guiDrawBox(int x1, int y1, int x2, int y2, unsigned int col, unsigned int fillcol)

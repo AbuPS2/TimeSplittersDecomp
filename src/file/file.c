@@ -95,7 +95,33 @@ void *fileLoad(const char *name, int flags, int *psize)
 	return buf;
 }
 
-__asm__(".include \"asm/fn/fileLoadTo.s\"");
+int fileLoadTo(const char *name, void *dst, int size)
+{
+	if (numpackfiles != 0) {
+		PackEntry *e = packfileSeek(name);
+		int ret;
+		if (e == 0) {
+			return 0;
+		}
+		ret = e->size;
+		if (e->inflated == 0) {
+			fileLoadCD(pakfilefound->sector + (e->off >> 11), dst, ret);
+			if (displayallfileops != 0) {
+				pause();
+			}
+		} else {
+			int sec = pakfilefound->sector + (e->off >> 11);
+			void *tmp = (unsigned char *)dst + (size & 0xfffffff0U) - ((e->inflated + 15) & 0xfffffff0U);
+			fileLoadCD(sec, tmp, e->inflated);
+			if (displayallfileops != 0) {
+				pause();
+			}
+			ret = fileInflate(tmp, e->inflated, dst);
+		}
+		return ret;
+	}
+	return 0;
+}
 
 void fileSave(const char *name, void *src, int size)
 {

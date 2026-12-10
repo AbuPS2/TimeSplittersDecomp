@@ -66,11 +66,10 @@ __asm__(
 );
 #endif
 
-__asm__(
-	".pushsection .text,\"ax\",@progbits\n"
-	"\t.include \"asm/fn/frontredReset.s\"\n"
-	"\t.popsection\n"
-);
+void frontredReset(void) {
+	for (numlevels = 0; levels[numlevels].name; numlevels++) {
+	}
+}
 
 void frontredEnd(void) {
 }
@@ -91,11 +90,22 @@ void frontredTick(void) {
 	}
 }
 
-__asm__(
-	".pushsection .text,\"ax\",@progbits\n"
-	"\t.include \"asm/fn/frontredGfx.s\"\n"
-	"\t.popsection\n"
-);
+void frontredGfx(void) {
+	int x;
+	int y;
+	int i;
+#ifdef VERSION_US110
+	dlSetBlend(2);
+#else
+	dlSetBlend(1);
+#endif
+	x = window.x0 + 50;
+	y = window.y0 + 50;
+	textPrint(&x, &y, frontred_title, 0x407f7f7fU);
+	for (i = 0; i < numlevels; i++) {
+		textPrint(&x, &y, levels[i].name, (i == curselect) ? 0x7f7f7f7fU : 0x4040407fU);
+	}
+}
 
 #ifdef VERSION_US
 LevelEntry levels[6] = {

@@ -42,7 +42,22 @@ void matrixRotZ(float m[4][4], float ang)
 }
 
 __asm__(".include \"asm/fn/matrixRotZXY.s\"");
-__asm__(".include \"asm/fn/matrixTransRotY.s\"");
+
+void matrixTransRotY(float m[4][4], float tx, float ty, float tz, float ry)
+{
+	float s, c;
+	sceVu0UnitMatrix(m);
+	s = sinf(ry);
+	c = cosf(ry);
+	m[3][2] = tz;
+	m[3][0] = tx;
+	m[3][1] = ty;
+	m[2][0] = s;
+	m[2][2] = c;
+	m[0][2] = -s;
+	m[0][0] = c;
+}
+
 __asm__(".include \"asm/fn/matrixTransRotZXY.s\"");
 
 void matrixTrans(float m[4][4], float x, float y, float z)
@@ -91,10 +106,46 @@ void matrixLookAt(float m[4][4], float eye[3], float target[3], float up[3])
 		target[0] - eye[0], target[1] - eye[1], target[2] - eye[2],
 		up[0], up[1], up[2]);
 }
-__asm__(".include \"asm/fn/matrixPerspective.s\"");
+void matrixPerspective(float m[4][4], float aspect, float fovy, float near, float far)
+{
+	float half = fovy * 0.5f;
+	float df = far - near;
+	float cot = cosf(half) / sinf(half);
+	m[3][3] = 0.0f;
+	m[2][3] = -1.0f;
+	m[0][1] = 0.0f;
+	m[0][2] = 0.0f;
+	m[0][3] = 0.0f;
+	m[1][0] = 0.0f;
+	m[1][1] = cot;
+	m[1][2] = 0.0f;
+	m[1][3] = 0.0f;
+	m[2][0] = 0.0f;
+	m[2][1] = 0.0f;
+	m[3][0] = 0.0f;
+	m[3][1] = 0.0f;
+	m[0][0] = cot / aspect;
+	m[2][2] = -(near + far) / df;
+	m[3][2] = -(near * far * 2.0f) / df;
+}
+
 __asm__(".include \"asm/fn/matrixOrtho.s\"");
 
-__asm__(".include \"asm/fn/matrixVecMul.s\"");
+void matrixVecMul(float m[4][4], float v[3])
+{
+	float tmp[3];
+	float *m0 = &m[0][0];
+	float *m1 = &m[1][0];
+	float *m2 = &m[2][0];
+	float *m3 = &m[3][0];
+	int i;
+	for (i = 0; i < 3; i++) {
+		tmp[i] = v[0] * m0[i] + v[1] * m1[i] + v[2] * m2[i] + m3[i];
+	}
+	for (i = 0; i < 3; i++) {
+		v[i] = tmp[i];
+	}
+}
 __asm__(".include \"asm/fn/matrixVecMulAligned.s\"");
 void matrixVec3Mul4(float m[4][4], float v[3], float out[4])
 {
@@ -108,7 +159,20 @@ void matrixVec3Mul4(float m[4][4], float v[3], float out[4])
 	}
 }
 __asm__(".include \"asm/fn/matrixVec3Mul4Aligned.s\"");
-__asm__(".include \"asm/fn/matrixVecRot.s\"");
+void matrixVecRot(float m[4][4], float v[3])
+{
+	float tmp[3];
+	float *m0 = &m[0][0];
+	float *m1 = &m[1][0];
+	float *m2 = &m[2][0];
+	int i;
+	for (i = 0; i < 3; i++) {
+		tmp[i] = v[0] * m0[i] + v[1] * m1[i] + v[2] * m2[i];
+	}
+	for (i = 0; i < 3; i++) {
+		v[i] = tmp[i];
+	}
+}
 
 __asm__(".include \"asm/fn/matrixVecRotAligned.s\"");
 
@@ -139,7 +203,26 @@ void calInbetweenMatrix(float m1[4][4], float m2[4][4], float out[4][4], float t
 }
 
 __asm__(".include \"asm/fn/matrixroll.s\"");
-__asm__(".include \"asm/fn/matrixLerp.s\"");
+void matrixLerp(float m1[4][4], float m2[4][4], float out[4][4], float t)
+{
+	float s = 1.0f - t;
+	out[0][0] = s * m1[0][0] + t * m2[0][0];
+	out[1][0] = s * m1[1][0] + t * m2[1][0];
+	out[2][0] = s * m1[2][0] + t * m2[2][0];
+	out[3][0] = s * m1[3][0] + t * m2[3][0];
+	out[0][1] = s * m1[0][1] + t * m2[0][1];
+	out[1][1] = s * m1[1][1] + t * m2[1][1];
+	out[2][1] = s * m1[2][1] + t * m2[2][1];
+	out[3][1] = s * m1[3][1] + t * m2[3][1];
+	out[0][2] = s * m1[0][2] + t * m2[0][2];
+	out[1][2] = s * m1[1][2] + t * m2[1][2];
+	out[2][2] = s * m1[2][2] + t * m2[2][2];
+	out[3][2] = s * m1[3][2] + t * m2[3][2];
+	out[0][3] = s * m1[0][3] + t * m2[0][3];
+	out[1][3] = s * m1[1][3] + t * m2[1][3];
+	out[2][3] = s * m1[2][3] + t * m2[2][3];
+	out[3][3] = s * m1[3][3] + t * m2[3][3];
+}
 __asm__(".include \"asm/fn/matrix2Euler.s\"");
 
 #ifndef VERSION_US

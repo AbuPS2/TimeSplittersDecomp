@@ -156,6 +156,7 @@ void zoomboxInit(int idx, int *coords, int flags);
 void zoomboxGfx(int idx);
 void zoomboxTick(int idx);
 void textPrint(int *x, int *y, const char *s, u32 col);
+void textSize(int *w, int *h, const char *s);
 int textWidth(const char *s);
 char *vafmt(const char *fmt, ...);
 FrontBox *frontGetBox(PageInfo *p, int id);
@@ -180,6 +181,10 @@ void main_pageDraw(PageInfo *page);
 static void main_pageTick(PageInfo *page) __asm__("main_pageTick__002073c0");
 
 extern ZoomBox zoomboxes[];
+typedef struct {
+    int x0, x1, xc, w, hw, y0, y1, yc;
+} StWindow;
+extern StWindow window;
 
 #ifdef VERSION_US110
 __asm__(".include \"asm/data/sound/soundtool.c.0/data.s\"");
@@ -202,6 +207,7 @@ extern int envmax[6];
 extern GvVal gv_volume;
 extern Menu main_menu;
 extern MenuItem i0000[12];
+extern PageDef main_page __asm__("main_page__0031e450");
 #else
 #ifdef VERSION_EU
 __asm__(".include \"asm/data/sound/soundtool.c.0/rodata.0000_0218.s\"");
@@ -381,7 +387,9 @@ __asm__(".include \"asm/fn/soundselect_pageDraw.s\"");
 
 __asm__(".include \"asm/fn/soundselect_pageTick.s\"");
 
-#ifndef VERSION_US110
+#ifdef VERSION_US110
+extern PageDef message_page __asm__("message_page__0031e278");
+#else
 PageDef message_page __asm__("message_page__00329538") __attribute__((section(".data"))) = {
     (void (*)(PageInfo *))message_pageTick, (void (*)(PageInfo *))message_pageDraw, 0, 0
 };
@@ -410,7 +418,29 @@ static void message_pageTick(void) {
     }
 }
 
-__asm__(".include \"asm/fn/startMessage.s\"");
+void startMessage(char *msg, u32 col, int (*fn)(void)) {
+    unsigned char *s = (unsigned char *)msg;
+    int i = 0;
+    int w, h;
+    int box[4];
+    int x, y;
+    while (s[i] && i < 1023) {
+        msgbox_msg[i] = s[i];
+        i++;
+    }
+    msgbox_func = fn;
+    msgbox_colour = col;
+    msgbox_msg[i] = 0;
+    textSize(&w, &h, msg);
+    x = window.xc - (w / 2);
+    y = window.yc - (h / 2);
+    box[0] = x;
+    box[1] = y;
+    box[2] = x + w + 16;
+    box[3] = y + h + 6;
+    zoomboxInit(0, box, 10368);
+    frontPageSet(front->numpages, &message_page);
+}
 
 #ifndef VERSION_US110
 DispVal disp_vol __attribute__((section(".data"))) = {
@@ -597,9 +627,6 @@ __asm__(
 );
 #endif
 
-#ifdef VERSION_US110
-__asm__(".include \"asm/fn/soundtoolStart.s\"");
-#else
 void soundtoolStart(void) {
     calcPitches();
     front->numpages = 0;
@@ -609,4 +636,3 @@ void soundtoolStart(void) {
     front->joyflags = 0;
     setcursound(snd.cursound);
 }
-#endif

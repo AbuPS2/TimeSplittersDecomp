@@ -155,16 +155,55 @@ void dlSetFixedRGBA(u32 rgba) {
 }
 
 #ifdef VERSION_US110
-__asm__(
-	".pushsection .text,\"ax\",@progbits\n"
-	"\t.include \"asm/fn/dlSetBlend.s\"\n"
-	"\t.popsection\n"
-	".pushsection .rodata,\"a\",@progbits\n"
-	"\t.p2align 3\n"
-	"\t.word (dlSetBlend + 0xbc), (dlSetBlend + 0xc4), (dlSetBlend + 0xcc), (dlSetBlend + 0xd4)\n"
-	"\t.word (dlSetBlend + 0xdc), 0, 0, 0\n"
-	"\t.popsection\n"
-);
+int dlSetBlend(int mode) {
+    int prev = dlBlendMode;
+    if (mode != prev && mode != -1) {
+        u32 *p = (u32 *)memdbAlloc(80);
+        ((u8 *)gfxtag)[3] = 48;
+        *p = 0x6c048000;
+        gfxtag->next = (u32)p;
+        p++;
+        *p++ = 0x8003;
+        gfxtag->qwc = 5;
+        *p++ = 0x10000000;
+        gfxtag++;
+        *p++ = 14;
+        *p++ = 0;
+        switch (mode) {
+        case 1:
+            *p++ = 136;
+            break;
+        case 2:
+            *p++ = 68;
+            break;
+        case 3:
+            *p++ = 72;
+            break;
+        case 4:
+            *p++ = 100;
+            break;
+        case 5:
+            *p++ = 104;
+            break;
+        }
+        *p++ = fixed_rgba;
+        *p++ = 66;
+        *p++ = 0;
+        *p++ = 0;
+        *p++ = 0;
+        *p++ = 73;
+        *p++ = 0;
+        *p++ = 0;
+        *p++ = 0;
+        *p++ = 59;
+        *p++ = 0;
+        *p++ = 0x140007fc;
+        *p++ = 0x11000000;
+        *p = 0;
+        dlBlendMode = mode;
+    }
+    return prev;
+}
 #else
 int dlSetBlend(int mode) {
     int prev = dlBlendMode;
@@ -246,9 +285,106 @@ void dlSetClip(int x1, int y1, int x2, int y2) {
 __asm__(".include \"asm/fn/dlClearFB.s\"");
 __asm__(".include \"asm/fn/dlSetFBMSK.s\"");
 __asm__(".include \"asm/fn/dlFillRectangle.s\"");
-__asm__(".include \"asm/fn/dlFillRectangleFloat.s\"");
-__asm__(".include \"asm/fn/dlDrawPoint.s\"");
-__asm__(".include \"asm/fn/dlDrawLine.s\"");
+void dlFillRectangleFloat(int rgba, float x1, float y1, float x2, float y2) {
+    u32 *p = (u32 *)memdbAlloc(80);
+    ((u8 *)gfxtag)[3] = 48;
+    *p = 0x6c048000;
+    gfxtag->next = (u32)p;
+    p++;
+    *p++ = 0x8001;
+    *p++ = 0x30274000;
+    *p++ = 1361;
+    *p++ = 0;
+    *p++ = (u32)rgba >> 24;
+    *p++ = (rgba >> 16) & 0xff;
+    *p++ = (rgba >> 8) & 0xff;
+    *p++ = rgba & 0xff;
+    *p++ = (int)(x1 * 16.0f) + 27648;
+#ifdef VERSION_EU
+    *p++ = (int)(y1 * 16.0f) + 30720;
+#else
+    *p++ = (int)(y1 * 16.0f) + 30976;
+#endif
+    *p++ = 0xffffffff;
+    *p++ = 0;
+    *p++ = (int)(x2 * 16.0f) + 27648;
+#ifdef VERSION_EU
+    *p++ = (int)(y2 * 16.0f) + 30720;
+#else
+    *p++ = (int)(y2 * 16.0f) + 30976;
+#endif
+    *p++ = 0xffffffff;
+    *p++ = 0;
+    *p++ = 0x140007fc;
+    gfxtag->qwc = 5;
+    *p++ = 0x11000000;
+    gfxtag++;
+    *p = 0;
+}
+void dlDrawPoint(int x, int y, int rgba) {
+    u32 *p = (u32 *)memdbAlloc(64);
+    ((u8 *)gfxtag)[3] = 48;
+    *p = 0x6c038000;
+    gfxtag->next = (u32)p;
+    p++;
+    *p++ = 0x8001;
+    *p++ = 0x20204000;
+    *p++ = 81;
+    *p++ = 0;
+    *p++ = (u32)rgba >> 24;
+    *p++ = (rgba >> 16) & 0xff;
+    *p++ = (rgba >> 8) & 0xff;
+    *p++ = rgba & 0xff;
+    *p++ = (x << 4) + 27648;
+#ifdef VERSION_EU
+    *p++ = (y << 4) + 30720;
+#else
+    *p++ = (y << 4) + 30976;
+#endif
+    *p++ = 0xffffffff;
+    *p++ = 0;
+    *p++ = 0x140007fc;
+    gfxtag->qwc = 4;
+    *p++ = 0x11000000;
+    gfxtag++;
+    *p = 0;
+}
+void dlDrawLine(int x1, int y1, int x2, int y2, int rgba) {
+    u32 *p = (u32 *)memdbAlloc(80);
+    ((u8 *)gfxtag)[3] = 48;
+    *p = 0x6c048000;
+    gfxtag->next = (u32)p;
+    p++;
+    *p++ = 0x8001;
+    *p++ = 0x3020c000;
+    *p++ = 1301;
+    *p++ = 0;
+    *p++ = (x1 << 4) + 27648;
+#ifdef VERSION_EU
+    *p++ = (y1 << 4) + 30720;
+#else
+    *p++ = (y1 << 4) + 30976;
+#endif
+    *p++ = 0xffffffff;
+    *p++ = 0;
+    *p++ = (u32)rgba >> 24;
+    *p++ = (rgba >> 16) & 0xff;
+    *p++ = (rgba >> 8) & 0xff;
+    *p++ = rgba & 0xff;
+    *p++ = (x2 << 4) + 27648;
+#ifdef VERSION_EU
+    *p++ = (y2 << 4) + 30720;
+#else
+    *p++ = (y2 << 4) + 30976;
+#endif
+    *p++ = 0xffffffff;
+    *p++ = 0;
+    *p++ = 0x140007fc;
+    gfxtag->qwc = 5;
+    *p++ = 0x11000000;
+    gfxtag++;
+    *p = 0;
+}
 __asm__(".include \"asm/fn/dlDrawTriangleStrip.s\"");
 __asm__(".include \"asm/fn/dlTextureRectangle.s\"");
 __asm__(".include \"asm/fn/dlTextureRectangleFloat.s\"");

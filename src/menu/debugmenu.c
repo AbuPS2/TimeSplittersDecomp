@@ -32,6 +32,7 @@ typedef struct {
 
 extern void camSetMode(int mode);
 extern int camGetMode(void);
+extern void debugmenuSetJoyMode(int mode);
 extern void cyclepropview(void);
 extern char *getpropview(void);
 extern void soundStart(int sound, int unk);
@@ -46,6 +47,7 @@ extern int in_message;
 extern void (*in_message_ticker)(void);
 extern Player *currentplayer;
 extern int lvgamenum;
+extern int debugmode;
 
 extern const char sdata_off[];
 char *ontext = (char *)(&in_message_ticker) + 8;
@@ -124,9 +126,21 @@ char *getthirdpersonview(void) {
 	return camGetMode() == 2 ? ontext : offtext;
 }
 
+void cyclepropview(void) {
+	int mode = camGetMode();
+	if (mode >= 4) {
+		if (mode < 6) {
+			currentplayer->viewprop = currentplayer->unk180;
+			camSetMode(9);
+			return;
+		}
+	}
+	currentplayer->viewprop = currentplayer->unk180;
+	camSetMode(4);
+}
+
 __asm__(
 	".pushsection .text,\"ax\",@progbits\n"
-	"\t.include \"asm/fn/cyclepropview.s\"\n"
 	"\t.include \"asm/fn/getpropview.s\"\n"
 	"\t.popsection\n"
 	".pushsection .bss,\"aw\",@nobits\n"

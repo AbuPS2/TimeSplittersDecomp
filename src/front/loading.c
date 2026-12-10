@@ -101,4 +101,37 @@ void loadingTick(void)
 }
 #endif
 
+#ifndef VERSION_US110
 __asm__(".include \"asm/fn/loadingGfx.s\"");
+#else
+void loadingGfx(void)
+{
+	int tex[3];
+	int w, h;
+	int x, y;
+	char buf[2000];
+	int i;
+
+	windowSet(currentplayer->x, currentplayer->y, currentplayer->w, currentplayer->h);
+	windowGfx();
+	for (i = 0; i < 3; i++) {
+		tex[i] = preloadGetTexName(loadingtexfilenames[i])->tex;
+	}
+	dlSetClipTag(1);
+	dlSelectTextureKick(tex[0]);
+	dlTextureRectangle(64, 10, 576, 74, 0, 0, 8192, 2048, 0x7f7f7f7f);
+	dlSelectTextureKick(tex[1]);
+	dlTextureRectangle(64, 74, 576, 138, 0, 0, 8192, 2048, 0x7f7f7f7f);
+	dlSelectTextureKick(tex[2]);
+	dlTextureRectangle(64, 138, 576, 170, 0, 0, 8192, 1024, 0x7f7f7f7f);
+	sprintf(buf, languages[cur_language][854]);
+	textSelect(1);
+	fontflags |= 1;
+	textSize(&w, &h, buf);
+	x = window.centrex - w / 2;
+	y = window.bottom - h - 10;
+	dlSetBlend(1);
+	textPrint(&x, &y, buf, 0x7f7f7f7f);
+	fontflags &= ~1;
+}
+#endif

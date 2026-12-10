@@ -13,10 +13,35 @@ typedef struct {
 	int texnum;
 } TexInfo;
 
+typedef struct {
+	unsigned short x1, y1, x2, y2;
+	signed char yoff, pad;
+} FontChar;
+
+typedef struct {
+	unsigned short w, h;
+	unsigned int pad[9];
+} TextTexBufEntry;
+
+typedef struct {
+	unsigned int pad0;
+	TextTexBufEntry *entries;
+} TextTexBuf;
+
 extern int lvlevelnum;
 extern void preloadAddTexName(const char *name, void *arg);
 extern TexInfo *preloadGetTexName(const char *name);
 extern int textSelect(int idx);
+extern int dlSetDitherMatrix(int mode);
+extern int dlSetZB(int mode);
+extern void dlSelectTextureKick(int tex);
+extern void dlTextureRectangle(int x1, int y1, int x2, int y2, int u1, int v1, int u2, int v2, int rgba);
+extern TextTexBuf *thistexbuf;
+void textSize(int *w, int *h, const char *s);
+#ifdef VERSION_US110
+void textPrint(int *px, int *py, const char *s, int col);
+#endif
+int GetXOffset(const char *s);
 
 extern char h09font[];
 extern char h07font[];
@@ -34,6 +59,10 @@ extern char itckabelgrid[];
 
 extern int h09fontentries;
 extern int h07fontentries;
+extern int newsfontentries;
+extern int squarefontentries;
+extern int itckabelfontentries;
+extern unsigned char text_reset_done __asm__("done.96");
 extern Font *curfont;
 extern char *s_font07;
 extern char *s_newsfont;
@@ -183,11 +212,52 @@ void textRestart(void) {
 #endif
 }
 
-__asm__(
-	".pushsection .text,\"ax\",@progbits\n"
-	"\t.include \"asm/fn/textReset.s\"\n"
-	"\t.popsection\n"
-);
+void textReset(void) {
+	if (!text_reset_done) {
+		typedef struct {
+			unsigned short x1, y1, x2, y2, unk08;
+		} FontChar;
+		FontChar *c;
+		int i;
+		c = (FontChar *)h09font;
+		for (i = 0; i < h09fontentries; i++, c++) {
+			c->x2++;
+			c->y2++;
+			c->x2 -= c->x1;
+			c->y2 -= c->y1;
+		}
+		c = (FontChar *)h07font;
+		for (i = 0; i < h07fontentries; i++, c++) {
+			c->x2++;
+			c->y2++;
+			c->x2 -= c->x1;
+			c->y2 -= c->y1;
+		}
+		c = (FontChar *)newsfont;
+		for (i = 0; i < newsfontentries; i++, c++) {
+			c->x2++;
+			c->y2++;
+			c->x2 -= c->x1;
+			c->y2 -= c->y1;
+		}
+		c = (FontChar *)squarefont;
+		for (i = 0; i < squarefontentries; i++, c++) {
+			c->x2++;
+			c->y2++;
+			c->x2 -= c->x1;
+			c->y2 -= c->y1;
+		}
+		c = (FontChar *)itckabelfont;
+		for (i = 0; i < itckabelfontentries; i++, c++) {
+			c->x2++;
+			c->y2++;
+			c->x2 -= c->x1;
+			c->y2 -= c->y1;
+		}
+		text_reset_done = 1;
+	}
+	textRestart();
+}
 
 void textEnd(void) {
 }
@@ -198,8 +268,27 @@ int textSelect(int idx) {
 	return prev;
 }
 
+typedef struct {
+	int unk00;
+	int unk04;
+	int unk08;
+} FontExtra;
+
+#ifndef VERSION_US110
+typedef struct {
+	unsigned char x;
+	unsigned char w;
+	unsigned char h;
+	unsigned char ch;
+} CapsInfo;
+
+extern unsigned char ascii8to7[];
+extern unsigned char asciicaps[];
+extern CapsInfo capsinfo[];
+#endif
+
 __asm__(
-	".pushsection .text,\"ax\",@progbits\n"
+	"\t.pushsection .text,\"ax\",@progbits\n"
 	"\t.include \"asm/fn/GetXOffset.s\"\n"
 	"\t.include \"asm/fn/textOutline.s\"\n"
 	"\t.include \"asm/fn/textPrint.s\"\n"

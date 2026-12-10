@@ -11,6 +11,40 @@ typedef struct {
 	UnlockDef defs[1];
 } UnlockSet;
 
+typedef struct {
+	int unk0;
+	int unk4;
+} ChallengeStat;
+
+#ifdef VERSION_US110
+typedef struct {
+	char *name;
+	int lvl;
+	int unk8;
+} UnlockStoryEntry;
+#else
+typedef struct {
+	short name_id;
+	short lvl;
+	int unk4;
+	int unk8;
+} UnlockStoryEntry;
+#endif
+
+typedef struct {
+	unsigned char pad0[328];
+	struct {
+		int solo[3];
+		int coop[3];
+		int pad[3];
+	} levels[28];
+	unsigned char pad718[68];
+	ChallengeStat challenges[1];
+} SaveData;
+
+extern int val1;
+extern UnlockStoryEntry storydata[];
+
 extern int botsetAvail(int idx);
 extern int unlockedEx(UnlockDef *def, int mode);
 extern unsigned char *statsGet(void);
@@ -99,22 +133,100 @@ int levelAvailSTORY(int lvl, int mode) {
 	return 1;
 }
 
-__asm__(
-	".pushsection .text,\"ax\",@progbits\n"
-	"\t.include \"asm/fn/levelAvail.s\"\n"
-	"\t.include \"asm/fn/botsetAvail.s\"\n"
-	"\t.popsection\n"
-);
+int levelAvail(int lvl) {
+	switch (lvl) {
+		case 2:
+		case 5:
+		case 8:
+		case 9:
+		case 14:
+		case 21:
+		case 23:
+		case 24:
+		case 27:
+			return levelAvailSTORY(lvl, 0);
+		case 26:
+		case 100:
+		case 103:
+			return 1;
+		case 105:
+			return unlockedEx(&unlock_story789, 0);
+		case 16:
+			return unlockedEx(&unlock_graveyard, 0);
+		case 13:
+			return unlockedEx(&unlock_site, 0);
+		case 11:
+			return unlockedEx(&unlock_streets, 0);
+		case 22:
+			return unlockedEx(&unlock_lab, 0);
+		case 15:
+			return unlockedEx(&unlock_bank, 0);
+		case 17:
+			return unlockedEx(&unlock_spaceship, 0);
+		case 18:
+			return unlockedEx(&unlock_mall, 0);
+		case 10:
+			return unlockedEx(&unlock_compound, 0);
+		case 12:
+			return unlockedEx(&unlock_future, 0);
+	}
+	return 0;
+}
+
+int botsetAvail(int idx) {
+	switch (idx) {
+		case 0:
+			return 1;
+		case 1:
+			return unlockedEx(&unlock_botset1, 0);
+		case 2:
+			return unlockedEx(&unlock_botset2, 0);
+		case 3:
+			return unlockedEx(&unlock_botset3, 0);
+		case 4:
+			return unlockedEx(&unlock_botset4, 0);
+		case 5:
+			return unlockedEx(&unlock_botset5, 0);
+		case 6:
+			return unlockedEx(&unlock_botset6, 0);
+		case 7:
+			return unlockedEx(&unlock_botset7, 0);
+	}
+	return 0;
+}
 
 int challengeModeAvail(void) {
 	return unlockedEx(&unlock_challengemode, 0);
 }
 
-__asm__(
-	".pushsection .text,\"ax\",@progbits\n"
-	"\t.include \"asm/fn/challengeAvail.s\"\n"
-	"\t.popsection\n"
-);
+int challengeAvail(int chal) {
+	int set = chal / 3;
+	int sub = chal % 3;
+	switch ('A' + sub) {
+		case 'A':
+			{
+				int cleared = 0;
+				int i;
+				if (set < 3) {
+					return 1;
+				}
+				for (i = 0; i < set; i++) {
+					SaveData *st = (SaveData *)statsGet();
+					if (st->challenges[i * 3 + 2].unk0 != 0) {
+						cleared++;
+					}
+				}
+				return cleared >= set - 2;
+			}
+		case 'B':
+		case 'C':
+			{
+				SaveData *st = (SaveData *)statsGet();
+				return st->challenges[chal - 1].unk0 != 0;
+			}
+	}
+	return 0;
+}
 
 int unlockedset(UnlockSet *set) {
 	int i;
@@ -127,8 +239,12 @@ int unlockedset(UnlockSet *set) {
 }
 
 __asm__(
-	".pushsection .text,\"ax\",@progbits\n"
+	"\t.pushsection .text,\"ax\",@progbits\n"
 	"\t.include \"asm/fn/unlockedEx.s\"\n"
+	"\t.popsection\n"
+	"\t.pushsection .rodata,\"a\",@progbits\n"
+	"\t.word (unlockedEx + 0x340), (unlockedEx + 0x2d8), (unlockedEx + 0x20c), (unlockedEx + 0x5c)\n"
+	"\t.word (unlockedEx + 0xec), (unlockedEx + 0x17c), (unlockedEx + 0x2e0), 0\n"
 	"\t.popsection\n"
 );
 
@@ -246,41 +362,3 @@ UnlockDef unlock_botset5 = { 2, 0x00180000, 2, 0 };
 UnlockDef unlock_botset6 = { 6, 0, 2, 0 };
 UnlockDef unlock_botset7 = { 6, 24, 2, 0 };
 UnlockDef unlock_challengemode = { 2, 0x001b0000, 2, 0 };
-
-__asm__(
-	".pushsection .rodata,\"a\",@progbits\n"
-	"\t.p2align 4\n"
-	"\t.word (levelAvail + 0x34), (levelAvail + 0x140), (levelAvail + 0x140), (levelAvail + 0x34)\n"
-	"\t.word (levelAvail + 0x140), (levelAvail + 0x140), (levelAvail + 0x34), (levelAvail + 0x34)\n"
-	"\t.word (levelAvail + 0x110), (levelAvail + 0x98), (levelAvail + 0x128), (levelAvail + 0x80)\n"
-	"\t.word (levelAvail + 0x34), (levelAvail + 0xc8), (levelAvail + 0x68), (levelAvail + 0xe0)\n"
-	"\t.word (levelAvail + 0xf8), (levelAvail + 0x140), (levelAvail + 0x140), (levelAvail + 0x34)\n"
-	"\t.word (levelAvail + 0xb0), (levelAvail + 0x34), (levelAvail + 0x34), (levelAvail + 0x140)\n"
-	"\t.word (levelAvail + 0x48), (levelAvail + 0x34), (levelAvail + 0x140), (levelAvail + 0x140)\n"
-	"\t.word (levelAvail + 0x140), (levelAvail + 0x140), (levelAvail + 0x140), (levelAvail + 0x140)\n"
-	"\t.word (levelAvail + 0x140), (levelAvail + 0x140), (levelAvail + 0x140), (levelAvail + 0x140)\n"
-	"\t.word (levelAvail + 0x140), (levelAvail + 0x140), (levelAvail + 0x140), (levelAvail + 0x140)\n"
-	"\t.word (levelAvail + 0x140), (levelAvail + 0x140), (levelAvail + 0x140), (levelAvail + 0x140)\n"
-	"\t.word (levelAvail + 0x140), (levelAvail + 0x140), (levelAvail + 0x140), (levelAvail + 0x140)\n"
-	"\t.word (levelAvail + 0x140), (levelAvail + 0x140), (levelAvail + 0x140), (levelAvail + 0x140)\n"
-	"\t.word (levelAvail + 0x140), (levelAvail + 0x140), (levelAvail + 0x140), (levelAvail + 0x140)\n"
-	"\t.word (levelAvail + 0x140), (levelAvail + 0x140), (levelAvail + 0x140), (levelAvail + 0x140)\n"
-	"\t.word (levelAvail + 0x140), (levelAvail + 0x140), (levelAvail + 0x140), (levelAvail + 0x140)\n"
-	"\t.word (levelAvail + 0x140), (levelAvail + 0x140), (levelAvail + 0x140), (levelAvail + 0x140)\n"
-	"\t.word (levelAvail + 0x140), (levelAvail + 0x140), (levelAvail + 0x140), (levelAvail + 0x140)\n"
-	"\t.word (levelAvail + 0x140), (levelAvail + 0x140), (levelAvail + 0x140), (levelAvail + 0x140)\n"
-	"\t.word (levelAvail + 0x140), (levelAvail + 0x140), (levelAvail + 0x140), (levelAvail + 0x140)\n"
-	"\t.word (levelAvail + 0x140), (levelAvail + 0x140), (levelAvail + 0x140), (levelAvail + 0x140)\n"
-	"\t.word (levelAvail + 0x140), (levelAvail + 0x140), (levelAvail + 0x140), (levelAvail + 0x140)\n"
-	"\t.word (levelAvail + 0x140), (levelAvail + 0x140), (levelAvail + 0x140), (levelAvail + 0x140)\n"
-	"\t.word (levelAvail + 0x140), (levelAvail + 0x140), (levelAvail + 0x140), (levelAvail + 0x140)\n"
-	"\t.word (levelAvail + 0x140), (levelAvail + 0x140), (levelAvail + 0x48), (levelAvail + 0x140)\n"
-	"\t.word (levelAvail + 0x140), (levelAvail + 0x48), (levelAvail + 0x140), (levelAvail + 0x50)\n"
-	"\t.p2align 3\n"
-	"\t.word (botsetAvail + 0x2c), (botsetAvail + 0x34), (botsetAvail + 0x4c), (botsetAvail + 0x64)\n"
-	"\t.word (botsetAvail + 0x7c), (botsetAvail + 0x94), (botsetAvail + 0xac), (botsetAvail + 0xc4)\n"
-	"\t.p2align 3\n"
-	"\t.word (unlockedEx + 0x340), (unlockedEx + 0x2d8), (unlockedEx + 0x20c), (unlockedEx + 0x5c)\n"
-	"\t.word (unlockedEx + 0xec), (unlockedEx + 0x17c), (unlockedEx + 0x2e0), 0\n"
-	"\t.popsection\n"
-);

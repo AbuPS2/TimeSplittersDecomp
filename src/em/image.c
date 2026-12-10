@@ -65,7 +65,41 @@ unsigned char *FindRawData(unsigned char *p) {
 __asm__(
 	".pushsection .text,\"ax\",@progbits\n"
 	"\t.include \"asm/fn/OpenXPM.s\"\n"
-	"\t.include \"asm/fn/RGBGetRow.s\"\n"
+	"\t.popsection\n"
+);
+
+void RGBGetRow(RGBHeader *hdr, unsigned char *dst, int y, int z) {
+	if ((hdr->type & 0xff00) == 256) {
+		int idx = y + z * hdr->ysize;
+		unsigned char *src;
+		unsigned char *optr;
+		memcpy(hdr->rle_buf, bigbuffer + hdr->rowstart[idx], hdr->rowsize[idx]);
+		src = hdr->rle_buf;
+		optr = dst;
+		while (1) {
+			unsigned char pixel = *src++;
+			int count = pixel & 0x7f;
+			if (!count) {
+				return;
+			}
+			if (pixel & 0x80) {
+				while (count--) {
+					*optr++ = *src++;
+				}
+			} else {
+				pixel = *src++;
+				while (count--) {
+					*optr++ = pixel;
+				}
+			}
+		}
+	} else {
+		memcpy(dst, &bigbuffer[z * hdr->xsize * hdr->ysize + y * hdr->xsize + 512], hdr->xsize);
+	}
+}
+
+__asm__(
+	".pushsection .text,\"ax\",@progbits\n"
 	"\t.include \"asm/fn/OpenRGB.s\"\n"
 	"\t.popsection\n"
 );

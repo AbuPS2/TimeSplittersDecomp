@@ -40,6 +40,7 @@ void soundStart(int sound, int vol);
 int sceMtapInit(void);
 int sceMtapPortOpen(int port);
 int scePadInit(int mode);
+int scePadPortClose(int port, int slot);
 int sceMtapGetConnection(int port);
 int scePadGetSlotMax(int port);
 int scePadPortOpen(int port, int slot, void *dma);
@@ -171,7 +172,10 @@ void controllerOpen(Controller *c) {
     }
 }
 #ifdef VERSION_US110
-__asm__(".include \"asm/fn/controllerClose.s\"");
+void controllerClose(Controller *c)
+{
+	scePadPortClose(c->port, c->slot);
+}
 #endif
 __asm__(".include \"asm/fn/controllerTick.s\"");
 
@@ -225,14 +229,99 @@ void joyTick(void)
 	replayTick();
 }
 
-__asm__(".include \"asm/fn/joyBut.s\"");
-__asm__(".include \"asm/fn/joyNewBut.s\"");
-__asm__(".include \"asm/fn/joyReleaseBut.s\"");
-__asm__(".include \"asm/fn/joyClearButs.s\"");
-__asm__(".include \"asm/fn/joyClearAll.s\"");
+int joyBut(int player)
+{
+	Controller *c;
+	if (lvlevelnum != 102 && player >= ilinkGetNumLocalPlayers()) {
+		int n = ilinkGetNumLocalPlayers() - 4;
+		player -= n;
+	}
+	c = &controllers[playercontrollers[player]];
+	return c->buts & ~c->clearbuts;
+}
+
+int joyNewBut(int player)
+{
+	Controller *c;
+	if (lvlevelnum != 102 && player >= ilinkGetNumLocalPlayers()) {
+		int n = ilinkGetNumLocalPlayers() - 4;
+		player -= n;
+	}
+	c = &controllers[playercontrollers[player]];
+	return c->newbuts;
+}
+
+int joyReleaseBut(int player)
+{
+	Controller *c;
+	if (lvlevelnum != 102 && player >= ilinkGetNumLocalPlayers()) {
+		int n = ilinkGetNumLocalPlayers() - 4;
+		player -= n;
+	}
+	c = &controllers[playercontrollers[player]];
+	return c->relbuts;
+}
+
+void joyClearButs(int player, int mask)
+{
+	Controller *c;
+	if (lvlevelnum != 102 && player >= ilinkGetNumLocalPlayers()) {
+		int n = ilinkGetNumLocalPlayers() - 4;
+		player -= n;
+	}
+	c = &controllers[playercontrollers[player]];
+	c->clearbuts |= mask;
+	c->newbuts &= ~mask;
+}
+
+void joyClearAll(int player)
+{
+	int p;
+	Controller *c;
+	if (lvlevelnum != 102 && player >= ilinkGetNumLocalPlayers()) {
+		int n = ilinkGetNumLocalPlayers() - 4;
+		p = player - n;
+	} else {
+		p = player;
+	}
+	joyClearButs(player, 0xffff);
+	c = &controllers[playercontrollers[p]];
+	c->axis0 = 128;
+	c->axis1 = 128;
+	c->axis2 = 128;
+	c->axis3 = 128;
+}
+
 __asm__(".include \"asm/fn/joySetCentreZone.s\"");
-__asm__(".include \"asm/fn/joyGetAxis.s\"");
-__asm__(".include \"asm/fn/joySetShock.s\"");
+
+float joyGetAxis(int player, int axis)
+{
+	Controller *c;
+	if (lvlevelnum != 102 && player >= ilinkGetNumLocalPlayers()) {
+		int n = ilinkGetNumLocalPlayers() - 4;
+		player -= n;
+	}
+	c = &controllers[playercontrollers[player]];
+	switch (axis) {
+	case 0: return joyFixVal(c->axis0, c->centrezone);
+	case 2: return joyFixVal(c->axis1, c->centrezone);
+	case 1: return -joyFixVal(c->axis2, c->centrezone);
+	case 3: return -joyFixVal(c->axis3, c->centrezone);
+	}
+	return 0.0f;
+}
+
+void joySetShock(int player, int left, int right)
+{
+	Controller *c;
+	if (lvlevelnum != 102 && player >= ilinkGetNumLocalPlayers()) {
+		int n = ilinkGetNumLocalPlayers() - 4;
+		player -= n;
+	}
+	c = &controllers[playercontrollers[player]];
+	c->shock_right = (right < 128) ? right : 127;
+	c->shock_left = (left < 128) ? left : 127;
+}
 int joyGetShockLeft(int player)
 {
 	if (lvlevelnum != 102 && player >= ilinkGetNumLocalPlayers()) {

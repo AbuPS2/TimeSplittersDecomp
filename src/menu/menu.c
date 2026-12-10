@@ -162,19 +162,42 @@ void menuitemCalcSize(MenuItem *it, int *sz) {
 	textSize(sz, sz + 1, (char *)text);
 }
 
-__asm__(
-	".pushsection .text,\"ax\",@progbits\n"
-	"\t.include \"asm/fn/menuitemCalcPos.s\"\n"
-	"\t.popsection\n"
-);
-
-__asm__(
-	".pushsection .rodata,\"a\",@progbits\n"
-	"\t.word menuitemCalcPos + 0x28, menuitemCalcPos + 0x30, menuitemCalcPos + 0x38, menuitemCalcPos + 0x50\n"
-	"\t.word menuitemCalcPos + 0x58, menuitemCalcPos + 0x64, menuitemCalcPos + 0x8c, menuitemCalcPos + 0xa4\n"
-	"\t.word menuitemCalcPos + 0xac, menuitemCalcPos + 0xc4\n"
-	"\t.popsection\n"
-);
+int menuitemCalcPos(int align, int x, int sz, int r1, int r2) {
+	int res = 0;
+	switch (align) {
+	case 0:
+		res = x;
+		break;
+	case 1:
+		res = r1 + x;
+		break;
+	case 2:
+		res = (r1 + r2) / 2 + x;
+		break;
+	case 3:
+		res = r2 + x;
+		break;
+	case 4:
+		res = (r1 + x) - sz / 2;
+		break;
+	case 5:
+		res = ((r1 + r2) / 2 + x) - sz / 2;
+		break;
+	case 6:
+		res = (r2 + x) - sz / 2;
+		break;
+	case 7:
+		res = (r1 + x) - sz;
+		break;
+	case 8:
+		res = ((r1 + r2) / 2 + x) - sz;
+		break;
+	case 9:
+		res = (r2 + x) - sz;
+		break;
+	}
+	return res;
+}
 
 void menuitemInit(MenuItem *it) {
 	int sz[2];
@@ -198,11 +221,27 @@ void menuitemInit(MenuItem *it) {
 	it->yalign = 0;
 }
 
-__asm__(
-	".pushsection .text,\"ax\",@progbits\n"
-	"\t.include \"asm/fn/menuStart.s\"\n"
-	"\t.popsection\n"
-);
+void menuEnd(void);
+void focusprev(void);
+
+void menuStart(Menu *m) {
+	int i;
+	int pos;
+	if (debugmenuGetJoyMode() == 1 && !debugmode) {
+		toggledebug();
+	}
+	pos = menu_stackpos;
+	menustack[pos] = m;
+	menu_stackpos = pos + 1;
+	curmenu = m;
+	for (i = 0; i < curmenu->numitems; i++) {
+		menuitemInit(&((MenuItem *)(curmenu + 1))[i]);
+	}
+	if (!curmenu->focus) {
+		focusnext();
+	}
+	joyClearAll(currentplayer->joynum);
+}
 
 void menuEnd(void) {
 	menu_stackpos--;
