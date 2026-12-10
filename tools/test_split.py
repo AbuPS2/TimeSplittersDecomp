@@ -5,6 +5,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from cc import r5900_mult  # noqa: E402
 from elf import find_rom  # noqa: E402
 from report import active_source  # noqa: E402
 from split import code_words, data_asm, function_asm, vu_words  # noqa: E402
@@ -119,6 +120,11 @@ class MultiVersionHelpers(unittest.TestCase):
         self.assertNotIn("int x = 50;", active_source(src, "us"))
         self.assertIn("int x = 50;", active_source(src, "eu"))
         self.assertNotIn("int x = 60;", active_source(src, "eu"))
+
+    def test_r5900_mult_handles_named_registers(self):
+        self.assertIn(".set\tarch=r5900", r5900_mult("\tmult\t$7,$19,$fp"))
+        self.assertIn(".set\tarch=r5900", r5900_mult("\tmultu1\t$sp,$4,$ra"))
+        self.assertEqual(r5900_mult("\tmult\t$4,$3"), "\tmult\t$4,$3")
 
 
 if __name__ == "__main__":
