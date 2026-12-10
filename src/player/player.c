@@ -5,6 +5,8 @@ extern int nexttestfrom;
 extern int nexttestto;
 
 void *memAlloc(int size, int flags);
+void *memset(void *dst, int c, unsigned int n);
+void propDelete(void *prop);
 void playerRestart(void);
 
 __asm__(".include \"asm/data/player/player.c.0/data.s\"");
@@ -18,10 +20,95 @@ __asm__(".include \"asm/data/player/player.c.0/bss.s\"");
 
 void playerprintpos(void) {
 }
-__asm__(".include \"asm/fn/playerSetWindow.s\"");
+
+typedef struct {
+    int pad;
+    int x1;
+    int y1;
+    int x2;
+    int y2;
+} PlayerWin;
+
+typedef struct {
+    unsigned char pad0[48];
+    int *chrs;
+} PlayerChallengeSetup;
+
+typedef struct {
+    unsigned char pad0[116];
+    int chr;
+    unsigned char pad78[2936 - 120];
+} PlayerSignon;
+
+extern int lvnumplayers;
+extern int curgameparms[];
+extern PlayerSignon *signonarray;
+
+int ilinkGetNumLocalPlayers(void);
+int lvGetSkyPropNum(void);
+void propAddPreLoad(int prop);
+PlayerChallengeSetup *challengeGetSetup(void);
+int signonGet(int idx);
+void chrPreload(int chr, int head);
+
+void playerSetWindow(PlayerWin *w) {
+#ifdef VERSION_EU
+    const int h = 255;
+    const int hmid1 = 127;
+    const int hmid2 = 129;
+#else
+    const int h = 223;
+    const int hmid1 = 111;
+    const int hmid2 = 113;
+#endif
+    switch (ilinkGetNumLocalPlayers()) {
+        case 1:
+            w->x1 = 0;
+            w->y1 = 0;
+            w->x2 = 639;
+            w->y2 = h;
+            break;
+        case 2:
+            w->x1 = 0;
+            w->y1 = (w->pad & 1) ? hmid2 : 0;
+            w->x2 = 639;
+            w->y2 = (w->pad & 1) ? h : hmid1;
+            break;
+        case 3:
+        case 4:
+            w->x1 = (w->pad & 1) ? 322 : 0;
+            w->y1 = (w->pad & 2) ? hmid2 : 0;
+            w->x2 = (w->pad & 1) ? 639 : 317;
+            w->y2 = (w->pad & 2) ? h : hmid1;
+            break;
+    }
+}
+
 __asm__(".include \"asm/fn/playerSetStartGun.s\"");
 __asm__(".include \"asm/fn/playerSetStartPos.s\"");
-__asm__(".include \"asm/fn/playerPreload.s\"");
+
+void playerPreload(void) {
+    int sky = lvGetSkyPropNum();
+    int i;
+    if (sky >= 0) {
+        propAddPreLoad(sky);
+    }
+    for (i = 0; i < lvnumplayers; i++) {
+        int chr;
+        if (curgameparms[20] & 0x2000) {
+            chr = 0;
+        } else if (curgameparms[20] & 0x20) {
+            chr = challengeGetSetup()->chrs[0];
+        } else {
+            chr = signonarray[signonGet(i)].chr;
+        }
+        chrPreload(chr, chr);
+    }
+    propAddPreLoad(427);
+    propAddPreLoad(428);
+    propAddPreLoad(429);
+    propAddPreLoad(430);
+}
 __asm__(".include \"asm/fn/playerSetControls.s\"");
 typedef struct {
     unsigned char pad0[292];
@@ -47,7 +134,72 @@ void playerReset(void) {
     }
     playerRestart();
 }
-__asm__(".include \"asm/fn/playerClearGuns.s\"");
+typedef struct {
+    unsigned char pad0[260];
+    int combo;
+    unsigned char pad108[8];
+    int leftclip[15];
+    unsigned char pad140[48];
+    int rightclip[15];
+} PlayerClearChr;
+
+typedef struct {
+    unsigned char pad0[352];
+    PlayerClearChr *chr;
+} PlayerClearProp;
+
+typedef struct {
+    unsigned char pad0[384];
+    PlayerClearProp *prop;
+    unsigned char pad184[20];
+    int leftstate;
+    unsigned char pad19c[8];
+    void *leftgun;
+    unsigned char pad1a8[124];
+    void *leftsub1;
+    void *leftsub2;
+    unsigned char pad22c[44];
+    int rightstate;
+    unsigned char pad25c[8];
+    void *rightgun;
+    unsigned char pad268[124];
+    void *rightsub1;
+    void *rightsub2;
+} PlayerClear;
+
+void playerClearGuns(PlayerPos *player) {
+    PlayerClear *p = (PlayerClear *)player;
+    PlayerClearChr *chr = p->prop->chr;
+    if (p->leftgun != 0) {
+        if (p->leftsub1 != 0) {
+            propDelete(p->leftsub1);
+            p->leftsub1 = 0;
+        }
+        if (p->leftsub2 != 0) {
+            propDelete(p->leftsub2);
+            p->leftsub2 = 0;
+        }
+        propDelete(p->leftgun);
+        p->leftgun = 0;
+    }
+    if (p->rightgun != 0) {
+        if (p->rightsub1 != 0) {
+            propDelete(p->rightsub1);
+            p->rightsub1 = 0;
+        }
+        if (p->rightsub2 != 0) {
+            propDelete(p->rightsub2);
+            p->rightsub2 = 0;
+        }
+        propDelete(p->rightgun);
+        p->rightgun = 0;
+    }
+    p->rightstate = 0;
+    p->leftstate = 0;
+    chr->combo = 0;
+    memset(chr->leftclip, 0, sizeof(chr->leftclip));
+    memset(chr->rightclip, 0, sizeof(chr->rightclip));
+}
 
 void playerDirtyPosReset(void) {
     int i;

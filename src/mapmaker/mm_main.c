@@ -79,6 +79,8 @@ int joyNewBut(int player);
 void mmFreeItem(MmObj *obj, void *item);
 void mmDoPaste(void);
 void mmFreeObject(MmObj *obj);
+int mmMapCost(void);
+int mmItemListCount(void *list, int type);
 
 extern MmMainFront *front;
 extern MmObj *mapobjects;
@@ -208,7 +210,26 @@ void mmClampMouse(int *rect) {
         front->mouse_y = rect[1];
     }
 }
-__asm__(".include \"asm/fn/mmUpdateMapCost.s\"");
+void mmUpdateMapCost(void) {
+    MmObj *obj;
+    mapcost = mmMapCost();
+    flyingobjcost = 0;
+    if (usedobj != 0) {
+        obj = usedobj;
+        do {
+            flyingobjcost += obj->unk8;
+            if (obj->unk0 == 1 && ((MmObjItems *)obj)->items != 0) {
+                flyingobjcost += mmItemListCount(((MmObjItems *)obj)->items, -1);
+            }
+            obj = obj->next;
+        } while (obj != 0);
+    }
+    if (mapcost + flyingobjcost > 5000) {
+        editflags |= 0x400000;
+    } else {
+        editflags &= ~0x400000;
+    }
+}
 int confirmPasteTileNoItems(void) {
     if (joyNewBut(0) & 0x40) {
         MmObj *obj = usedobj;

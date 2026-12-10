@@ -168,13 +168,25 @@ typedef struct {
 } FontInfo;
 
 typedef struct {
-    char pad0[60];
+    u8 pad0[48];
+    int *chrs;
+    u8 pad34[8];
 #ifdef VERSION_US110
     char *name;
 #else
     s16 name_idx;
 #endif
 } ChallengeSetup;
+
+typedef struct {
+#ifdef VERSION_US110
+    char *name;
+    u8 pad[44];
+#else
+    s16 name_idx;
+    u8 pad[42];
+#endif
+} ChrDef;
 
 typedef struct {
 #ifdef VERSION_US110
@@ -192,7 +204,9 @@ typedef struct {
 extern FrontState *front;
 extern MsgBox msgboxes[];
 extern PageDef40 zoomboxes[];
+extern int menuitem_fgcol;
 extern int menuitem_bgcol;
+extern ChrDef chrs[];
 extern MTreeEntry mtree[];
 extern int mtreepos;
 extern short tofocus[4];
@@ -343,6 +357,22 @@ void goodiesGetPlayableChrs(u8 *buf);
 char *getNextGoodieString(void);
 void splitMessageClear(int idx);
 void frontPageSet(int idx, void *def);
+void zoomboxDraw(int x1, int y1, int x2, int y2, int c1, u32 col);
+int textHeight(char *s);
+void SetWindow(int a, int b, int c);
+void frontGfx(void);
+void frontTick(void);
+int signonGet(int idx);
+
+typedef struct {
+    u8 name[32];
+    int prefs[24];
+    u8 pad80[2936 - 128];
+} MpgSignon;
+
+extern MpgSignon *signonarray;
+void fxSelectCharGfx(void);
+void drawCharName(PageInfo *page, int a1, char *name, int a3);
 void pageIn(PageInfo *page);
 int textSelect(int idx);
 int dlSetBlend(int mode);
@@ -695,11 +725,61 @@ void splitMessageStart(int idx, int val, const char *str) {
 void splitMessageClear(int idx) {
     splitmsgs[idx].unk0 = 0;
 }
-__asm__(".include \"asm/fn/splitMessageDraw.s\"");
+void splitMessageDraw(int idx) {
+    SplitMsg *m = &splitmsgs[idx];
+    if (m->unk0 != 0) {
+#ifdef VERSION_EU
+        const int y1 = 72;
+        const int y2 = 183;
+        const int h = 256;
+#else
+        const int y1 = 56;
+        const int y2 = 167;
+        const int h = 224;
+#endif
+        int b[4];
+        b[0] = 80;
+        b[1] = y1;
+        b[2] = 559;
+        b[3] = y2;
+        zoomboxDraw(b[0], b[1], b[2], b[3], 10368, 0x7f7f7f80);
+        {
+            char *s = (char *)m + 4;
+            guiDrawFormattedText((MsgBox *)s, 0, (h - textHeight(s)) / 2, 1, menuitem_fgcol, menuitem_bgcol);
+        }
+    }
+}
 __asm__(".include \"asm/fn/splitMessageTick.s\"");
 __asm__(".include \"asm/fn/SetWindow.s\"");
-__asm__(".include \"asm/fn/splitpageDraw.s\"");
-__asm__(".include \"asm/fn/splitpageTick.s\"");
+void splitpageDraw(PageInfo *page, PageDef40 *def) {
+    int i;
+    for (i = 1; i < frontmpg_numplayers; i++) {
+        frontSet(i);
+        SetWindow(i, frontmpg_numplayers, 1);
+        frontGfx();
+    }
+    frontSet(0);
+    SetWindow(0, frontmpg_numplayers, 1);
+    if (def->draw != 0) {
+        ((void (*)(PageInfo *))def->draw)(page);
+    }
+}
+void splitpageTick(PageInfo *page, PageDef40 *def) {
+    int i;
+    mpg.unk4 &= ~0x100;
+    if (mtree[mtreepos].title != 0) {
+        mpg.unk4 |= 0x100;
+    }
+    frontSet(0);
+    SetWindow(0, frontmpg_numplayers, 0);
+    ((void (*)(PageInfo *))def->tick)(page);
+    for (i = 1; i < frontmpg_numplayers; i++) {
+        frontSet(i);
+        SetWindow(i, frontmpg_numplayers, 0);
+        frontTick();
+    }
+    frontSet(0);
+}
 void splitpageInit(void *def) {
     int i;
     for (i = 1; i < frontmpg_numplayers; i++) {
@@ -1035,7 +1115,21 @@ void tileset_onchange(u16 *val) {
 }
 __asm__(".include \"asm/fn/arcade_pageDraw.s\"");
 __asm__(".include \"asm/fn/arcade_pageTick.s\"");
-__asm__(".include \"asm/fn/storychrsel_pageDraw.s\"");
+void storychrsel_pageDraw(PageInfo *page) {
+    int *prefs = signonarray[signonGet(front->unk0)].prefs;
+    if (front->unk0 > 0) {
+        menuitemHighlight(page);
+    }
+    fxSelectCharGfx();
+    if (mpg_state[front->unk0] == 2) {
+        int chr = prefs[21];
+#ifdef VERSION_US110
+        drawCharName(page, 1, chrs[chr].name, 1);
+#else
+        drawCharName(page, 1, languages[cur_language][chrs[chr].name_idx], 1);
+#endif
+    }
+}
 __asm__(".include \"asm/fn/storychrsel_pageTick.s\"");
 void storychr_pageDraw(PageInfo *page) {
     pagebackgroundGfx(page);
@@ -1144,7 +1238,18 @@ static void story_pageTick(PageInfo *page) {
 
 __asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
 
-__asm__(".include \"asm/fn/challengechr_pageDraw.s\"");
+void challengechr_pageDraw(PageInfo *page) {
+    int chr = challengeGetSetupNum(mpg.challenge)->chrs[0];
+    pagebackgroundGfx(page);
+    fxSelectCharGfx();
+    if (mpg_state[front->unk0] == 2) {
+#ifdef VERSION_US110
+        drawCharName(page, 1, chrs[chr].name, 0);
+#else
+        drawCharName(page, 1, languages[cur_language][chrs[chr].name_idx], 0);
+#endif
+    }
+}
 __asm__(".include \"asm/fn/challengechr_pageTick.s\"");
 __asm__(".include \"asm/fn/challenge_pageDraw.s\"");
 #ifdef VERSION_EU
@@ -1310,7 +1415,39 @@ void frontmpgStoreGoodies(void) {
     goodiesGetAvailableChrs(goodies_availablechrs);
     goodiesGetPlayableChrs(goodies_playablechrs);
 }
-__asm__(".include \"asm/fn/frontmpgNewGoodies.s\"");
+int frontmpgNewGoodies(void) {
+    unsigned int avail[3];
+    unsigned int playable[3];
+    int v;
+    if (goodies_cheats != unlockedcheats) {
+        return 1;
+    }
+    v = goodiesGetLevels();
+    if (goodies_levels != v) {
+        return 1;
+    }
+    v = goodiesGetBotSets();
+    if (goodies_botsets != v) {
+        return 1;
+    }
+    v = goodiesGetMisc();
+    if (goodies_misc != v) {
+        return 1;
+    }
+    goodiesGetAvailableChrs((u8 *)avail);
+    if (avail[0] != ((unsigned int *)goodies_availablechrs)[0] ||
+        avail[1] != ((unsigned int *)goodies_availablechrs)[1] ||
+        avail[2] != ((unsigned int *)goodies_availablechrs)[2]) {
+        return 1;
+    }
+    goodiesGetPlayableChrs((u8 *)playable);
+    if (playable[0] != ((unsigned int *)goodies_playablechrs)[0] ||
+        playable[1] != ((unsigned int *)goodies_playablechrs)[1] ||
+        playable[2] != ((unsigned int *)goodies_playablechrs)[2]) {
+        return 1;
+    }
+    return 0;
+}
 __asm__(".include \"asm/fn/getNextGoodieString.s\"");
 void goodieMessage(char *msg) {
     if (msg == 0) {

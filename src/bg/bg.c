@@ -294,7 +294,33 @@ __asm__(".include \"asm/fn/bgFloorBBIntersection.s\"");
 __asm__(".include \"asm/fn/bgFloorBBIntersectionXZ.s\"");
 __asm__(".include \"asm/fn/bgWallBBIntersection.s\"");
 __asm__(".include \"asm/fn/bgPortalBBIntersection.s\"");
-__asm__(".include \"asm/fn/bgGetNeighbours.s\"");
+int bgGetNeighbours(int room, int *neighbours, int max) {
+    int *rp = levelrooms[room].portals;
+    int n = rp[0];
+    int count = 0;
+    int i, j;
+    if (max < n) {
+        n = max;
+    }
+    for (i = 0; i < n; i++) {
+        BgPortal *portal = levelportals[rp[i + 1]];
+        int other = portal->r1;
+        int found;
+        if (other == room) {
+            other = portal->r2;
+        }
+        found = 0;
+        for (j = 0; j < count; j++) {
+            if (neighbours[j] == other) {
+                found = 1;
+            }
+        }
+        if (!found) {
+            neighbours[count++] = other;
+        }
+    }
+    return count;
+}
 void *bgGetFloors(int room) {
     return levelrooms[room].floors;
 }

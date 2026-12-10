@@ -152,6 +152,10 @@ void soundStart(int sound, int *pos);
 void propSetRoom(Prop *p);
 int propNumBallelsNotBlownUp(void);
 
+extern int viewbg;
+extern Prop *p_roomprops[213][100];
+extern int p_numroomprops[214];
+
 __asm__(".include \"asm/data/prop/prop.c.0/data.s\"");
 __asm__(".include \"asm/data/prop/prop.c.0/rodata.s\"");
 __asm__(".include \"asm/data/prop/prop.c.0/lit4.s\"");
@@ -390,7 +394,25 @@ void propUnattach(Prop *p) {
 __asm__(".include \"asm/fn/propTickBefore.s\"");
 __asm__(".include \"asm/fn/propTickAfter.s\"");
 __asm__(".include \"asm/fn/propTickPlayer.s\"");
-__asm__(".include \"asm/fn/propGfxRoomPreproc.s\"");
+void propGfxRoomPreproc(void) {
+    int i;
+    for (i = 212; i >= 0; i--) {
+        p_numroomprops[i] = 0;
+    }
+    for (i = 0; i < num_props; i++) {
+        Prop *p = &levelprops[i];
+        if (viewbg == 0 && p->type == 2) {
+            continue;
+        }
+        if (p_numroomprops[p->room] < 100
+#ifndef VERSION_US110
+            && (unsigned int)p->room < 214
+#endif
+        ) {
+            p_roomprops[p->room][p_numroomprops[p->room]++] = p;
+        }
+    }
+}
 __asm__(".include \"asm/fn/propGfxRoom.s\"");
 __asm__(".include \"asm/fn/propAttachUpdate.s\"");
 void propSetAttached(Prop *p, Prop *parent, int a2, int a3) {

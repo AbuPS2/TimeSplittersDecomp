@@ -180,7 +180,18 @@ void deletelink(Link *l) {
         numactivehalllinks--;
     }
 }
-__asm__(".include \"asm/fn/deletepad.s\"");
+void deletepad(Pad *p) {
+    int idx = p - levelpads;
+    int i;
+    for (i = 0; i < numlinks; i++) {
+        Link *l = &levellinks[i];
+        if ((l->flags & 1) && (l->from == idx || l->to == idx)) {
+            deletelink(l);
+        }
+    }
+    p->flags &= ~1U;
+    numactivepads--;
+}
 Link *newlink(void) {
     int idx = -1;
     int i;
