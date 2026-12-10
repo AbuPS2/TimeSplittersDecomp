@@ -21,7 +21,8 @@ typedef struct {
 typedef struct {
     int unk00[16];
     int unk40[34];
-    unsigned char padc8[136];
+    float unkc8[33];
+    float unk14c;
     int unk150;
     int unk154;
     int unk158;
@@ -195,7 +196,54 @@ void StatsLifeReset(LifeStats *stats) {
         stats->unk15c[i] = 0;
     }
 }
-__asm__(".include \"asm/fn/StatsAddToLife.s\"");
+extern int gameframe;
+extern int medals[4][3];
+extern float StatsGetGun(int stat, int player, int gun);
+
+void StatsAddToLife(LifeStats *life, int player) {
+    int i;
+    int m;
+    int j;
+
+    life->unk00[1] += gameframe;
+    life->unk00[2] += StatsGet(0, player);
+    life->unk00[3] += StatsGet(1, player);
+    if (StatsGet(5, player) > life->unk00[4]) {
+        life->unk00[4] = StatsGet(5, player);
+    }
+    if (StatsGet(6, player) > life->unk00[5]) {
+        life->unk00[5] = StatsGet(6, player);
+    }
+    if (StatsGet(7, player) > life->unk00[6]) {
+        life->unk00[6] = StatsGet(7, player);
+    }
+    life->unk00[7] += StatsGet(8, player);
+    life->unk00[8] += StatsGet(9, player);
+    ((float *)life->unk00)[9] += StatsGet(13, player);
+    ((float *)life->unk00)[10] += StatsGet(15, player);
+    ((float *)life->unk00)[11] += StatsGet(16, player);
+    ((float *)life->unk00)[12] += StatsGet(17, player);
+    life->unk00[13] += StatsGet(23, player) - StatsGet(24, player);
+    life->unk00[14] += StatsGet(24, player);
+    life->unk00[15] += StatsGet(32, player);
+    for (i = 0; i < 33; i++) {
+        life->unk40[i] += StatsGetGun(0, player, i);
+        life->unkc8[i] += StatsGetGun(3, player, i);
+    }
+    life->unk40[33] += StatsGet(62, player);
+    life->unk14c += StatsGet(63, player);
+    life->unk150 += StatsGet(64, player);
+    *(float *)&life->unk158 += StatsGet(46, player);
+    for (m = 0; m < 48; m++) {
+        for (j = 0; j < 3; j++) {
+            if (medals[player][j] == m &&
+                (unsigned int)(curgameparms.gametype - 6) >= 2 &&
+                !(curgameparms.flags & 0x20)) {
+                life->unk15c[m] = 1;
+            }
+        }
+    }
+}
 __asm__(".include \"asm/fn/StatsGetOverallLifestats.s\"");
 int StatsGetAward(int player, int slot) {
     if (player < 4 && slot < 3) {

@@ -48,8 +48,13 @@ extern Decal *s_Decals;
 extern int s_MovingPropRoom;
 extern int s_MaxNumDecals;
 extern DecalCreateItem s_DecalCreateList[];
+extern Decal *s_pDecalDrawList[];
 
 void decalRemoveFromDrawList(Decal *d);
+int dlSetZB(int zb);
+void dlSetBlend(int mode);
+void dlSetDitherMatrix(int mode);
+void decalDraw(Decal *d, float alpha);
 
 typedef struct {
     int id;
@@ -130,7 +135,23 @@ __asm__(".include \"asm/fn/decalTick.s\"");
 __asm__(".include \"asm/fn/decalDraw.s\"");
 __asm__(".include \"asm/fn/decalGfx.s\"");
 
+#ifdef VERSION_US110
 __asm__(".include \"asm/fn/decalGfxMoving.s\"");
+#else
+void decalGfxMoving(void) {
+    int zb = dlSetZB(2);
+    Decal *d;
+    dlSetBlend(1);
+    dlSetDitherMatrix(2);
+    d = s_pDecalDrawList[s_MovingPropRoom];
+    while (d != 0) {
+        decalDraw(d, d->alpha);
+        d = d->next;
+    }
+    dlSetDitherMatrix(1);
+    dlSetZB(zb);
+}
+#endif
 
 __asm__("	.pushsection .text,\"ax\",@progbits
 	.p2align 3

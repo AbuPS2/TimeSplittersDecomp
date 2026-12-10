@@ -139,7 +139,23 @@ void mmFreeObject(MMObj *obj)
 
 __asm__(".include \"asm/fn/mmPlaceObject.s\"");
 
-__asm__(".include \"asm/fn/mmNewTile.s\"");
+MMObj *mmNewTile(int type, int x, int y, int z, int rot) {
+    MMObj *obj = mmAllocObject();
+    TileDef *t = tiles[type];
+    obj->type = 1;
+    obj->cost = t->cost;
+    obj->tile = t;
+    obj->unk28 = t->unk70;
+    obj->unk2c = t->unk70->unk70;
+    obj->unk30 = t->unk70->unk70->unk70;
+    obj->unk04 = 0;
+    mmSetTileLight(obj, 0, 0, 0x7f7f7f80);
+    obj->x = x;
+    obj->y = y;
+    obj->z = z;
+    obj->rot = rot;
+    return obj;
+}
 MMItem *mmAllocItem(void)
 {
 	MMItem *it = 0;

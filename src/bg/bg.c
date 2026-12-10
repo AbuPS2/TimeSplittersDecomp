@@ -157,7 +157,13 @@ __asm__(".include \"asm/data/bg/bg.c.0/sbss.s\"");
 __asm__(".include \"asm/data/bg/bg.c.0/bss.s\"");
 
 __asm__(".include \"asm/fn/bgLoad.s\"");
-__asm__(".include \"asm/fn/isroomvisible.s\"");
+int isroomvisible(int room) {
+    if (roomdata[*currentplayer][room].maxx >= 0 && roomdata[*currentplayer][room].minx < 640 &&
+        roomdata[*currentplayer][room].minx < roomdata[*currentplayer][room].maxx) {
+        return 1;
+    }
+    return 0;
+}
 
 int isRoomVisibleByAnyPlayer(int room) {
     int i;

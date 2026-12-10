@@ -333,7 +333,13 @@ void gunSetPlayerZoom(GunZoomPlayer *chr, int id) {
 }
 __asm__(".include \"asm/fn/gunUpdate.s\"");
 __asm__(".include \"asm/fn/gunCreatePlayerGun.s\"");
-__asm__(".include \"asm/fn/gunIsLeftGunVisible.s\"");
+int gunIsLeftGunVisible(GunFlashChr *hand) {
+    GunChr *chr = currentplayer->prop->chr;
+    if (gunLeftHandAble((GunHand *)chr) && hand->type != 0 && chr->right.type == guncombos[chr->combo].right) {
+        return 1;
+    }
+    return 0;
+}
 
 void gunDetonateRemoteMines(GunChr *chr) {
     int i;
@@ -446,8 +452,18 @@ int gunRightHandAble(GunHand *g) {
     return 1;
 }
 
-__asm__(".include \"asm/fn/gunLeftHandActive.s\"");
-__asm__(".include \"asm/fn/gunRightHandActive.s\"");
+int gunLeftHandActive(GunHand *g) {
+    if (gunLeftHandAble(g) && guncombos[g->type].left != -1) {
+        return 1;
+    }
+    return 0;
+}
+int gunRightHandActive(GunHand *g) {
+    if (gunRightHandAble(g) && guncombos[g->type].right != -1) {
+        return 1;
+    }
+    return 0;
+}
 
 int gunBothHandsActive(GunHand *g) {
     int left = gunLeftHandActive(g);

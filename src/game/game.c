@@ -209,9 +209,12 @@ void gmEscortSetup(void) {
     }
 }
 
-__asm__(".include \"asm/fn/gmEscorteeReachedDest.s\"");
-
-int gmEscorteeReachedDest(void);
+int gmEscorteeReachedDest(void) {
+    if (escortee_destpad >= 0 && escort[0] != 0 && escort[0]->mode == 8 && escort[0]->data->destpad == escortee_destpad) {
+        return 1;
+    }
+    return 0;
+}
 void gmEscortTick(void) {
     EscortData *data = escort[0]->data;
     int i;

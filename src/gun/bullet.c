@@ -87,8 +87,22 @@ void bulletReset(void) {
 }
 __asm__(".include \"asm/fn/disconnect.s\"");
 
-__asm__(".include \"asm/fn/bulletGetGroupType.s\"");
-__asm__(".include \"asm/fn/bulletTypeExplosive.s\"");
+int bulletGetGroupType(int type) {
+    if (type < 17) {
+        if (type >= 14) {
+            return 1;
+        }
+    }
+    return 0;
+}
+int bulletTypeExplosive(int type) {
+    if (type < 19) {
+        if (type >= 8) {
+            return 1;
+        }
+    }
+    return 0;
+}
 
 __asm__(".include \"asm/fn/addhead.s\"");
 

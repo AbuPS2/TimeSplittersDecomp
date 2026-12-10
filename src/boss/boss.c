@@ -63,8 +63,12 @@ int bossCheckParm(const char *parm) {
     return 0;
 }
 
-__asm__(".include \"asm/fn/bossIsNextParm.s\"");
-int bossIsNextParm(void);
+int bossIsNextParm(void) {
+    if (parmfound > 0 && parmfound + 1 < myargc && myargv[parmfound + 1][0] != '-') {
+        return 1;
+    }
+    return 0;
+}
 
 char *bossGetNextParm(void) {
     if (bossIsNextParm()) {
