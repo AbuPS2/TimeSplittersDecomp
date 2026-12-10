@@ -292,6 +292,7 @@ void gvSetValue(GvVal *gv, int val);
 void menuitemSelect(MenuDef *m, u16 id);
 void pageOut(void);
 void actingsoundStop(int idx);
+char *strcat(char *dst, const char *src);
 extern DispDB db;
 extern int *mmtempbuffer;
 extern u32 unlockedcheats;
@@ -438,7 +439,18 @@ __asm__(".include \"asm/data/front/front_mpg.c.0/bss.s\"");
 void setStates(int s) {
     memset(mpg_state, (unsigned char)s, 4);
 }
-__asm__(".include \"asm/fn/makemtreeTitle.s\"");
+void makemtreeTitle(void) {
+    char *t = mtreetitle;
+    int i;
+    t[0] = '\0';
+    i = mtreepos;
+    do {
+        if (mtree[i].title != 0) {
+            strcat(t, mtree[i].title);
+        }
+        i++;
+    } while (i <= mtreepos);
+}
 void pageRoot(void) {
     mtreepos = 0;
 }

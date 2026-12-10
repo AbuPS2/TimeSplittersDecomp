@@ -12,7 +12,7 @@ typedef struct {
 
 typedef struct {
     int type;
-    unsigned char pad4[60];
+    int clip[15];
     GunFlashInfo *info;
     unsigned char pad44[40];
 } GunFlashChr;
@@ -128,7 +128,16 @@ __asm__(".include \"asm/data/gun/gun.c.0/lit4.s\"");
 __asm__(".include \"asm/data/gun/gun.c.0/sdata.s\"");
 __asm__(".include \"asm/data/gun/gun.c.0/bss.s\"");
 
-__asm__(".include \"asm/fn/gunSetAmmoToMax.s\"");
+void gunSetAmmoToMax(GunChr *chr, int combo) {
+    if (guncombos[combo].left >= 0 && guncombos[combo].left < 30) {
+        int ammotype = guns[guncombos[combo].left].ammotype;
+        chr->ammo[ammotype] = ammoinfo[ammotype].max;
+    }
+    if (guncombos[combo].right >= 0 && guncombos[combo].right < 30) {
+        int ammotype = guns[guncombos[combo].right].ammotype;
+        chr->ammo[ammotype] = ammoinfo[ammotype].max;
+    }
+}
 __asm__(".include \"asm/fn/gunPreload.s\"");
 void gunRestart(void) {
 }
@@ -160,7 +169,27 @@ void changeToComboWithAmmo(GunHand *g) {
         }
     }
 }
-__asm__(".include \"asm/fn/gunReloadCore.s\"");
+int gunReloadCore(GunChr *chr, GunFlashChr *hand) {
+    int ammotype = guns[hand->type].ammotype;
+    int total = chr->ammo[ammotype];
+    int clipsize;
+    if (total == 0) {
+        return 0;
+    }
+    clipsize = guns[hand->type].clipsize;
+    if (clipsize <= 0) {
+        return 0;
+    } else {
+        int cur = hand->clip[ammotype];
+        int add = clipsize - cur;
+        if (total < add) {
+            add = total;
+        }
+        hand->clip[ammotype] = cur + add;
+        chr->ammo[ammotype] -= add;
+        return add;
+    }
+}
 __asm__(".include \"asm/fn/gunReload.s\"");
 __asm__(".include \"asm/fn/gunFireSfx.s\"");
 __asm__(".include \"asm/fn/fireCartridges.s\"");

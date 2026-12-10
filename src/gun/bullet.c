@@ -36,7 +36,14 @@ __asm__(".include \"asm/fn/bulletGetGroupType.s\"");
 __asm__(".include \"asm/fn/bulletTypeExplosive.s\"");
 
 __asm__(".include \"asm/fn/addhead.s\"");
-__asm__(".include \"asm/fn/addtail.s\"");
+
+void addtail(int idx, int group) {
+    Bullet *b = &bullets[idx];
+    bullets[bullettail[group]].next = idx;
+    b->next = -1;
+    b->prev = bullettail[group];
+    bullettail[group] = idx;
+}
 
 Bullet *bulletNew(int type) {
     int group = bulletGetGroupType(type);

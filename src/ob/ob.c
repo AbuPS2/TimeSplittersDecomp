@@ -93,6 +93,8 @@ void obRestart(void) {
     num_instances = 0;
     num_deleted_instances = 0;
 }
+void obRestart(void);
+
 __asm__(".include \"asm/fn/obReset.s\"");
 __asm__(".include \"asm/fn/obMergePolys.s\"");
 __asm__(".include \"asm/fn/obMergeChunkPolys.s\"");
@@ -278,6 +280,13 @@ void obInstSetOverrideCol(ObInst *o, float f, int a, int b, int c) {
     o->c3 = c;
 }
 
-__asm__(".include \"asm/fn/testspecialfillets.s\"");
+void testspecialfillets(int **p) {
+    int n = **p;
+    if (n > 0) {
+        do {
+            n--;
+        } while (n != 0);
+    }
+}
 
 __asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");

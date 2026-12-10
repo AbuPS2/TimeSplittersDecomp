@@ -129,6 +129,7 @@ extern int pagemargins[];
 extern u8 flashalpha;
 extern u8 mmmain_page[];
 extern u8 settings_menu[];
+extern u8 mapsettings_menu[];
 int menumake(void *boxes, void *m);
 extern WindowInfo window;
 
@@ -399,7 +400,17 @@ void mmenterdesc_pageDraw(PageInfo *page) {
     }
 }
 __asm__(".include \"asm/fn/mmenterdesc_pageTick.s\"");
-__asm__(".include \"asm/fn/mapsettings_pageTick.s\"");
+void mapsettings_pageTick(PageInfo *page) {
+    if (joyNewBut(0) & 0x900) {
+        mmExitMenu(page);
+        return;
+    }
+    if ((joyNewBut(0) & 0x40) && page->cur == 3) {
+        mm_mfstate = 0;
+    }
+    menutick(page, mapsettings_menu);
+    page->unkc = menumake((void *)page->unk8, mapsettings_menu);
+}
 __asm__(".include \"asm/fn/testmap_pageDraw.s\"");
 __asm__(".include \"asm/fn/testmap_pageTick.s\"");
 void mapnameedit_pageDraw(PageInfo *page) {

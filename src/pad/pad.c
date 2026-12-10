@@ -181,7 +181,19 @@ void deletelink(Link *l) {
     }
 }
 __asm__(".include \"asm/fn/deletepad.s\"");
-__asm__(".include \"asm/fn/newlink.s\"");
+Link *newlink(void) {
+    int idx = -1;
+    int i;
+    for (i = 0; idx < 0 && i < numlinks; i++) {
+        if (levellinks[i].flags == 0) {
+            idx = i;
+        }
+    }
+    if (idx < 0) {
+        idx = numlinks++;
+    }
+    return &levellinks[idx];
+}
 Link *findlink(Pad *p1, Pad *p2) {
     int n1 = p1 - levelpads;
     int n2 = p2 - levelpads;

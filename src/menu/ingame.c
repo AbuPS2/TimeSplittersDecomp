@@ -83,6 +83,16 @@ void guiRestart(void);
 int soundStart(int sound, int *pos);
 int ilinkGetNumLocalPlayers(void);
 void *memset(void *dst, int c, unsigned int n);
+void ingamemenuRoot(int player);
+void ingamemenuStart(int player);
+void frontSet(int player);
+void timePause(int pause);
+void joyClearAll(int player);
+
+extern IgmItem endgame_page[];
+extern IgmItem mainsetup_page[];
+extern IgmItem pause_page[];
+extern IgmItem scores_page[];
 
 extern IgmParms igmparms[4];
 extern IgmItem mainsetupmenu_items[];
@@ -448,15 +458,57 @@ void ingamemenuReset(void) {
     ingamemenuRestart();
 }
 __asm__(".include \"asm/fn/ingamemenuRoot.s\"");
-__asm__(".include \"asm/fn/setRootPages.s\"");
+void setRootPages(int player) {
+    IgmParms *p = &igmparms[player];
+    p->items[3] = scores_page;
+    p->items[4] = (IgmItem *)&story_page;
+    p->items[5] = (IgmItem *)&challenge_page;
+    p->items[6] = pause_page;
+    p->items[7] = mainsetup_page;
+    p->items[8] = endgame_page;
+    p->items[9] = 0;
+    p->items[0] = 0;
+    p->items[1] = 0;
+    p->items[2] = 0;
+    memset(p->pending, 0, sizeof(p->pending));
+    p->unk2 = 0;
+}
 __asm__(".include \"asm/fn/ingamemenuStart.s\"");
-__asm__(".include \"asm/fn/ingamemenuPause.s\"");
+void ingamemenuPause(int player) {
+    int i;
+    soundStart(222, 0);
+    pauseplayer = player;
+    for (i = 0; i < lvnumplayers; i++) {
+        if (!(igmparms[i].flags & 1)) {
+            ingamemenuStart(i);
+            if (i != player) {
+                igmparms[i].flags |= 2;
+            }
+        }
+    }
+    frontSet(player);
+    timePause(1);
+}
+
 void ingamemenuClear(int player) {
     frontGet(player)->numpages = 0;
     frontGet(player)->joyflags = 0;
     igmparms[player].flags &= ~3;
 }
-__asm__(".include \"asm/fn/ingamemenuExit.s\"");
+
+void ingamemenuExit(int player) {
+    setRootPages(player);
+    if (pauseplayer >= 0 || (igmparms[player].flags & 4)) {
+        soundStart(222, 0);
+        igmparms[player].flags ^= 2;
+        if (igmparms[player].flags & 2) {
+            ingamemenuRoot(player);
+        }
+    } else {
+        ingamemenuClear(player);
+    }
+    joyClearAll(player);
+}
 __asm__(".include \"asm/fn/ingamemenuCheckUnpause.s\"");
 void ingamemenuEnd(void) {
 }
