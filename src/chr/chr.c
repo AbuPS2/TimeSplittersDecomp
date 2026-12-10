@@ -3,7 +3,11 @@
 typedef unsigned char u8;
 
 typedef struct {
+#ifdef VERSION_US110
+    u8 pad[44];
+#else
     u8 pad[40];
+#endif
     float scale;
 } ChrDef;
 
@@ -21,8 +25,22 @@ extern int curgameparms[];
 extern int lvnumplayers;
 extern int numactivechars;
 extern ChrDef chrs[];
+#ifdef VERSION_EU
+extern int s_LastHitPart__003c9c94;
+extern int s_PossibleLastHitPart__003c9c98;
+#define chr_s_LastHitPart s_LastHitPart__003c9c94
+#define chr_s_PossibleLastHitPart s_PossibleLastHitPart__003c9c98
+#elif defined(VERSION_US110)
+extern int s_LastHitPart__003a40f8;
+extern int s_PossibleLastHitPart__003a40fc;
+#define chr_s_LastHitPart s_LastHitPart__003a40f8
+#define chr_s_PossibleLastHitPart s_PossibleLastHitPart__003a40fc
+#else
 extern int s_LastHitPart__003afa2c;
 extern int s_PossibleLastHitPart__003afa30;
+#define chr_s_LastHitPart s_LastHitPart__003afa2c
+#define chr_s_PossibleLastHitPart s_PossibleLastHitPart__003afa30
+#endif
 
 void *memset(void *dst, int c, unsigned int n);
 void *memAlloc(int size, int align);
@@ -49,15 +67,15 @@ void chrEnd(void) {
 }
 
 void chrConfirmLastHitPart(void) {
-    s_LastHitPart__003afa2c = s_PossibleLastHitPart__003afa30;
+    chr_s_LastHitPart = chr_s_PossibleLastHitPart;
 }
 
 int chrGetLastHitPart(void) {
-    return s_LastHitPart__003afa2c;
+    return chr_s_LastHitPart;
 }
 
 void chrSetLastHitPart(int part) {
-    s_LastHitPart__003afa2c = part;
+    chr_s_LastHitPart = part;
 }
 
 __asm__(".include \"asm/fn/chrAddFloorMoveToPos.s\"");

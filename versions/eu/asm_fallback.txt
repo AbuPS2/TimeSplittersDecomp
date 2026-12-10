@@ -1,18 +1,1 @@
 # Partial C units kept on per-version assembly for eu until ported from us
-chr/chr.c
-em/em.c
-front/front.c
-front/front_mpg.c
-front/mcseq.c
-front/zoombox.c
-fx/particle.c
-game/challenge.c
-game/game.c
-gun/bullet.c
-mapmaker/mm_dialogs.c
-mapmaker/mm_main.c
-mapmaker/mm_menus.c
-mcard/mcard.c
-menu/ingame.c
-ob/ob.c
-pad/pad.c

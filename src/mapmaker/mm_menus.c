@@ -76,11 +76,25 @@ typedef struct {
 #define window_w (*(int *)((u8 *)&window + 20))
 
 extern ZoomBox zoomboxes[];
+#ifdef VERSION_EU
+extern char msgbox_msg[] __asm__("msgbox_msg__01fc0480");
+extern int msgbox_state;
+extern int msgbox_colour __asm__("msgbox_colour__003ca234");
+extern int (*msgbox_func)(void) __asm__("msgbox_func__003ca230");
+extern int msgbox_saveflags;
+#elif defined(VERSION_US110)
+extern char msgbox_msg[] __asm__("msgbox_msg__01fbc038");
+extern int msgbox_state;
+extern int msgbox_colour __asm__("msgbox_colour__003a4724");
+extern int (*msgbox_func)(void) __asm__("msgbox_func__003a4720");
+extern int msgbox_saveflags;
+#else
 extern char msgbox_msg[] __asm__("msgbox_msg__01fc3a00");
 extern int msgbox_state;
 extern int msgbox_colour __asm__("msgbox_colour__003b002c");
 extern int (*msgbox_func)(void) __asm__("msgbox_func__003b0028");
 extern int msgbox_saveflags;
+#endif
 typedef struct {
     u8 pad0[32];
     int unk20;
@@ -88,10 +102,25 @@ typedef struct {
 } MmTextBox;
 
 extern u32 editflags;
+#ifdef VERSION_EU
+extern unsigned char mfstate__003ca240;
+#define mm_mfstate mfstate__003ca240
+extern FrontState *front;
+extern MmTextBox *textbox;
+extern int curmapentry __asm__("curmapentry__003ca254");
+#elif defined(VERSION_US110)
+extern unsigned char mfstate__003a4730;
+#define mm_mfstate mfstate__003a4730
+extern FrontState *front;
+extern MmTextBox *textbox;
+extern int curmapentry __asm__("curmapentry__003a4744");
+#else
 extern unsigned char mfstate__003b0038;
+#define mm_mfstate mfstate__003b0038
 extern FrontState *front;
 extern MmTextBox *textbox;
 extern int curmapentry __asm__("curmapentry__003b004c");
+#endif
 void mmClearMap(void);
 void mmInitView(void);
 void stringeditTick(int mode, void *page);
@@ -148,7 +177,13 @@ __asm__(".include \"asm/fn/draw_mi.s\"");
 __asm__(".include \"asm/fn/menuitemmake.s\"");
 __asm__(".include \"asm/fn/menulistmake.s\"");
 __asm__(".include \"asm/fn/menumake.s\"");
+#ifdef VERSION_EU
+static void menutick(PageInfo *page, void *m) __asm__("menutick__0024c6e8");
+#elif defined(VERSION_US110)
+static void menutick(PageInfo *page, void *m) __asm__("menutick__00249d80");
+#else
 static void menutick(PageInfo *page, void *m) __asm__("menutick__0024c3a8");
+#endif
 static void menutick(PageInfo *page, void *m) {
     MenuItem *mi;
     MenuBox *box;
@@ -220,7 +255,13 @@ static void menutick(PageInfo *page, void *m) {
     mmExitMenu(page);
 }
 
+#ifdef VERSION_EU
+static void pagebackgroundGfx(PageInfo *page) __asm__("pagebackgroundGfx__0024c9b0");
+#elif defined(VERSION_US110)
+static void pagebackgroundGfx(PageInfo *page) __asm__("pagebackgroundGfx__0024a048");
+#else
 static void pagebackgroundGfx(PageInfo *page) __asm__("pagebackgroundGfx__0024c670");
+#endif
 static void pagebackgroundGfx(PageInfo *page) {
     FrontBox *b = frontGetBox(page, page->cur);
     if (page->unkc > 0) {
@@ -270,10 +311,22 @@ void mmSetTuneNum(int tune) {
         }
     }
 }
+#ifdef VERSION_EU
+int messageGetState(void) __asm__("messageGetState__0024cc48");
+#elif defined(VERSION_US110)
+int messageGetState(void) __asm__("messageGetState__0024a2e0");
+#else
 int messageGetState(void) __asm__("messageGetState__0024c908");
+#endif
 int messageGetState(void) { return msgbox_state; }
 
+#ifdef VERSION_EU
+void message_pageDraw(void) __asm__("message_pageDraw__0024cc50");
+#elif defined(VERSION_US110)
+void message_pageDraw(void) __asm__("message_pageDraw__0024a2e8");
+#else
 void message_pageDraw(void) __asm__("message_pageDraw__0024c910");
+#endif
 void message_pageDraw(void) {
     zoomboxGfx(0);
     if (zoomboxes[0].closing == 0) {
@@ -281,12 +334,24 @@ void message_pageDraw(void) {
     }
 }
 
+#ifdef VERSION_EU
+int defaultmessagetick(void) __asm__("defaultmessagetick__0024cca8");
+#elif defined(VERSION_US110)
+int defaultmessagetick(void) __asm__("defaultmessagetick__0024a340");
+#else
 int defaultmessagetick(void) __asm__("defaultmessagetick__0024c968");
+#endif
 int defaultmessagetick(void) {
     return ((unsigned int)(joyNewBut(0) & 0x50)) > 0;
 }
 
+#ifdef VERSION_EU
+void message_pageTick(void) __asm__("message_pageTick__0024ccd0");
+#elif defined(VERSION_US110)
+void message_pageTick(void) __asm__("message_pageTick__0024a368");
+#else
 void message_pageTick(void) __asm__("message_pageTick__0024c990");
+#endif
 void message_pageTick(void) {
     int rect[4];
     int res;
@@ -329,7 +394,7 @@ void settings_pageTick(PageInfo *page) {
 }
 void mmenterdesc_pageDraw(PageInfo *page) {
     pagebackgroundGfx(page);
-    if (mfstate__003b0038 == 1) {
+    if (mm_mfstate == 1) {
         stringeditDraw(0, page, 1);
     }
 }

@@ -48,7 +48,9 @@ __asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/data.s\"");
 __asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/rodata.s\"");
 __asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/lit4.s\"");
 __asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/sdata.s\"");
+#if !defined(VERSION_US110) && !defined(VERSION_EU)
 __asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/sdata.p1.s\"");
+#endif
 __asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/sbss.s\"");
 __asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/bss.s\"");
 
@@ -89,7 +91,11 @@ void zoomtileWindow(int x, int y, int w) {
     zoomtilewcx = x;
     zoomtilewcy = y;
     zoomtileww = w;
+#ifdef VERSION_EU
+    zoomtilewh = (w * 256) / 640;
+#else
     zoomtilewh = (w * 224) / 640;
+#endif
     zoomdestframes = 0;
 }
 
@@ -115,7 +121,11 @@ __asm__(".include \"asm/fn/draw_colourslide.s\"");
 __asm__(".include \"asm/fn/makecolourdialog.s\"");
 
 void mapmakercolour_pageDraw(void) {
+#ifdef VERSION_EU
+    zoomboxDraw(54, 66, 313, 219, 10368, 0x7f7f7f7f);
+#else
     zoomboxDraw(54, 50, 313, 171, 10368, 0x7f7f7f7f);
+#endif
 }
 
 __asm__(".include \"asm/fn/mapmakercolour_pageTick.s\"");

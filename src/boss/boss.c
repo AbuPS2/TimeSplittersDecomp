@@ -8,6 +8,8 @@ typedef struct {
 extern unsigned char db[];
 extern int gsdone_sid;
 extern int alarm_activated;
+extern volatile int li5;
+extern int lognum;
 extern int parmfound;
 extern int myargc;
 extern char **myargv;
@@ -17,7 +19,7 @@ extern unsigned char membuffer[];
 void sceGsSwapDBuff(void *dbuff, int buf);
 void sceGsSetHalfOffset(void *draw, short c1, short c2, short dy);
 int strlen(const char *s);
-void iSignalSema(int sid);
+int iSignalSema(int sid);
 void sceDmaSendN(DmaChan *ch, void *addr, int size);
 void bossMake(void);
 void trigMake(void);
@@ -42,6 +44,12 @@ __asm__(".include \"asm/data/boss/boss.c.0/sdata.s\"");
 __asm__(".include \"asm/data/boss/boss.c.0/sbss.s\"");
 __asm__(".include \"asm/data/boss/boss.c.0/bss.s\"");
 
+#ifdef VERSION_US110
+void logevent(int event) {
+    lognum++;
+}
+#endif
+
 __asm__(".include \"asm/fn/bossCheckParm.s\"");
 __asm__(".include \"asm/fn/bossIsNextParm.s\"");
 int bossIsNextParm(void);
@@ -58,6 +66,8 @@ void bossMakeAll(void) {
     trigMake();
 #ifdef VERSION_EU
     memMake(membuffer, 0x1ac4400);
+#elif defined(VERSION_US110)
+    memMake(membuffer, 0x1ae5c00);
 #else
     memMake(membuffer, 0x1ae1c00);
 #endif
@@ -101,16 +111,26 @@ void bossScreenDump(void) {
 __asm__(".include \"asm/fn/cpuMain.s\"");
 void lockupalarm(int id, int time, int arg) {
     alarm_activated = arg;
+#ifdef VERSION_US110
+    li5 = 1;
     iSignalSema(gsdone_sid);
+    li5 = 2;
+#else
+    iSignalSema(gsdone_sid);
+#endif
 }
 __asm__(".include \"asm/fn/gsMain.s\"");
 __asm__(".include \"asm/fn/vblIntHandler.s\"");
 int gsIntHandler(void) {
+#ifdef VERSION_US110
+    logevent(20);
+#endif
     *(volatile unsigned long long *)0x12001000 = 1;
     iSignalSema(gsdone_sid);
     __asm__ volatile(".set push\n\t.set arch=r5900\n\tsync\n\tei\n\t.set pop");
     return 1;
 }
+#ifndef VERSION_US110
 void checkstring(const char *s) {
     int len;
     if (s != 0) {
@@ -122,6 +142,7 @@ void checkstring(const char *s) {
         }
     }
 }
+#endif
 __asm__(".include \"asm/fn/main.s\"");
 __asm__(".include \"asm/fn/clearvram.s\"");
 

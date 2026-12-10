@@ -76,7 +76,9 @@ extern int gamestate;
 extern int gameranksizeteam;
 extern int gameranksizechr;
 
+#if !defined(VERSION_US110) && !defined(VERSION_EU)
 __asm__(".include \"asm/data/game/game.c.0/sdata.p1.s\"");
+#endif
 
 int bagowner __attribute__((section(".sbss")));
 int numkobagpos __attribute__((section(".sbss")));

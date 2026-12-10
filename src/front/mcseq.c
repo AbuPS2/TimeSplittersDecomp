@@ -38,6 +38,7 @@ extern char *strcpy(char *dst, const char *src);
 extern char *strncpy(char *dst, const char *src, unsigned int n);
 extern void zoomboxSet(int id, int *rect, int speed);
 extern void frontPageSet(int idx, void *page);
+extern char *mcseqSlotMakeName(int card);
 extern int mcseqTick(void);
 extern void mcseq_pageDraw(void *);
 extern void mcseq_pageTick(void *);
@@ -96,8 +97,12 @@ char *mcseqSlotGetLongName(void) {
 }
 
 char *mcseqSlotGetShortName(void) {
+#ifdef VERSION_US110
+	return mcseqSlotMakeName(mcseq_curcard);
+#else
 	int skip = strlen(languages[cur_language][1460 / 4]) + 1;
 	return mcseqSlotMakeName(mcseq_curcard) + skip;
+#endif
 }
 
 __asm__(
@@ -171,7 +176,11 @@ void mcseqPollLoop(void) {
 	mcseq_pollcount = 0;
 	if (mcseq_curcard != -1) {
 		mcseq_state = 23;
+#ifdef VERSION_EU
+		pollcounter = 50;
+#else
 		pollcounter = 60;
+#endif
 	} else {
 		mcseq_pollcount = 1;
 	}
@@ -239,6 +248,15 @@ __asm__(
 	"\t.popsection\n"
 );
 
+#if defined(VERSION_US110) || defined(VERSION_EU)
+__asm__(
+	".include \"asm/data/front/mcseq.c.0/data.s\"\n"
+	".include \"asm/data/front/mcseq.c.0/rodata.s\"\n"
+	".include \"asm/data/front/mcseq.c.0/sdata.s\"\n"
+	".include \"asm/data/front/mcseq.c.0/sbss.s\"\n"
+	".include \"asm/data/front/mcseq.c.0/bss.s\"\n"
+);
+#else
 unsigned int mcseq_slotcolours[10] = {
 	0x0a0a2080, 0x002a2a80, 0x180a2080, 0x2a0a0a80,
 	0x180a2080, 0x0a0a2080, 0x002a2a80, 0x2d002a80,
@@ -407,3 +425,4 @@ __asm__(
 	"\t.space 256\n"
 	"\t.popsection\n"
 );
+#endif

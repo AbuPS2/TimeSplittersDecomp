@@ -22,15 +22,29 @@ void memset(void *dst, int val, int size);
 int sprintf(char *s, const char *fmt, ...);
 void emLoadTexture();
 
+#ifdef VERSION_EU
+__asm__(".include \"asm/data/em/em.c.0/data.0000_0530.s\"");
+TexBuf texbuf[5] __attribute__((section(".data"))) = {{0}};
+u32 pTex[38] __attribute__((section(".data"))) = {0};
+#elif defined(VERSION_US110)
+__asm__(".include \"asm/data/em/em.c.0/data.0000_04f0.s\"");
+TexBuf texbuf[5] __attribute__((section(".data"))) = {{0}};
+u32 pTex[38] __attribute__((section(".data"))) = {0};
+#else
 __asm__(".include \"asm/data/em/em.c.0/data.s\"");
 __asm__(".include \"asm/data/em/em.c.0/data.p1.0000_04d0.s\"");
 
 TexBuf texbuf[5] __attribute__((section(".data.p1"))) = {{0}};
 u32 pTex[38] __attribute__((section(".data.p1"))) = {0};
+#endif
 
 TexBuf *thistexbuf __attribute__((section(".sdata"))) = &texbuf[0];
 static int em_sdata_pad __attribute__((section(".sdata"))) = 0;
+#ifdef VERSION_US110
+__asm__(".include \"asm/data/em/em.c.0/sdata.0008_0014.s\"");
+#else
 __asm__(".include \"asm/data/em/em.c.0/sdata.0008_000c.s\"");
+#endif
 
 short texids[5008] __attribute__((section(".bss")));
 

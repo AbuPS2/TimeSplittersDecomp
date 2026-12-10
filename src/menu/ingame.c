@@ -113,6 +113,51 @@ void challenge_pageGfx(void);
 void story_pageGfx(void);
 void main_pageGfx(void);
 
+#ifdef VERSION_US110
+__asm__(".include \"asm/data/menu/ingame.c.0/data.0000_0840.s\"");
+
+static void challenge_pageTick(void);
+static void story_pageTick(void);
+static void main_pageTick(MenuPage *page);
+
+PageDef challenge_page __asm__("challenge_page__0031f7a0") __attribute__((section(".data"))) = {
+    (void (*)(void))challenge_pageTick, challenge_pageGfx, 1, 0
+};
+
+__asm__(".include \"asm/data/menu/ingame.c.0/data.0850_08e0.s\"");
+
+PageDef story_page __asm__("story_page__0031f840") __attribute__((section(".data"))) = {
+    (void (*)(void))story_pageTick, story_pageGfx, 1, 0
+};
+
+__asm__(".include \"asm/data/menu/ingame.c.0/data.08f0_0900.s\"");
+
+PageDef main_page __asm__("main_page__0031f860") __attribute__((section(".data"))) = {
+    (void (*)(void))main_pageTick, main_pageGfx, 0, 0
+};
+#elif defined(VERSION_EU)
+__asm__(".include \"asm/data/menu/ingame.c.0/data.0000_0830.s\"");
+
+static void challenge_pageTick(void);
+static void story_pageTick(void);
+static void main_pageTick(MenuPage *page);
+
+PageDef challenge_page __asm__("challenge_page__0032add0") __attribute__((section(".data"))) = {
+    (void (*)(void))challenge_pageTick, challenge_pageGfx, 1, 0
+};
+
+__asm__(".include \"asm/data/menu/ingame.c.0/data.0840_08d0.s\"");
+
+PageDef story_page __asm__("story_page__0032ae70") __attribute__((section(".data"))) = {
+    (void (*)(void))story_pageTick, story_pageGfx, 1, 0
+};
+
+__asm__(".include \"asm/data/menu/ingame.c.0/data.08e0_08f0.s\"");
+
+PageDef main_page __asm__("main_page__0032ae90") __attribute__((section(".data"))) = {
+    (void (*)(void))main_pageTick, main_pageGfx, 0, 0
+};
+#else
 __asm__(".include \"asm/data/menu/ingame.c.0/data.0000_0830.s\"");
 
 static void challenge_pageTick(void);
@@ -134,10 +179,13 @@ __asm__(".include \"asm/data/menu/ingame.c.0/data.08e0_08f0.s\"");
 PageDef main_page __asm__("main_page__0032ab10") __attribute__((section(".data"))) = {
     (void (*)(void))main_pageTick, main_pageGfx, 0, 0
 };
+#endif
 
 __asm__(".include \"asm/data/menu/ingame.c.0/rodata.s\"");
 __asm__(".include \"asm/data/menu/ingame.c.0/sdata.s\"");
+#if !defined(VERSION_US110) && !defined(VERSION_EU)
 __asm__(".include \"asm/data/menu/ingame.c.0/sdata.p1.s\"");
+#endif
 __asm__(".include \"asm/data/menu/ingame.c.0/sbss.s\"");
 __asm__(".include \"asm/data/menu/ingame.c.0/bss.s\"");
 
@@ -148,7 +196,9 @@ __asm__(".include \"asm/fn/outPage.s\"");
 __asm__(".include \"asm/fn/ingame_menutick.s\"");
 __asm__(".include \"asm/fn/drawRankingsTable.s\"");
 __asm__(".include \"asm/fn/controlOnChange.s\"");
+#ifndef VERSION_US110
 __asm__(".include \"asm/fn/customcontrols_makemenu.s\"");
+#endif
 __asm__(".include \"asm/fn/setupcontrols_pageGfx.s\"");
 __asm__(".include \"asm/fn/setupcontrols_pageTick.s\"");
 void aimmode_onchange(int *val) {

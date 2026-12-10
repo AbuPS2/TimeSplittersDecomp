@@ -169,14 +169,24 @@ typedef struct {
 
 typedef struct {
     char pad0[60];
+#ifdef VERSION_US110
+    char *name;
+#else
     s16 name_idx;
+#endif
 } ChallengeSetup;
 
 typedef struct {
+#ifdef VERSION_US110
+    int id;
+    int unk2;
+    int unk4;
+#else
     s16 id;
     s16 unk2;
     s16 unk4;
     s16 unk6;
+#endif
 } StoryEntry;
 
 extern FrontState *front;
@@ -186,7 +196,16 @@ extern int menuitem_bgcol;
 extern MTreeEntry mtree[];
 extern int mtreepos;
 extern char mtreetitle[];
+#ifdef VERSION_EU
+extern u8 state__003ca130[4];
+#define mpg_state state__003ca130
+#elif defined(VERSION_US110)
+extern u8 state__003a4620[4];
+#define mpg_state state__003a4620
+#else
 extern u8 state__003aff28[4];
+#define mpg_state state__003aff28
+#endif
 extern SplitMsg splitmsgs[];
 typedef struct {
     int value;
@@ -243,8 +262,16 @@ extern PageDef40 nplayers_page;
 extern PageDef40 signonplr_page;
 extern PageDef40 goodies_page;
 extern PageDef40 cheats_page;
+#ifdef VERSION_EU
+extern PageDef40 story_page __asm__("story_page__003551a0");
+extern PageDef40 challenge_page __asm__("challenge_page__00355250");
+#elif defined(VERSION_US110)
+extern PageDef40 story_page __asm__("story_page__00349c00");
+extern PageDef40 challenge_page __asm__("challenge_page__00349cb0");
+#else
 extern PageDef40 story_page __asm__("story_page__00354e08");
 extern PageDef40 challenge_page __asm__("challenge_page__00354eb8");
+#endif
 extern PageDef40 chrplayer_page;
 extern PageDef40 storychrsel_page;
 extern GvVal gv_dispx;
@@ -342,9 +369,69 @@ void drawBotSet(int x, int y);
 void splitpageDraw(PageInfo *page, PageDef40 *def);
 void strncpy(char *dst, const char *src, int n);
 __asm__(".include \"asm/data/front/front_mpg.c.0/data.s\"");
+#ifdef VERSION_US110
+extern char s_cheats_on[];
+extern char s_cheats_menu[];
+extern char s_select[];
+extern char s_select_level[];
+extern char s_select_challenge[];
+extern char s_story[];
+__asm__(
+	"\t.pushsection .rodata,\"a\",@progbits\n"
+	"\t.align 0\n"
+"s_cheats_on:\n"
+	"\t.asciz \"CHEATS ON\"\n"
+	"\t.p2align 3\n"
+	"\t.popsection\n"
+	".include \"asm/data/front/front_mpg.c.0/rodata.0010_0020.s\"\n"
+	"\t.pushsection .rodata,\"a\",@progbits\n"
+	"\t.align 0\n"
+"s_cheats_menu:\n"
+	"\t.asciz \"^1 Cheats Menu\"\n"
+	"\t.p2align 3\n"
+	"\t.popsection\n"
+	".include \"asm/data/front/front_mpg.c.0/rodata.0030_0bc0.s\"\n"
+	"\t.pushsection .rodata,\"a\",@progbits\n"
+	"\t.align 0\n"
+"s_select:\n"
+	"\t.asciz \"^2 Select\"\n"
+	"\t.p2align 3\n"
+	"\t.popsection\n"
+	".include \"asm/data/front/front_mpg.c.0/rodata.0bd0_0dd8.s\"\n"
+	"\t.pushsection .rodata,\"a\",@progbits\n"
+	"\t.align 0\n"
+"s_select_level:\n"
+	"\t.asciz \"Select Level\"\n"
+	"\t.p2align 3\n"
+	"\t.popsection\n"
+	".include \"asm/data/front/front_mpg.c.0/rodata.0de8_0e30.s\"\n"
+	"\t.pushsection .rodata,\"a\",@progbits\n"
+	"\t.align 0\n"
+"s_select_challenge:\n"
+	"\t.asciz \"Select Challenge\"\n"
+	"\t.p2align 3\n"
+	"\t.popsection\n"
+	".include \"asm/data/front/front_mpg.c.0/rodata.0e48_1430.s\"\n"
+	".include \"asm/data/front/front_mpg.c.0/rodata.p1.s\"\n"
+);
+#else
 __asm__(".include \"asm/data/front/front_mpg.c.0/rodata.s\"");
+#endif
 __asm__(".include \"asm/data/front/front_mpg.c.0/lit4.s\"");
+#ifdef VERSION_US110
+__asm__(
+	".include \"asm/data/front/front_mpg.c.0/sdata.0000_00cc.s\"\n"
+	"\t.pushsection .sdata,\"aw\",@progbits\n"
+	"\t.align 0\n"
+"s_story:\n"
+	"\t.asciz \"STORY\"\n"
+	"\t.p2align 2\n"
+	"\t.popsection\n"
+	".include \"asm/data/front/front_mpg.c.0/sdata.00d4_0174.s\"\n"
+);
+#else
 __asm__(".include \"asm/data/front/front_mpg.c.0/sdata.s\"");
+#endif
 __asm__(".include \"asm/data/front/front_mpg.c.0/sbss.s\"");
 __asm__(".include \"asm/data/front/front_mpg.c.0/bss.s\"");
 
@@ -380,7 +467,13 @@ void pageSet(void *title, void *def) {
     mtree[mtreepos].def = def;
     pageSetTitle(title);
 }
+#ifdef VERSION_EU
+static void menutick(PageInfo *page, MenuDef *m) __asm__("menutick__00230558");
+#elif defined(VERSION_US110)
+static void menutick(PageInfo *page, MenuDef *m) __asm__("menutick__0022f2b0");
+#else
 static void menutick(PageInfo *page, MenuDef *m) __asm__("menutick__00230238");
+#endif
 static void menutick(PageInfo *page, MenuDef *m) {
     MenuItem *mi;
     MenuBox *box;
@@ -478,13 +571,23 @@ static void menutick(PageInfo *page, MenuDef *m) {
 
 __asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
 
+#ifdef VERSION_EU
+static void pagebackgroundGfx(PageInfo *page) __asm__("pagebackgroundGfx__002309a8");
+#elif defined(VERSION_US110)
+static void pagebackgroundGfx(PageInfo *page) __asm__("pagebackgroundGfx__0022f700");
+#else
 static void pagebackgroundGfx(PageInfo *page) __asm__("pagebackgroundGfx__00230688");
+#endif
 static void pagebackgroundGfx(PageInfo *page) {
     int oldtext = textSelect(4);
     int rect[4];
     PageDef40 *def;
     int mode;
+#ifdef VERSION_US110
+    dlSetBlend(2);
+#else
     dlSetBlend(1);
+#endif
     dlSetClip(window.x, window.y, window.w, window.h);
     if (rect[2] - rect[0] < 240) {
         rect[2] = rect[0] + 240;
@@ -508,10 +611,17 @@ static void pagebackgroundGfx(PageInfo *page) {
             rect[1] = window.y + b->y + 1;
             rect[2] = window.x + b->x + b->w;
             rect[3] = window.y + b->y + extra - 1;
+#ifdef VERSION_US110
+            dlSetBlend(3);
+            guiHGradient(window.x, rect[1], rect[0] + (b->w >> 1), rect[3], 0x28285040, 0, 128);
+            guiHGradient(rect[0] + (b->w >> 1), rect[1], window.w, rect[3], 0x28285040, 128, 0);
+            dlSetBlend(2);
+#else
             dlSetBlend(2);
             guiHGradient(window.x, rect[1], rect[0] + (b->w >> 1), rect[3], 0x28285040, 0, 128);
             guiHGradient(rect[0] + (b->w >> 1), rect[1], window.w, rect[3], 0x28285040, 128, 0);
             dlSetBlend(1);
+#endif
         }
     }
     if (page->def != &characterselect_page && page->def != &storychr_page && page->def != &nplayers_page) {
@@ -538,7 +648,11 @@ static void pagebackgroundGfx(PageInfo *page) {
                 char *s;
                 fontflags |= 1;
                 textSelect(1);
+#ifdef VERSION_US110
+                s = s_cheats_on;
+#else
                 s = languages[cur_language][407];
+#endif
                 x = window.w - 111;
                 textOutline(x - (textWidth(s) / 2), 26, s, col, 20608);
                 fontflags &= ~1;
@@ -575,18 +689,34 @@ void musicvolume_onchange(void) {
 }
 char *cheatOption(int idx) {
     if (idx != 0) {
+#ifdef VERSION_US110
+        return s_cheats_menu;
+#else
         return languages[cur_language][134];
+#endif
     }
     return 0;
 }
+#ifdef VERSION_EU
+int messageGetState(int idx) __asm__("messageGetState__002315e0");
+#elif defined(VERSION_US110)
+int messageGetState(int idx) __asm__("messageGetState__00230308");
+#else
 int messageGetState(int idx) __asm__("messageGetState__002312c0");
+#endif
 int messageGetState(int idx) {
     return msgboxes[idx].state;
 }
 
 __asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
 
+#ifdef VERSION_EU
+void message_pageDraw(void) __asm__("message_pageDraw__00231600");
+#elif defined(VERSION_US110)
+void message_pageDraw(void) __asm__("message_pageDraw__00230328");
+#else
 void message_pageDraw(void) __asm__("message_pageDraw__002312e0");
+#endif
 void message_pageDraw(void) {
     MsgBox *mb = &msgboxes[front->unk0];
     zoomboxGfx(front->unk0);
@@ -597,14 +727,26 @@ void message_pageDraw(void) {
 
 __asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
 
+#ifdef VERSION_EU
+int defaultmessagetick(int pad) __asm__("defaultmessagetick__002316a8");
+#elif defined(VERSION_US110)
+int defaultmessagetick(int pad) __asm__("defaultmessagetick__002303d0");
+#else
 int defaultmessagetick(int pad) __asm__("defaultmessagetick__00231388");
+#endif
 int defaultmessagetick(int pad) {
     return (unsigned int)(joyNewBut(pad) & 0x50) > 0;
 }
 
 __asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
 
+#ifdef VERSION_EU
+void message_pageTick(void) __asm__("message_pageTick__002316d0");
+#elif defined(VERSION_US110)
+void message_pageTick(void) __asm__("message_pageTick__002303f8");
+#else
 void message_pageTick(void) __asm__("message_pageTick__002313b0");
+#endif
 void message_pageTick(void) {
     MsgBox *mb = &msgboxes[front->unk0];
     if (mb->func) {
@@ -775,7 +917,11 @@ void characterselect_pageDraw(PageInfo *page) {
     splitpageDraw(page, &chrplayer_page);
 }
 void characterselect_pageDrawAfter(void) {
+#ifdef VERSION_EU
+    windowSet(0, 0, 639, 255);
+#else
     windowSet(0, 0, 639, 223);
+#endif
     dlSetClip(window.x, window.y, window.w, window.h);
     windowGfx();
     drawLittleGuys();
@@ -814,7 +960,11 @@ void storeGameModeOptions(int idx) {
 }
 void arcadeoptions_pageDraw(PageInfo *page) {
     pagebackgroundGfx(page);
+#ifdef VERSION_EU
+    drawBotSet(364, 240);
+#else
     drawBotSet(364, 206);
+#endif
 }
 __asm__(".include \"asm/fn/arcadeoptions_pageTick.s\"");
 void cheatOnChange(int *val) {
@@ -853,12 +1003,22 @@ void storychr_pageDraw(PageInfo *page) {
 __asm__(".include \"asm/fn/storychr_pageTick.s\"");
 __asm__(".include \"asm/fn/story_pageDraw.s\"");
 __asm__(".include \"asm/fn/storyDifficultyAvail.s\"");
+#ifdef VERSION_EU
+static void story_pageTick(PageInfo *page) __asm__("story_pageTick__0023c228");
+#elif defined(VERSION_US110)
+static void story_pageTick(PageInfo *page) __asm__("story_pageTick__0023a5d0");
+#else
 static void story_pageTick(PageInfo *page) __asm__("story_pageTick__0023bee8");
+#endif
 static void story_pageTick(PageInfo *page) {
     MenuItem *mi = menuitem(&story_menu, page->cur);
     int prev, next;
     mtree[mtreepos - 1].title = 0;
+#ifdef VERSION_US110
+    pageSet(s_select_level, &story_page);
+#else
     pageSet(languages[cur_language][121], &story_page);
+#endif
     frontfxTick(0);
     if (!storyDifficultyAvail(mpg.story_lvl, 1)) {
         i0440[2].itemflags |= 0x40;
@@ -875,7 +1035,11 @@ static void story_pageTick(PageInfo *page) {
         int cur = page->cur;
         if (cur < 5) {
             if (cur >= 2 && !(i0440[cur - 1].itemflags & 0x40)) {
+#ifdef VERSION_US110
+                txt = s_select;
+#else
                 txt = languages[cur_language][128];
+#endif
             }
         }
         i0440[5].text = txt;
@@ -921,7 +1085,11 @@ static void story_pageTick(PageInfo *page) {
         } else {
             int cur = page->cur;
             if (cur >= 2 && cur < 5 && !(mi->itemflags & 0x40)) {
+#ifdef VERSION_US110
+                mtree[mtreepos].title = s_story;
+#else
                 mtree[mtreepos].title = languages[cur_language][258];
+#endif
                 frontPageSet(0, &storychr_page);
                 setStates(1);
                 pageIn(page);
@@ -938,14 +1106,28 @@ __asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
 __asm__(".include \"asm/fn/challengechr_pageDraw.s\"");
 __asm__(".include \"asm/fn/challengechr_pageTick.s\"");
 __asm__(".include \"asm/fn/challenge_pageDraw.s\"");
+#ifdef VERSION_EU
+static void challenge_pageTick(PageInfo *page) __asm__("challenge_pageTick__0023cb48");
+#elif defined(VERSION_US110)
+static void challenge_pageTick(PageInfo *page) __asm__("challenge_pageTick__0023ae48");
+#else
 static void challenge_pageTick(PageInfo *page) __asm__("challenge_pageTick__0023c808");
+#endif
 static void challenge_pageTick(PageInfo *page) {
     ChallengeSetup *cs;
     mtree[mtreepos - 1].title = 0;
+#ifdef VERSION_US110
+    pageSet(s_select_challenge, &challenge_page);
+#else
     pageSet(languages[cur_language][122], &challenge_page);
+#endif
     frontfxTick(0);
     cs = challengeGetSetupNum(mpg.challenge);
+#ifdef VERSION_US110
+    i0700[1].text = cs->name;
+#else
     i0700[1].text = languages[cur_language][cs->name_idx];
+#endif
     mpg.flags |= 0x30;
     if (front->flags & 0x10) {
         soundStart(140, 0);
@@ -1088,16 +1270,28 @@ void frontmpgSetGoodiesPage(void) {
 }
 void demoplaybackTick(void) {
     if (joyBut(0)) {
+#ifdef VERSION_EU
+        mpg.demotimer = 4500;
+#else
         mpg.demotimer = 5400;
+#endif
     }
     {
+#ifdef VERSION_EU
+        int sec = mpg.demotimer / 50;
+#else
         int sec = mpg.demotimer / 60;
+#endif
         (void)sec;
     }
     if (--mpg.demotimer == -1) {
         demoStart(curdemo);
         mpg.unk0 = 1;
+#ifdef VERSION_EU
+        mpg.demotimer = 4500;
+#else
         mpg.demotimer = 5400;
+#endif
         curdemo++;
         if (curdemo >= 8) {
             curdemo = 1;

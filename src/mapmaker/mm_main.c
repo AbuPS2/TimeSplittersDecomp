@@ -11,6 +11,21 @@ typedef struct MmObj {
     struct MmObj *next;
 } MmObj;
 
+#if defined(VERSION_US110) || defined(VERSION_EU)
+__asm__(".include \"asm/data/mapmaker/mm_main.c.0/sdata.s\"");
+extern void *mmtempbuffer;
+extern int editmode;
+extern unsigned int editflags;
+extern int editlevel;
+extern int otherlevel;
+extern int warnlevel;
+extern int select_box;
+extern int mapcost;
+extern int flyingobjcost;
+extern int highlightobj;
+extern int usedobj;
+extern MmObj *mmcellobject;
+#else
 void *mmtempbuffer = 0;
 int editmode = 0;
 unsigned int editflags = 0;
@@ -23,6 +38,7 @@ int flyingobjcost = 0;
 int highlightobj = 0;
 int usedobj = 0;
 MmObj *mmcellobject = 0;
+#endif
 extern char mapname[];
 extern char mapdesc[];
 extern int nummapobjects;
@@ -34,11 +50,19 @@ typedef struct {
 
 extern MmMainFront *front;
 extern MmObj *mapobjects;
+#if defined(VERSION_US110) || defined(VERSION_EU)
+extern int lasso_x;
+extern int lasso_y;
+extern int lassocount;
+extern int savemouse_x;
+extern int savemouse_y;
+#else
 int lasso_x = 0;
 int lasso_y = 0;
 int lassocount = 0;
 int savemouse_x = 0;
 int savemouse_y = 0;
+#endif
 void mmClearObjects(void);
 void *memAlloc(int size, int align);
 void *memset(void *dst, int c, unsigned int n);

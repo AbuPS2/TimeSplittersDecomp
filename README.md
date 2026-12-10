@@ -7,7 +7,7 @@ A matching decompilation of *TimeSplitters* for the PlayStation 2.
 ## Progress
 
 <!-- progress -->
-<pre><code>all    [░░░░░░░░░░░░░░░░░░░░]   3.44%  270,201 of 7,859,454 bytes</code><br><code>us     [░░░░░░░░░░░░░░░░░░░░]   4.00%  104,341 of 2,606,981 bytes</code><br><code>us110  [░░░░░░░░░░░░░░░░░░░░]   3.20%  81,223 of 2,538,278 bytes</code><br><code>eu     [░░░░░░░░░░░░░░░░░░░░]   3.12%  84,637 of 2,714,195 bytes</code></pre>
+<pre><code>all    [░░░░░░░░░░░░░░░░░░░░]   3.95%  310,717 of 7,859,454 bytes</code><br><code>us     [░░░░░░░░░░░░░░░░░░░░]   4.00%  104,341 of 2,606,981 bytes</code><br><code>us110  [░░░░░░░░░░░░░░░░░░░░]   4.03%  102,291 of 2,538,278 bytes</code><br><code>eu     [░░░░░░░░░░░░░░░░░░░░]   3.83%  104,085 of 2,714,195 bytes</code></pre>
 
 <a href="https://itsmo.me/attic/cake-unbake/slus-20090/"><img src="docs/overview-us.svg" width="720"></a>
 
@@ -17,11 +17,11 @@ A matching decompilation of *TimeSplitters* for the PlayStation 2.
 
 | us110 (SLUS-20090, North America). NTSC release, v1.10. SHA256 `68f6497d79d9aa6e03843d6d2cd79925fa59d038a8a831f92772b50c2f966aa8` |
 |---|
-| <pre><code>code      [█░░░░░░░░░░░░░░░░░░░]   5.69%  54,448 of 956,756</code><br><code>data      [░░░░░░░░░░░░░░░░░░░░]   3.50%  26,775 of 764,504</code><br><code>functions [█████░░░░░░░░░░░░░░░]  28.50%  746 of 2,618</code><br><code>blobs     [░░░░░░░░░░░░░░░░░░░░]   0.00%  0 of 816,934</code></pre> |
+| <pre><code>code      [█░░░░░░░░░░░░░░░░░░░]   7.89%  75,516 of 956,756</code><br><code>data      [░░░░░░░░░░░░░░░░░░░░]   3.50%  26,775 of 764,504</code><br><code>functions [████████░░░░░░░░░░░░]  40.26%  1,054 of 2,618</code><br><code>blobs     [░░░░░░░░░░░░░░░░░░░░]   0.00%  0 of 816,934</code></pre> |
 
 | eu (SLES-50078, Europe). PAL release (EnFrDeEsIt), v1.00. SHA256 `4f7733232ce5ce2d69a4892180b2879cb48fd0e10b48c2d78063168b354493eb` |
 |---|
-| <pre><code>code      [█░░░░░░░░░░░░░░░░░░░]   6.01%  58,844 of 979,820</code><br><code>data      [░░░░░░░░░░░░░░░░░░░░]   2.88%  25,793 of 895,924</code><br><code>functions [██████░░░░░░░░░░░░░░]  30.42%  812 of 2,669</code><br><code>blobs     [░░░░░░░░░░░░░░░░░░░░]   0.00%  0 of 838,367</code></pre> |
+| <pre><code>code      [█░░░░░░░░░░░░░░░░░░░]   7.99%  78,292 of 979,820</code><br><code>data      [░░░░░░░░░░░░░░░░░░░░]   2.88%  25,793 of 895,924</code><br><code>functions [████████░░░░░░░░░░░░]  40.46%  1,080 of 2,669</code><br><code>blobs     [░░░░░░░░░░░░░░░░░░░░]   0.00%  0 of 838,367</code></pre> |
 <!-- /progress -->
 
 ## Development & Contributions

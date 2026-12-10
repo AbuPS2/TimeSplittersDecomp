@@ -11,7 +11,9 @@ __asm__(".include \"asm/data/player/player.c.0/data.s\"");
 __asm__(".include \"asm/data/player/player.c.0/rodata.s\"");
 __asm__(".include \"asm/data/player/player.c.0/lit4.s\"");
 __asm__(".include \"asm/data/player/player.c.0/sdata.s\"");
+#ifndef VERSION_US110
 __asm__(".include \"asm/data/player/player.c.0/sbss.s\"");
+#endif
 __asm__(".include \"asm/data/player/player.c.0/bss.s\"");
 
 void playerprintpos(void) {
@@ -62,7 +64,9 @@ __asm__(".include \"asm/fn/playerDie.s\"");
 __asm__(".include \"asm/fn/playerOnGroundDie.s\"");
 __asm__(".include \"asm/fn/playerMessage.s\"");
 void playerAutoAimRestart(void) {
+#ifndef VERSION_US110
     autoaimskipframes = 0;
+#endif
     nexttestfrom = 0;
     nexttestto = 0;
 }

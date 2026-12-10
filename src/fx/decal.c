@@ -46,8 +46,10 @@ int decalGetRoomFromProp(PropRoom *p) {
     return (p->type == 256) ? s_MovingPropRoom : p->room;
 }
 
+#ifndef VERSION_US110
 __asm__(".include \"asm/fn/decalAddToDrawList.s\"");
 __asm__(".include \"asm/fn/decalRemoveFromDrawList.s\"");
+#endif
 __asm__(".include \"asm/fn/decalAddNewDecal.s\"");
 __asm__(".include \"asm/fn/decalNewDecalMain.s\"");
 __asm__(".include \"asm/fn/decalNewDecal.s\"");
@@ -57,7 +59,11 @@ __asm__(".include \"asm/fn/decalRemoveDecal.s\"");
 __asm__(".include \"asm/fn/decalRemoveDecalsFromProp.s\"");
 
 void decalSetAlphaScale(int idx, float alpha) {
+#ifdef VERSION_US110
+    *(float *)(s_Decals + idx * 212 + 204) = alpha;
+#else
     *(float *)(s_Decals + idx * 240 + 220) = alpha;
+#endif
 }
 
 __asm__(".include \"asm/fn/decalTick.s\"");

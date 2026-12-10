@@ -48,7 +48,9 @@ __asm__(".include \"asm/data/fx/particle.c.0/data.s\"");
 __asm__(".include \"asm/data/fx/particle.c.0/rodata.s\"");
 __asm__(".include \"asm/data/fx/particle.c.0/lit4.s\"");
 __asm__(".include \"asm/data/fx/particle.c.0/sdata.s\"");
+#if !defined(VERSION_US110) && !defined(VERSION_EU)
 __asm__(".include \"asm/data/fx/particle.c.0/sdata.p1.s\"");
+#endif
 __asm__(".include \"asm/data/fx/particle.c.0/sbss.s\"");
 __asm__(".include \"asm/data/fx/particle.c.0/bss.s\"");
 
@@ -78,11 +80,13 @@ void particleprintlist(ParticleList *p) {
     }
 }
 
+#ifndef VERSION_US110
 void particleprintsizes(void) {
     int i;
     for (i = 0; i < 16; i++) {
     }
 }
+#endif
 __asm__(".include \"asm/fn/particleFree.s\"");
 ParticleList *getlastinusedlist(int idx) {
     ParticleList *p = usedpgroups[idx];
@@ -159,6 +163,7 @@ __asm__(".include \"asm/fn/particleStreamGfx.s\"");
 __asm__(".include \"asm/fn/particleManualGfx.s\"");
 __asm__(".include \"asm/fn/particleRender.s\"");
 __asm__(".include \"asm/fn/particleGlassGfx.s\"");
+#ifndef VERSION_US110
 int particleGroupIsVisible(ParticleList *g, int viewmask) {
     if (g->fade == 0.0f) {
         if (g->viewmask == 0 || ((g->viewmask >> *currentplayer) & 1)) {
@@ -169,6 +174,7 @@ int particleGroupIsVisible(ParticleList *g, int viewmask) {
     }
     return 0;
 }
+#endif
 __asm__(".include \"asm/fn/particleGfx.s\"");
 __asm__(".include \"asm/fn/particleGetClosestExplosion.s\"");
 

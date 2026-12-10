@@ -101,6 +101,14 @@ __asm__(
 	"\t.popsection\n"
 );
 
+#if defined(VERSION_US110) || defined(VERSION_EU)
+__asm__(
+	".include \"asm/data/game/challenge.c.0/data.s\"\n"
+	".include \"asm/data/game/challenge.c.0/rodata.s\"\n"
+	".include \"asm/data/game/challenge.c.0/sdata.s\"\n"
+	".include \"asm/data/game/challenge.c.0/sbss.s\"\n"
+);
+#else
 extern int c1a_conditions[];
 extern int c1b_conditions[];
 extern int c1c_conditions[];
@@ -275,3 +283,4 @@ __asm__(
 	"\t.space 4\n"
 	"\t.popsection\n"
 );
+#endif

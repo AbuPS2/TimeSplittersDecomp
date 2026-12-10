@@ -255,6 +255,32 @@ __asm__(
 	"\t.popsection\n"
 );
 
+#if defined(VERSION_US110) || defined(VERSION_EU)
+__asm__(
+	".include \"asm/data/mcard/mcard.c.0/rodata.0000_04b0.s\"\n"
+	"\t.pushsection .rodata,\"a\",@progbits\n"
+	"\t.align 0\n"
+"mcard_dir_opt:\n"
+#ifdef VERSION_EU
+	"\t.asciz \"/BESLES-50078-TS1-OPT\"\n"
+#else
+	"\t.asciz \"/BASLUS-20090-TS1-OPT\"\n"
+#endif
+	"\t.align 3\n"
+"mcard_dir_map:\n"
+#ifdef VERSION_EU
+	"\t.asciz \"/BESLES-50078-TS1-MAP\"\n"
+#else
+	"\t.asciz \"/BASLUS-20090-TS1-MAP\"\n"
+#endif
+	"\t.align 3\n"
+	"\t.popsection\n"
+	".include \"asm/data/mcard/mcard.c.0/rodata.04e0_04e8.s\"\n"
+	".include \"asm/data/mcard/mcard.c.0/sdata.s\"\n"
+	".include \"asm/data/mcard/mcard.c.0/sbss.s\"\n"
+	".include \"asm/data/mcard/mcard.c.0/bss.s\"\n"
+);
+#else
 __asm__(
 	".pushsection .rodata,\"a\",@progbits\n"
 	"\t.align 0\n"
@@ -481,3 +507,4 @@ __asm__(
 	"\t.space 128\n"
 	"\t.popsection\n"
 );
+#endif

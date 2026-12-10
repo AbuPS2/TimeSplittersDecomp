@@ -38,8 +38,22 @@ extern int doclip;
 extern void *tbuffers[];
 extern void *s_pLastHitInst;
 extern void *s_pPossibleLastHitInst;
+#ifdef VERSION_EU
+extern int s_LastHitPart__003c8d08;
+extern int s_PossibleLastHitPart__003c8d0c;
+#define ob_s_LastHitPart s_LastHitPart__003c8d08
+#define ob_s_PossibleLastHitPart s_PossibleLastHitPart__003c8d0c
+#elif defined(VERSION_US110)
+extern int s_LastHitPart__003a3118;
+extern int s_PossibleLastHitPart__003a311c;
+#define ob_s_LastHitPart s_LastHitPart__003a3118
+#define ob_s_PossibleLastHitPart s_PossibleLastHitPart__003a311c
+#else
 extern int s_LastHitPart__003aeaa0;
 extern int s_PossibleLastHitPart__003aeaa4;
+#define ob_s_LastHitPart s_LastHitPart__003aeaa0
+#define ob_s_PossibleLastHitPart s_PossibleLastHitPart__003aeaa4
+#endif
 extern int s_LastHitChunk;
 extern int s_PossibleLastHitChunk;
 extern int s_LastHitPoly;
@@ -135,7 +149,11 @@ void obColour(void *a, void *b) {
 }
 __asm__(".include \"asm/fn/obInstNew.s\"");
 void obInstResetOverride(ObInst *o) {
+#ifdef VERSION_US110
+    o->s0 = 0;
+#else
     o->s0 = -1;
+#endif
     o->s1 = -1;
     o->s2 = -1;
     o->s3 = 0;
@@ -205,13 +223,13 @@ __asm__(".include \"asm/fn/transformHead.s\"");
 __asm__(".include \"asm/fn/LinePointDistanceSquared.s\"");
 void obConfirmLastHitInst(void) {
     s_pLastHitInst = s_pPossibleLastHitInst;
-    s_LastHitPart__003aeaa0 = s_PossibleLastHitPart__003aeaa4;
+    ob_s_LastHitPart = ob_s_PossibleLastHitPart;
     s_LastHitChunk = s_PossibleLastHitChunk;
     s_LastHitPoly = s_PossibleLastHitPoly;
 }
 void obSetLastHitInst(void *inst, int part, int chunk, int poly) {
     s_pLastHitInst = inst;
-    s_LastHitPart__003aeaa0 = part;
+    ob_s_LastHitPart = part;
     s_LastHitChunk = chunk;
     s_LastHitPoly = poly;
 }
@@ -219,7 +237,7 @@ void *obGetLastHitInst(int *part, int *chunk, int *poly) {
     void *inst = s_pLastHitInst;
     if (inst != 0) {
         if (part != 0) {
-            *part = s_LastHitPart__003aeaa0;
+            *part = ob_s_LastHitPart;
         }
         if (chunk != 0) {
             *chunk = s_LastHitChunk;

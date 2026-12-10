@@ -63,6 +63,9 @@ extern void *memset(void *s, int c, unsigned int n);
 
 extern FrontDef *front;
 
+#if defined(VERSION_US110) || defined(VERSION_EU)
+__asm__(".include \"asm/data/front/front.c.0/sdata.s\"");
+#else
 __asm__(
 	".pushsection .sdata,\"aw\",@progbits\n"
 	"\t.word 0x00000000, 0x66332e25, 0x00732520, 0x66332e25\n"
@@ -75,6 +78,7 @@ __asm__(
 	"\t.word 0x00000000\n"
 	"\t.popsection\n"
 );
+#endif
 
 __asm__(
 	".pushsection .lit4,\"aw\",@progbits\n"
@@ -83,6 +87,14 @@ __asm__(
 	"\t.popsection\n"
 );
 
+#ifdef VERSION_US110
+__asm__(".include \"asm/data/front/front.c.0/data.s\"");
+extern GVDisp disp_off[2];
+extern GVDisp disp_none[2];
+extern GVDisp disp_onoff[3];
+extern GVDisp disp_yesno[3];
+extern FrontDef frontdefs[4];
+#else
 GVDisp disp_off[2] = { { 0, 113 }, { 0, 0 } };
 GVDisp disp_none[2] = { { 0, 111 }, { 0, 0 } };
 GVDisp disp_onoff[3] = { { 0, 113 }, { 1, 112 }, { 0, 0 } };
@@ -91,6 +103,7 @@ static unsigned int btnticks[4] = {
 	0x08080808, 0x08080808, 0x08080808, 0x08080808
 };
 FrontDef frontdefs[4] = { { 0 } };
+#endif
 
 extern Box boxes[512];
 extern Page pages[16];
