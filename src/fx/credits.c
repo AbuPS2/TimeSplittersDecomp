@@ -26,6 +26,14 @@ int creditsCalcTextWave(int y);
 void textPrint(int *px, int *py, const char *s, int col);
 void textOutline(int x, int y, const char *s, int col, int outline);
 
+typedef struct { unsigned char pad0[20]; int texnum; } CreditsPreloadTex;
+CreditsPreloadTex *preloadGetTexName(const char *name);
+unsigned int newrnd(void);
+extern unsigned int ucode_loadgif[6];
+extern unsigned int ucode_loadxyzw[6];
+extern unsigned int ucode_loadst[6];
+extern unsigned int ucode_loadrgba[6];
+
 #ifdef VERSION_US110
 __asm__(".include \"asm/data/fx/credits.c.0/data.s\"");
 __asm__(".include \"asm/data/fx/credits.c.0/rodata.s\"");
@@ -43,6 +51,17 @@ extern TunnelData *currenttunneldata;
 extern TunnelData *tunnelDataHead;
 extern int currenttunnelsection;
 extern const char *tunneltexturename[];
+extern int tunneltexnum[];
+extern TunnelPoint tunnel[];
+extern int credits_giftags[4];
+extern int credits_vif_load_mmtx[4];
+extern int credits_vif_entry_loadm[4];
+extern int credits_vif_load_giftags[4];
+extern int credits_vif_load_xyzw[4];
+extern int credits_vif_load_stnorm[4];
+extern int credits_vif_load_rgba[4];
+extern float randomsinewavetime;
+extern float randomsinewaveintensity;
 extern float creditstime;
 extern float creditscampos[3];
 extern float creditscamrotz;
@@ -447,7 +466,70 @@ void creditsRestartTunnel(void)
 	}
 	currenttunnelsection = 0;
 }
-__asm__(".include \"asm/fn/creditsBgReset.s\"");
+void creditsBgReset(void)
+{
+	int i;
+	int j;
+	unsigned int *p;
+
+	for (j = 0; j < 3; j++) {
+		tunneltexnum[j] = preloadGetTexName(tunneltexturename[j])->texnum;
+	}
+	creditsRestartTunnel();
+
+	p = (unsigned int *)credits_giftags;
+	*p++ = 0x00008004;
+	*p++ = 0x302e4000;
+	*p++ = 0x00000412;
+	*p++ = 0x00000000;
+
+	p = (unsigned int *)credits_vif_load_mmtx;
+	*p++ = 0x00000000;
+	*p++ = 0x00000000;
+	*p++ = 0x01000404;
+	*p++ = 0x6c048004;
+
+	p = (unsigned int *)credits_vif_entry_loadm;
+	*p++ = 0x140007a8;
+	*p++ = 0x00000000;
+	*p++ = 0x00000000;
+	*p++ = 0x11000000;
+
+	p = (unsigned int *)credits_vif_load_giftags;
+	*p++ = 0x00000000;
+	*p++ = 0x00000000;
+	*p++ = 0x01000404;
+	*p++ = 0x6c018000 | ucode_loadgif[0];
+
+	p = (unsigned int *)credits_vif_load_xyzw;
+	*p++ = 0x00000000;
+	*p++ = 0x00000000;
+	*p++ = 0x01000404;
+	*p++ = 0x6c048000 | ucode_loadxyzw[0];
+
+	p = (unsigned int *)credits_vif_load_stnorm;
+	*p++ = 0x00000000;
+	*p++ = 0x00000000;
+	*p++ = 0x01000404;
+	*p++ = 0x6c048000 | ucode_loadst[0];
+
+	p = (unsigned int *)credits_vif_load_rgba;
+	*p++ = 0x00000000;
+	*p++ = 0x00000000;
+	*p++ = 0x01000404;
+	*p++ = 0x6e048000 | ucode_loadrgba[0];
+
+	for (i = 0; i < 54; i++) {
+		for (j = 0; j < 3; j++) {
+			tunnel[i].data[j * 3 + 0] = 155 + (newrnd() % 100);
+			tunnel[i].data[j * 3 + 1] = 155 + (newrnd() % 100);
+			tunnel[i].data[j * 3 + 2] = 155 + (newrnd() % 100);
+		}
+	}
+
+	randomsinewavetime = 0.0f;
+	randomsinewaveintensity = 0.0f;
+}
 __asm__(".include \"asm/fn/creditsBgTick.s\"");
 __asm__(".include \"asm/fn/getCreditTunnelPos.s\"");
 __asm__(".include \"asm/fn/getCreditTunnelSection.s\"");

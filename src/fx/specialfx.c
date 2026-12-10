@@ -5,13 +5,26 @@ void spawnfxTick(void);
 void specialfxGroupsTick(void);
 
 typedef struct {
+    unsigned char pad0[8];
+    int type;
+} SpecialFxProp;
+
+typedef struct {
     int type;
     unsigned char pad4[8];
     float pos[3];
     float dir[3];
     float vel[3];
-    unsigned char pad30[44];
+    unsigned char pad30[8];
+    SpecialFxProp *props[4];
+    void *particles[2];
+    unsigned char pad50[12];
 } SpecialFxGroup;
+
+void propDelete(SpecialFxProp *p);
+void specialPropDelete(SpecialFxProp *p);
+void propDeleteCorpse(SpecialFxProp *p);
+void particleFree(void *p);
 
 extern SpecialFxGroup fxgroups[];
 void specialfxTimeSplitterHandsGfx(int idx);
@@ -48,7 +61,33 @@ void specialfxFreePtr(void *p) {
         }
     }
 }
-__asm__(".include \"asm/fn/specialfxFree.s\"");
+void specialfxFree(int idx) {
+    int i;
+    for (i = 0; i < 4; i++) {
+        SpecialFxProp *p = fxgroups[idx].props[i];
+        if (p != 0) {
+            switch (p->type) {
+            case 128:
+                specialPropDelete(p);
+                break;
+            case 4096:
+                propDeleteCorpse(p);
+                break;
+            default:
+                propDelete(p);
+                break;
+            }
+            fxgroups[idx].props[i] = 0;
+        }
+    }
+    for (i = 0; i < 2; i++) {
+        if (fxgroups[idx].particles[i] != 0) {
+            particleFree(fxgroups[idx].particles[i]);
+            fxgroups[idx].particles[i] = 0;
+        }
+    }
+    fxgroups[idx].type = -1;
+}
 __asm__(".include \"asm/fn/quadRenderAligned.s\"");
 __asm__(".include \"asm/fn/specialfxTimeSplitterRadiusGfx.s\"");
 __asm__(".include \"asm/fn/specialfxTimeSplitterHandsGfx.s\"");

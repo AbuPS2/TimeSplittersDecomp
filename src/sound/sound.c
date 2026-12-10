@@ -295,7 +295,30 @@ int soundStartLoop(int snd, float *pos) {
     return soundStartLoopRange(snd, pos, 50.0f);
 }
 
-__asm__(".include \"asm/fn/soundStartLoopRange.s\"");
+int soundStartLoopRange(int snd, float *pos, float dist) {
+    int n = numloopsounds;
+    LoopSound *l = &loopsounds[n];
+    int ch;
+    if (n >= 6) {
+        return 0;
+    }
+    if (pos != 0) {
+        l->active = 1;
+        l->pos[0] = pos[0];
+        l->pos[1] = pos[1];
+        l->pos[2] = pos[2];
+    } else {
+        l->active = 0;
+    }
+    ch = n + 5;
+    l->dist = dist;
+    l->snd = &((SoundEntry *)sounds)[snd];
+    soundSetChannel(0, ch);
+    soundStart(snd, pos);
+    soundSetChannel(-1, -1);
+    numloopsounds++;
+    return ch;
+}
 
 void soundSetLoopPos(int ch, float *pos) {
     LoopSound *l = &loopsounds[ch - 5];

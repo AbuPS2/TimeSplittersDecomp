@@ -168,11 +168,20 @@ int gvDispIndex(GVDisp *d, int val) {
 	return -1;
 }
 
-__asm__(
-	".pushsection .text,\"ax\",@progbits\n"
-	"\t.include \"asm/fn/frontGetPageSize.s\"\n"
-	"\t.popsection\n"
-);
+void frontGetPageSize(Page *p, int *rect) {
+    int i;
+    rect[0] = 2000;
+    rect[2] = -1;
+    rect[1] = 2000;
+    rect[3] = -1;
+    for (i = 0; i < p->numboxes; i++) {
+        Box *b = &p->boxes[i];
+        rect[0] = (rect[0] < b->x) ? rect[0] : b->x;
+        rect[2] = (b->x + b->w < rect[2]) ? rect[2] : b->x + b->w;
+        rect[1] = (rect[1] < b->y) ? rect[1] : b->y;
+        rect[3] = (b->y + b->h < rect[3]) ? rect[3] : b->y + b->h;
+    }
+}
 
 Box *frontGetBox(Page *p, unsigned short id) {
 	int i;

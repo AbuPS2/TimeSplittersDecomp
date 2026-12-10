@@ -45,6 +45,8 @@ void *memset(void *dst, int val, unsigned int size);
 void preloadAddFile(const char *name, int flag);
 int hr_calcestcost(int from, int to);
 int r_calcestcost(int from, int to);
+void generatepad(Pad *p);
+void printpadinfo(Pad *p);
 
 __asm__(".include \"asm/data/pad/pad.c.0/lit4.s\"");
 
@@ -165,11 +167,22 @@ void padDrawLineGfx(void) {
 void padOneLinkGfx(void) {
 }
 
-void printpadinfo(void) {
+void printpadinfo(Pad *p) {
 }
 
 __asm__(".include \"asm/fn/generatepad.s\"");
-__asm__(".include \"asm/fn/createpad.s\"");
+void createpad(void) {
+    int idx = numpads++;
+    Pad *p = &levelpads[idx];
+    generatepad(p);
+    if (numpads == 1) {
+        p->extref = 1001;
+    } else {
+        p->extref = levelpads[numpads - 2].extref + 1;
+    }
+    numactivepads++;
+    printpadinfo(p);
+}
 void deletelink(Link *l) {
     int h1 = levelpads[l->from].hall;
     int h2 = levelpads[l->to].hall;

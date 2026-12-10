@@ -65,6 +65,10 @@ extern GameVar gv_invlook;
 extern GameVar gv_aimmode;
 extern GameVar gv_crouchmode;
 extern GameVar gv_lookahead;
+extern GameVar gv_autoaim;
+extern GameVar gv_wpchange;
+extern GameVar gv_vibration;
+extern GameVar gv_vibmode;
 extern int menuitem_fgcol;
 extern int menuitem_bgcol;
 extern int menuitem_normalfont;
@@ -318,7 +322,27 @@ void vibmode_onchange(int *val) {
         ((IgmPlayer *)currentplayer)->controls[1] = bits;
     }
 }
-__asm__(".include \"asm/fn/prefs_vars.s\"");
+void prefs_vars(void) {
+    IgmPlayer *p = (IgmPlayer *)currentplayer;
+    int c1 = p->controls[1];
+    gv_autoaim.value = (c1 >> 7) & 1;
+    gv_wpchange.value = ((int *)p->controls)[22];
+    gv_vibration.value = (c1 >> 4) & 1;
+    switch (c1 & 0x60) {
+    case 0x40:
+        gv_vibmode.value = 1;
+        break;
+    case 0x20:
+        gv_vibmode.value = 2;
+        break;
+    case 0x60:
+        gv_vibmode.value = 3;
+        break;
+    default:
+        gv_vibmode.value = 0;
+        break;
+    }
+}
 void prefs_pageGfx(void) {
     prefs_vars();
 }

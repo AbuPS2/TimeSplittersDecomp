@@ -45,6 +45,38 @@ extern int s_PossibleLastHitPart__003afa30;
 void *memset(void *dst, int c, unsigned int n);
 void *memAlloc(int size, int align);
 
+typedef struct {
+    unsigned char pad0[108];
+    int owner;
+} ChrMine;
+
+typedef struct {
+    unsigned char pad0[8];
+    int unk8;
+    unsigned char padc[260 - 12];
+    int combo;
+    int unk108;
+    int lefttype;
+    unsigned char pad110[332 - 272];
+    void *leftprop;
+    unsigned char pad150[376 - 336];
+    int righttype;
+    unsigned char pad17c[440 - 380];
+    void *rightprop;
+    unsigned char pad1bc[484 - 444];
+    void *bagprop;
+    int clip[33];
+    unsigned char pad26c[2704 - 620];
+    unsigned int flags;
+    unsigned char pada94[3020 - 2708];
+    void *prop;
+    unsigned char padbd0[4544 - 3024];
+    ChrMine *mines[20];
+} ChrGunClear;
+
+void updateTeamFlags(void *prop, void *bagprop, int a2);
+void propDrop(void *prop, ChrGunClear *chr, void *hand);
+
 __asm__(".include \"asm/data/chr/chr.c.0/data.s\"");
 __asm__(".include \"asm/data/chr/chr.c.0/rodata.s\"");
 __asm__(".include \"asm/data/chr/chr.c.0/lit4.s\"");
@@ -95,7 +127,41 @@ void chrResetAmmo(u8 *chr) {
     memset(chr + 620, 0, 60);
 }
 
-__asm__(".include \"asm/fn/chrClearGuns.s\"");
+void chrClearGuns(ChrGunClear *chr) {
+    int i;
+    ChrMine **mines;
+    if (chr->unk8 == 2 || chr->unk8 == 3) {
+        return;
+    }
+    if (chr->bagprop != 0) {
+        updateTeamFlags(chr->prop, chr->bagprop, 0);
+        propDrop(chr->bagprop, chr, 0);
+        chr->bagprop = 0;
+    }
+    if (chr->rightprop != 0) {
+        propDrop(chr->rightprop, chr, &chr->righttype);
+        chr->rightprop = 0;
+    }
+    if (chr->leftprop != 0) {
+        propDrop(chr->leftprop, chr, &chr->lefttype);
+        chr->leftprop = 0;
+    }
+    chr->combo = 0;
+    chr->unk108 = 0;
+    chr->righttype = -1;
+    chr->lefttype = -1;
+    mines = chr->mines;
+    for (i = 32; i >= 0; i--) {
+        chr->clip[i] = 0;
+    }
+    chr->flags &= ~6U;
+    for (i = 0; i < 20; i++) {
+        if (mines[i] != 0) {
+            mines[i]->owner = -1;
+        }
+        mines[i] = 0;
+    }
+}
 __asm__(".include \"asm/fn/chrSelectDeathAnim.s\"");
 __asm__(".include \"asm/fn/updateTeamFlags.s\"");
 int chrCountKills(ChrLossEntry *c) {

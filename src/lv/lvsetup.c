@@ -10,6 +10,11 @@ int lvGetPropNum(int propid);
 int padNumFromExtref(int extref);
 int lvGetRandomPad(int a0, int a1);
 int lvGetPseudoRandomPadExtref(void);
+int getPropType(int type);
+void *specialPropNew(int num, float x, float y, float z, float angle, int extref);
+void *waterPropNew(int num, float x, float y, float z, float angle);
+void *propNew(int num, float x, float y, float z, float angle);
+void enemyAddToPropList(void *p);
 
 __asm__(".include \"asm/data/lv/lvsetup.c.0/data.s\"");
 __asm__(".include \"asm/data/lv/lvsetup.c.0/rodata.s\"");
@@ -82,7 +87,10 @@ int lvGetPadExtrefFromData(int data) {
 typedef struct {
     int unk0;
     int propid;
-    unsigned char pad8[16];
+    float x;
+    float y;
+    float z;
+    float angle;
     int extref;
     unsigned char pad1c[16];
     int padnum;
@@ -120,7 +128,19 @@ void lvLevelSetPadNumbers(void) {
         }
     }
 }
-__asm__(".include \"asm/fn/setupProp.s\"");
+void setupProp(LvSetupProp *p) {
+    switch (getPropType(p->propid)) {
+    case 128:
+        specialPropNew(p->propid, p->x, p->y, p->z, p->angle, p->extref);
+        break;
+    case 1024:
+        waterPropNew(p->propid, p->x, p->y, p->z, p->angle);
+        break;
+    default:
+        enemyAddToPropList(propNew(p->propid, p->x, p->y, p->z, p->angle));
+        break;
+    }
+}
 __asm__(".include \"asm/fn/lvCheckCreateFlags.s\"");
 
 int lvCheckCreateFlagsChallenge(unsigned int flags) {

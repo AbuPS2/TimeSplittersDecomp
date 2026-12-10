@@ -250,7 +250,40 @@ void playerDirtyPosReset(void) {
 }
 __asm__(".include \"asm/fn/playerRespawn.s\"");
 __asm__(".include \"asm/fn/playerDeathMessage.s\"");
-__asm__(".include \"asm/fn/playerDie.s\"");
+typedef struct {
+    unsigned char pad0[4520];
+    void *spawnfx;
+} PlayerDieChr;
+
+typedef struct {
+    unsigned char pad0[8];
+    int type;
+    unsigned char padc[340];
+    PlayerDieChr *chr;
+} PlayerDieProp;
+
+typedef struct {
+    unsigned char pad0[296];
+    int unk128;
+    unsigned char pad12c[84];
+    PlayerDieProp *prop;
+} PlayerDie;
+
+void specialfxFreePtr(void *p);
+void StatsKillMade(PlayerDieChr *killer, PlayerDieChr *victim);
+void playerOnGroundDie(PlayerDie *p, int a1, int a2, int a3, int a4, int a5);
+
+void playerDie(PlayerDie *p, PlayerDieProp *killer, int a1, int a2, int a3, int a4, int a5) {
+    PlayerDieChr *chr = p->prop->chr;
+    if (chr->spawnfx != 0) {
+        specialfxFreePtr(chr->spawnfx);
+        chr->spawnfx = 0;
+    }
+    StatsKillMade((killer != 0 && killer->type == 8) ? killer->chr : 0, p->prop->chr);
+    if (p->unk128 != 2) {
+        playerOnGroundDie(p, a1, a2, a3, a4, a5);
+    }
+}
 __asm__(".include \"asm/fn/playerOnGroundDie.s\"");
 __asm__(".include \"asm/fn/playerMessage.s\"");
 void playerAutoAimRestart(void) {

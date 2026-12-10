@@ -5,7 +5,9 @@ typedef unsigned short u16;
 typedef unsigned int u32;
 
 typedef struct {
-    u8 pad0[72];
+    u8 pad0[64];
+    int levelnum;
+    int pad44;
     int gametype;
     int pad4c;
     int flags;
@@ -51,7 +53,8 @@ typedef struct {
     int type;
     u8 padc[12];
     int extref;
-    u8 pad1c[20];
+    u8 pad1c[16];
+    int unk2c;
 } LvSetupProp;
 
 typedef struct {
@@ -61,6 +64,7 @@ typedef struct {
 } LvSetup;
 
 extern int restart;
+extern int lvend;
 extern int lvlevelnum;
 extern int lvnumplayers;
 extern int numactivechars;
@@ -82,6 +86,7 @@ void gameLevelCompleted(void);
 int enemyGetNumBases(void);
 u8 *enemyGetBase(int idx);
 void lvEnd(void);
+void musicEnd(void);
 
 __asm__(".include \"asm/data/game/game.c.0/data.s\"");
 __asm__(".include \"asm/data/game/game.c.0/rodata.s\"");
@@ -192,7 +197,22 @@ void gmCtfTick(void) {
     }
 }
 
-__asm__(".include \"asm/fn/knockoutSetup.s\"");
+void knockoutSetup(void) {
+    LvSetup *setup = lvGetLevelSetup(lvlevelnum);
+    int i;
+    numkobagpos = 0;
+    kobagpropnum = 0;
+    for (i = 0; i < setup->numprops && numkobagpos < 20; i++) {
+        LvSetupProp *p = &setup->props[i];
+        if (lvCheckCreateFlags(p->flags) && p->type == 1) {
+            if (kobagpropnum == 0) {
+                kobagpropnum = p->pad4;
+            }
+            ((int *)kobagpos)[numkobagpos++] = p->unk2c;
+        }
+    }
+    bagspawntimer = 0;
+}
 __asm__(".include \"asm/fn/gmKnockOutTick.s\"");
 void gmEscortSetup(void) {
     LvSetup *setup = lvGetLevelSetup(lvlevelnum);
@@ -281,7 +301,16 @@ int gameGetRankChr(int id) {
 }
 
 __asm__(".include \"asm/fn/gameLevelTick.s\"");
-__asm__(".include \"asm/fn/gameDeferedReset.s\"");
+void gameDeferedReset(GameParms *parms) {
+    deferedgameparms = *parms;
+    if (parms->levelnum == 104 || lvlevelnum == 104) {
+        lvend = 666;
+    } else {
+        musicEnd();
+        endlevelcount = 5;
+        gamestate = 6;
+    }
+}
 __asm__(".include \"asm/fn/gameRestart.s\"");
 __asm__(".include \"asm/fn/gameReset.s\"");
 __asm__(".include \"asm/fn/gameResetAfter.s\"");
