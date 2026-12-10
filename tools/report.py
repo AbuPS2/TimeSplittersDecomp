@@ -43,24 +43,104 @@ def load_fallback(root, version):
     return out
 
 
+def _eval_version_expr(expr, macro):
+    """Evaluate a preprocessor boolean expression over VERSION_* macros, or None if not purely version-gated."""
+    cleaned = re.sub(r"/\*.*?\*/|//.*$", "", expr).strip()
+    if not cleaned:
+        return None
+    toks = []
+    pos = 0
+    while pos < len(cleaned):
+        if cleaned[pos].isspace():
+            pos += 1
+            continue
+        if cleaned.startswith("&&", pos) or cleaned.startswith("||", pos):
+            toks.append(cleaned[pos:pos + 2])
+            pos += 2
+            continue
+        if cleaned[pos] in "!()":
+            toks.append(cleaned[pos])
+            pos += 1
+            continue
+        m = re.match(r"defined\s*\(\s*(VERSION_\w+)\s*\)|defined\s+(VERSION_\w+)\b|(VERSION_\w+)\b", cleaned[pos:])
+        if m:
+            name = m.group(1) or m.group(2) or m.group(3)
+            toks.append(name == macro)
+            pos += m.end()
+            continue
+        return None
+    if not toks:
+        return None
+    idx = [0]
+
+    def parse_or():
+        val = parse_and()
+        while idx[0] < len(toks) and toks[idx[0]] == "||":
+            idx[0] += 1
+            rhs = parse_and()
+            val = val or rhs
+        return val
+
+    def parse_and():
+        val = parse_unary()
+        while idx[0] < len(toks) and toks[idx[0]] == "&&":
+            idx[0] += 1
+            rhs = parse_unary()
+            val = val and rhs
+        return val
+
+    def parse_unary():
+        if idx[0] >= len(toks):
+            raise ValueError("unexpected end")
+        t = toks[idx[0]]
+        if t == "!":
+            idx[0] += 1
+            return not parse_unary()
+        if t == "(":
+            idx[0] += 1
+            val = parse_or()
+            if idx[0] >= len(toks) or toks[idx[0]] != ")":
+                raise ValueError("missing )")
+            idx[0] += 1
+            return val
+        if isinstance(t, bool):
+            idx[0] += 1
+            return t
+        raise ValueError("unexpected token")
+
+    try:
+        res = parse_or()
+    except ValueError:
+        return None
+    return res if idx[0] == len(toks) else None
+
+
 def active_source(text, version):
-    """Strip inactive #ifdef/#ifndef/#elif VERSION_* blocks so tools read only code compiled for version."""
+    """Strip inactive #ifdef/#ifndef/#if/#elif VERSION_* blocks so tools read only code compiled for version."""
     macro = "VERSION_" + version.upper()
     out = []
     stack = []  # list of [is_version, parent_active, branch_active, seen_true]
     for line in text.split("\n"):
         s = line.strip()
-        m_if = re.match(r"^#\s*if(n)?def\s+(VERSION_\w+)\b", s)
-        m_if_def = re.match(r"^#\s*if\s+(!)?\s*defined\(\s*(VERSION_\w+)\s*\)", s)
-        m_elif = re.match(r"^#\s*elif\s+(!)?\s*defined\(\s*(VERSION_\w+)\s*\)", s)
-        if m_if or m_if_def:
-            neg = bool(m_if.group(1)) if m_if else bool(m_if_def.group(1))
-            name = m_if.group(2) if m_if else m_if_def.group(2)
-            cond = (name == macro)
-            if neg:
+        m_ifdef = re.match(r"^#\s*if(n)?def\s+(VERSION_\w+)\b", s)
+        m_if = re.match(r"^#\s*if\b(.*)$", s)
+        m_elif = re.match(r"^#\s*elif\b(.*)$", s)
+        if m_ifdef:
+            cond = (m_ifdef.group(2) == macro)
+            if m_ifdef.group(1):
                 cond = not cond
             parent = stack[-1][2] if stack else True
             stack.append([True, parent, parent and cond, cond])
+            continue
+        if m_if:
+            cond = _eval_version_expr(m_if.group(1), macro)
+            parent = stack[-1][2] if stack else True
+            if cond is not None:
+                stack.append([True, parent, parent and cond, cond])
+                continue
+            stack.append([False, parent, parent, True])
+            if parent:
+                out.append(line)
             continue
         if re.match(r"^#\s*if(n?def)?\b", s):
             parent = stack[-1][2] if stack else True
@@ -78,14 +158,13 @@ def active_source(text, version):
                 out.append(line)
             continue
         if m_elif and stack and stack[-1][0]:
-            _, parent, _cur, seen = stack[-1]
-            raw = (m_elif.group(2) == macro)
-            if m_elif.group(1):
-                raw = not raw
-            cond = raw and (not seen)
-            stack[-1][2] = parent and cond
-            stack[-1][3] = seen or raw
-            continue
+            raw = _eval_version_expr(m_elif.group(1), macro)
+            if raw is not None:
+                _, parent, _cur, seen = stack[-1]
+                cond = raw and (not seen)
+                stack[-1][2] = parent and cond
+                stack[-1][3] = seen or raw
+                continue
         if re.match(r"^#\s*endif\b", s) and stack:
             is_ver, _parent, cur, _seen = stack.pop()
             if is_ver:

@@ -121,6 +121,19 @@ class MultiVersionHelpers(unittest.TestCase):
         self.assertIn("int x = 50;", active_source(src, "eu"))
         self.assertNotIn("int x = 60;", active_source(src, "eu"))
 
+    def test_active_source_compound_boolean_expressions(self):
+        src = (
+            "#if defined(VERSION_US110) || defined(VERSION_EU)\n"
+            "int shared = 1;\n"
+            "#else\n"
+            "int us_only = 2;\n"
+            "#endif\n"
+        )
+        self.assertIn("shared", active_source(src, "us110"))
+        self.assertIn("shared", active_source(src, "eu"))
+        self.assertNotIn("shared", active_source(src, "us"))
+        self.assertIn("us_only", active_source(src, "us"))
+
     def test_r5900_mult_handles_named_registers(self):
         self.assertIn(".set\tarch=r5900", r5900_mult("\tmult\t$7,$19,$fp"))
         self.assertIn(".set\tarch=r5900", r5900_mult("\tmultu1\t$sp,$4,$ra"))
