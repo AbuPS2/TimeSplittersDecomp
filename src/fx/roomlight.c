@@ -67,6 +67,9 @@ void roomlightEnd(void)
 __asm__(".include \"asm/fn/vtxlistcolour.s\"");
 __asm__(".include \"asm/fn/obInstLight.s\"");
 
+#ifdef VERSION_US110
+__asm__(".include \"asm/fn/roomlightGetRoomColourIntensity.s\"");
+#else
 int roomlightGetRoomColourIntensity(int room, unsigned int *col, unsigned int *intensity)
 {
 	if (roomlightinitial) {
@@ -76,6 +79,7 @@ int roomlightGetRoomColourIntensity(int room, unsigned int *col, unsigned int *i
 	}
 	return 0;
 }
+#endif
 
 static const float lit4_2pi __attribute__((section(".lit4"))) = 6.28318548f;
 __asm__(".include \"asm/fn/roomlightTick.s\"");

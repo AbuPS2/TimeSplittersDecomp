@@ -19,10 +19,17 @@ void windowMake(void)
 	window.sw = 640;
 	window.shw = 320;
 	window.sy0 = 0;
+#ifdef VERSION_EU
+	window.sy1 = 255;
+	window.syc = 128;
+	window.sh = 256;
+	window.shh = 128;
+#else
 	window.sy1 = 223;
 	window.syc = 112;
 	window.sh = 224;
 	window.shh = 112;
+#endif
 }
 
 void windowRestart(void)

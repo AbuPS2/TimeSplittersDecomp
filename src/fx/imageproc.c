@@ -57,7 +57,11 @@ void ipDefocus(void)
 	int i = 0;
 	unsigned int col = 0x7f7f7f3f;
 	ipSetCurScreenAsTexture();
+#ifdef VERSION_US110
+	dlSetBlend(2);
+#else
 	dlSetBlend(1);
+#endif
 	do {
 		i--;
 		dlTextureRectangle(window.x1 + 1, window.y1, window.x2 + 1, window.y2,
@@ -73,7 +77,11 @@ void ipMotionBlur(int alpha)
 {
 	unsigned int a = alpha & 0xff;
 	ipSetLastScreenAsTexture();
+#ifdef VERSION_US110
+	dlSetBlend(2);
+#else
 	dlSetBlend(1);
+#endif
 	dlTextureRectangle(window.x1, window.y1, window.x2, window.y2,
 		window.x1 << 4, window.y1 << 4, window.x2 << 4, window.y2 << 4, 0x7f7f7f00 | a);
 }

@@ -64,7 +64,7 @@ __asm__(
 	"\t.asciz \"M8\\n%hd %hd\\n%d %c %d %c\"\n"
 	"\t.p2align 3\n"
 	"\t.quad 0\n"
-	"\t.word OpenXPM + 0x58, .LOpenXPM_002b92bc, OpenXPM + 0x58, OpenXPM + 0x88\n"
+	"\t.word OpenXPM + 0x58, OpenXPM + 0x13c, OpenXPM + 0x58, OpenXPM + 0x88\n"
 	"\t.word OpenXPM + 0xc0, OpenXPM + 0xf4, 0, 0\n"
 	"\t.popsection\n"
 );

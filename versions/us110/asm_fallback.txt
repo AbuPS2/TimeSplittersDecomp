@@ -5,7 +5,6 @@ cam/cam.c
 chr/chr.c
 em/dl.c
 em/em.c
-em/image.c
 front/front.c
 front/front_mpg.c
 front/frontfx.c
@@ -16,20 +15,16 @@ front/textbox.c
 front/zoombox.c
 fx/credits.c
 fx/decal.c
-fx/imageproc.c
 fx/particle.c
-fx/roomlight.c
 fx/specialfx.c
 fx/starfield.c
 fx/weather.c
 fx/zbtest.c
 game/challenge.c
-game/demo.c
 game/game.c
 game/signon.c
 game/stats.c
 gun/bullet.c
-hittest/hittest.c
 hud/hud.c
 joy/joy.c
 lv/lv.c
@@ -40,7 +35,6 @@ mapmaker/mm_menus.c
 mapmaker/mm_objs.c
 mapmaker/mmfile.c
 mcard/mcard.c
-mem/mem.c
 menu/ingame.c
 menu/menu.c
 ob/ob.c
@@ -49,6 +43,4 @@ player/player.c
 propsetup/propsetup.c
 sound/soundtool.c
 text/text.c
-util/matrix.c
 util/rtc.c
-view/view.c

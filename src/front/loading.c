@@ -46,12 +46,22 @@ extern Window window;
 
 static int state;
 static int count;
+#ifdef VERSION_EU
+int curitem __attribute__((section(".sbss")));
+const char *items[6] = { "English", "Francais", "Deutsch", "Italiano", "Spanish", 0 };
+#endif
 static char loadingtexfilenames[3][100];
 
 void loadingReset(void)
 {
+#ifdef VERSION_EU
+	count = 0;
+	state = 0;
+	curitem = 0;
+#else
 	state = 2;
 	count = 0;
+#endif
 }
 
 void loadingPreload(void)
@@ -64,6 +74,20 @@ void loadingPreload(void)
 	}
 }
 
+#ifdef VERSION_EU
+__asm__(
+	".pushsection .text,\"ax\",@progbits\n"
+	"\t.include \"asm/fn/loadingTick.s\"\n"
+	"\t.popsection\n"
+	".pushsection .rodata,\"a\",@progbits\n"
+	"\t.p2align 4\n"
+	"\t.word (loadingTick + 0x84), (loadingTick + 0x40), (loadingTick + 0x4c), (loadingTick + 0x70)\n"
+	"\t.word (loadingTick + 0x64), (loadingTick + 0x58), (loadingTick + 0x84), (loadingTick + 0x84)\n"
+	"\t.word (loadingTick + 0x128), (loadingTick + 0x130), (loadingTick + 0x140), (loadingTick + 0x138)\n"
+	"\t.word (loadingTick + 0x148), 0\n"
+	"\t.popsection\n"
+);
+#else
 void loadingTick(void)
 {
 	DemoStart start;
@@ -75,5 +99,6 @@ void loadingTick(void)
 		gameDeferedReset(&start);
 	}
 }
+#endif
 
 __asm__(".include \"asm/fn/loadingGfx.s\"");

@@ -15,6 +15,16 @@ extern int restart;
 void memMark(unsigned char *from, unsigned char *to)
 {
 	while (from < to) {
+#ifdef VERSION_US110
+		from[0] = 0;
+		from[1] = 0;
+		from[2] = 0;
+		from[3] = 0;
+		from[4] = 0;
+		from[5] = 0;
+		from[6] = 0;
+		from[7] = 0;
+#else
 		from[0] = 'm';
 		from[1] = 'e';
 		from[2] = 'm';
@@ -23,6 +33,7 @@ void memMark(unsigned char *from, unsigned char *to)
 		from[5] = 'a';
 		from[6] = 'r';
 		from[7] = 'k';
+#endif
 		from += 8;
 	}
 }

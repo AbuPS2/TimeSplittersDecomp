@@ -26,7 +26,11 @@ void demoMakeHeader(void)
 
 char *demoFileName(int n)
 {
+#ifdef VERSION_EU
+	return vafmt("host0:game/demos/paldemo%02d.raw", n);
+#else
 	return vafmt("host0:game/demos/demo%02d.raw", n);
+#endif
 }
 
 void demoLoad(int n)

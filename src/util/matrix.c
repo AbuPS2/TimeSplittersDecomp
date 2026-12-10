@@ -126,6 +126,10 @@ __asm__(".include \"asm/fn/matrixroll.s\"");
 __asm__(".include \"asm/fn/matrixLerp.s\"");
 __asm__(".include \"asm/fn/matrix2Euler.s\"");
 
+#ifndef VERSION_US
+static const int matrix_rodata_pad[4] __attribute__((section(".rodata"))) = { 1, 2, 0, 0 };
+#endif
+
 __asm__(
 	"\t.section .lit4\n"
 	"\t.word 0x40490fdb\n"
