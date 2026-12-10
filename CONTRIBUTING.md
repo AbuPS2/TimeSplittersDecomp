@@ -22,6 +22,7 @@ two units claim one address and that no game byte is tracked.
 ## Pull requests
 
 Run `make` before opening a pull request; the program must still match.
+See [docs/unbake-rules.md](docs/unbake-rules.md) for the ordered decompilation stages.
 
 ## Writing C
 
