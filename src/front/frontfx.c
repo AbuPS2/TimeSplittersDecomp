@@ -5,6 +5,9 @@ extern float frontbgtranslatey1;
 extern float frontbgtranslatey2;
 extern float frontbgtranslatex1;
 extern float frontbgtranslatex3;
+extern unsigned char frontfxalpha[512];
+extern float frontfxgoodiestime;
+extern int frontfxlpos;
 
 __asm__(".include \"asm/data/front/frontfx.c.0/data.s\"");
 __asm__(".include \"asm/data/front/frontfx.c.0/sdata.s\"");
@@ -53,8 +56,15 @@ void frontfxBgTick(void)
 }
 #else
 #ifdef VERSION_US110
-__asm__(".include \"asm/fn/frontfxPageIn.s\"");
-__asm__(".include \"asm/fn/frontfxPageOut.s\"");
+void frontfxPageIn(void)
+{
+	frontbgtranslatex3 = -0.5f;
+}
+
+void frontfxPageOut(void)
+{
+	frontbgtranslatex3 = -0.5f;
+}
 #else
 void frontfxPageIn(void)
 {
@@ -69,7 +79,15 @@ __asm__(".include \"asm/fn/frontfxBgTick.s\"");
 
 __asm__(".include \"asm/fn/frontfxWaveyTexture.s\"");
 __asm__(".include \"asm/fn/frontfxBgGfx.s\"");
-__asm__(".include \"asm/fn/frontfxGoodiesReset.s\"");
+void frontfxGoodiesReset(void)
+{
+	int i;
+	for (i = 0; i < 512; i++) {
+		frontfxalpha[i] = 0;
+	}
+	frontfxgoodiestime = 0.0f;
+	frontfxlpos = -64;
+}
 __asm__(".include \"asm/fn/frontfxGoodiesTick.s\"");
 __asm__(".include \"asm/fn/frontfxGoodiesGfx.s\"");
 #ifdef VERSION_US

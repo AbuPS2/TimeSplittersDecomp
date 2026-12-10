@@ -287,9 +287,38 @@ extern unsigned char asciicaps[];
 extern CapsInfo capsinfo[];
 #endif
 
+#ifdef VERSION_US110
+int GetXOffset(const char *s)
+{
+	int c0;
+	int offset = 0;
+	int c1;
+	int row, col;
+	Font *f = curfont;
+	FontExtra *extra = (FontExtra *)f->extra;
+	c0 = (unsigned char)s[0] - 32;
+	if ((unsigned int)c0 < 96) {
+		offset = extra ? extra[c0].unk08 : 0;
+		if (extra && f->grid) {
+			c1 = (unsigned char)s[1];
+			row = extra[c0].unk04;
+			if (c1 != 0 && c1 != '\n') {
+				c1 -= 32;
+				if ((unsigned int)c1 < 96) {
+					col = extra[c1].unk00;
+					offset += ((int *)f->grid)[row * 11 + col];
+				}
+			}
+		}
+	}
+	return offset;
+}
+#else
+__asm__(".include \"asm/fn/GetXOffset.s\"");
+#endif
+
 __asm__(
 	"\t.pushsection .text,\"ax\",@progbits\n"
-	"\t.include \"asm/fn/GetXOffset.s\"\n"
 	"\t.include \"asm/fn/textOutline.s\"\n"
 	"\t.include \"asm/fn/textPrint.s\"\n"
 	"\t.popsection\n"

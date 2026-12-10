@@ -125,17 +125,76 @@ __asm__(".include \"asm/fn/StatsGetAverage.s\"");
 __asm__(".include \"asm/fn/StatsCalc.s\"");
 __asm__(".include \"asm/fn/StatsCalcMedals.s\"");
 
-__asm__(".include \"asm/fn/StatsSet.s\"");
-__asm__(".include \"asm/fn/StatsAdd.s\"");
+#define STATS_VALID_CHR(c) ((c) < 14 && ((curgameparms.gametype != 6 && curgameparms.gametype != 7 && !(curgameparms.flags & 0x20)) ? ((c) < lvnumplayers + numactivechars) : ((c) < 4)))
+
+void StatsSet(int stat, int chr, float val) {
+    if (STATS_VALID_CHR(chr)) {
+        matchstats[chr].vals[stat] = val;
+    }
+}
+
+void StatsAdd(int stat, int chr, float val) {
+    if (STATS_VALID_CHR(chr)) {
+        matchstats[chr].vals[stat] += val;
+    }
+}
+
 __asm__(".include \"asm/fn/StatsGet.s\"");
 __asm__(".include \"asm/fn/StatsGetGun.s\"");
 __asm__(".include \"asm/fn/StatsGetChar.s\"");
-__asm__(".include \"asm/fn/StatsSetGun.s\"");
-__asm__(".include \"asm/fn/StatsAddGun.s\"");
-__asm__(".include \"asm/fn/StatsSetChar.s\"");
-__asm__(".include \"asm/fn/StatsAddChar.s\"");
 
-__asm__(".include \"asm/fn/StatsLifeReset.s\"");
+void StatsSetGun(int stat, int chr, int gun, float val) {
+    if (STATS_VALID_CHR(chr) && gun < 33) {
+        matchstats[chr].gunstats[gun][stat] = val;
+    }
+}
+
+void StatsAddGun(int stat, int chr, int gun, float val) {
+    if (STATS_VALID_CHR(chr) && gun < 33) {
+        matchstats[chr].gunstats[gun][stat] += val;
+    }
+}
+
+void StatsSetChar(int stat, int chr, int chr2, float val) {
+    if (STATS_VALID_CHR(chr) && STATS_VALID_CHR(chr2)) {
+        matchstats[chr].charstats[chr2][stat] = val;
+    }
+}
+
+void StatsAddChar(int stat, int chr, int chr2, float val) {
+    if (STATS_VALID_CHR(chr) && STATS_VALID_CHR(chr2)) {
+        matchstats[chr].charstats[chr2][stat] += val;
+    }
+}
+
+void StatsLifeReset(LifeStats *stats) {
+    int i;
+    stats->unk00[0] = 0;
+    stats->unk00[1] = 0;
+    stats->unk00[2] = 0;
+    stats->unk00[3] = 0;
+    stats->unk00[4] = 0;
+    stats->unk00[5] = 0;
+    stats->unk00[6] = 0;
+    stats->unk00[7] = 0;
+    stats->unk00[8] = 0;
+    stats->unk00[9] = 0;
+    stats->unk00[10] = 0;
+    stats->unk00[11] = 0;
+    stats->unk00[12] = 0;
+    stats->unk00[13] = 0;
+    stats->unk00[14] = 0;
+    stats->unk00[15] = 0;
+    for (i = 0; i < 34; i++) {
+        stats->unk40[i] = 0;
+    }
+    stats->unk150 = 0;
+    stats->unk154 = 0;
+    stats->unk158 = 0;
+    for (i = 0; i < 48; i++) {
+        stats->unk15c[i] = 0;
+    }
+}
 __asm__(".include \"asm/fn/StatsAddToLife.s\"");
 __asm__(".include \"asm/fn/StatsGetOverallLifestats.s\"");
 int StatsGetAward(int player, int slot) {
