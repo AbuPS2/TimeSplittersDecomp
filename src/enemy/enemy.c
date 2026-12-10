@@ -172,7 +172,18 @@ __asm__(".include \"asm/fn/enemyChooseDefendPad.s\"");
 __asm__(".include \"asm/fn/enemyOnPad.s\"");
 __asm__(".include \"asm/fn/enemyReselectTarget.s\"");
 __asm__(".include \"asm/fn/enemyGetTargetPad.s\"");
-__asm__(".include \"asm/fn/selectDrop.s\"");
+int selectDrop(Enemy *e) {
+    EnemyChr *chr = e->chr;
+    int i;
+    for (i = 0; i < numPickupDrops; i++) {
+        EnemyDropProp *p = (EnemyDropProp *)dropspawn[i].unk4;
+        if (p->data->team == chr->team) {
+            chr->unka90 = (chr->unka90 | 0x80) & ~0x40;
+            return dropspawn[i].unk0;
+        }
+    }
+    return -1;
+}
 __asm__(".include \"asm/fn/followTarget.s\"");
 __asm__(".include \"asm/fn/enemyReactTime.s\"");
 __asm__(".include \"asm/fn/attack.s\"");

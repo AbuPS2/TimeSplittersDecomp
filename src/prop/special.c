@@ -185,7 +185,14 @@ void rotatespawnPropTick(SpecialProp *p) {
     p->rx += updateframesf * 8.0f;
     p->ry += updateframesf * 8.0f;
 }
-__asm__(".include \"asm/fn/blastspawnPropTick.s\"");
+void blastspawnPropTick(SpecialProp *p) {
+    int i;
+    float *d = (float *)p->data;
+    p->ry += updateframesf * 10.0f;
+    for (i = 0; i < p->ob->model->numparts; i++) {
+        matrixScaleSet(p->ob->mtx + i * 16, *(float *)((unsigned char *)d + 48), *(float *)((unsigned char *)d + 44), *(float *)((unsigned char *)d + 48));
+    }
+}
 __asm__(".include \"asm/fn/ringspawnPropTick.s\"");
 void splitterdomePropTick(SpecialProp *p) {
     int i;

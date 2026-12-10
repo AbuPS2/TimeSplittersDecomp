@@ -56,7 +56,15 @@ void emResetTexBuffer(int idx) {
     tb->nextid = tb->maxtex - 1;
 }
 
-__asm__(".include \"asm/fn/emCreateTexBuffer.s\"");
+void emCreateTexBuffer(int idx, int start, int count, int maxtex) {
+    TexBuf *tb = &texbuf[idx];
+    tb->start = start;
+    tb->count = count;
+    tb->maxtex = maxtex;
+    tb->entries = memAlloc(((maxtex << 7) + 15) & ~15, 1);
+    tb->texs = memAlloc((tb->maxtex * 40 + 15) & ~15, 1);
+    emResetTexBuffer(idx);
+}
 
 void emSelectTexBuffer(int idx) {
     thistexbuf = &texbuf[idx];

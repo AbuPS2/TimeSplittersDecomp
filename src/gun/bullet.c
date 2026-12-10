@@ -4,7 +4,9 @@ typedef struct {
     int type;
     int next;
     int prev;
-    unsigned char padC[264];
+    unsigned char padC[212];
+    void *attachprop;
+    unsigned char padE4[48];
 } Bullet;
 
 extern Bullet *bullets;
@@ -68,7 +70,28 @@ __asm__(".include \"asm/fn/bulletInitialiseStraightLineTest.s\"");
 __asm__(".include \"asm/fn/bulletStraightLineTest.s\"");
 __asm__(".include \"asm/fn/bulletNonStraightLineTest.s\"");
 __asm__(".include \"asm/fn/bulletExplodeMines.s\"");
-__asm__(".include \"asm/fn/bulletGetMinesAttachedToProp.s\"");
+void bulletGetMinesAttachedToProp(void *prop, int *a, int *b, int *c) {
+    int i;
+    *a = 0;
+    *b = 0;
+    *c = 0;
+    for (i = 20; i < 50; i++) {
+        Bullet *bul = &bullets[i];
+        if (bul->type != 0 && bul->attachprop == prop) {
+            switch (bul->type) {
+            case 16:
+                (*a)++;
+                break;
+            case 14:
+                (*b)++;
+                break;
+            case 15:
+                (*c)++;
+                break;
+            }
+        }
+    }
+}
 __asm__(".include \"asm/fn/bulletExplodeRemoteMine.s\"");
 void ricochetsfx(int type, float *pos) {
     int *sounds = ricochetsoundarrays[type];

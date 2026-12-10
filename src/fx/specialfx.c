@@ -5,7 +5,8 @@ void spawnfxTick(void);
 void specialfxGroupsTick(void);
 
 typedef struct {
-    unsigned char pad0[12];
+    int type;
+    unsigned char pad4[8];
     float pos[3];
     float dir[3];
     float vel[3];
@@ -13,6 +14,8 @@ typedef struct {
 } SpecialFxGroup;
 
 extern SpecialFxGroup fxgroups[];
+void specialfxTimeSplitterHandsGfx(int idx);
+void specialfxTimeSplitterRadiusGfx(int idx);
 
 __asm__(".include \"asm/data/fx/specialfx.c.0/data.s\"");
 __asm__(".include \"asm/data/fx/specialfx.c.0/rodata.s\"");
@@ -50,7 +53,23 @@ __asm__(".include \"asm/fn/quadRenderAligned.s\"");
 __asm__(".include \"asm/fn/specialfxTimeSplitterRadiusGfx.s\"");
 __asm__(".include \"asm/fn/specialfxTimeSplitterHandsGfx.s\"");
 __asm__(".include \"asm/fn/specialfxBlastRadius.s\"");
-__asm__(".include \"asm/fn/specialfxGfx.s\"");
+void specialfxGfx(void) {
+    int i;
+    for (i = 0; i < 56; i++) {
+        int type = fxgroups[i].type;
+        if (type == -1) {
+            continue;
+        }
+        switch (type) {
+        case 10:
+            specialfxTimeSplitterHandsGfx(i);
+            break;
+        case 11:
+            specialfxTimeSplitterRadiusGfx(i);
+            break;
+        }
+    }
+}
 __asm__(".include \"asm/fn/spawnfxTick.s\"");
 __asm__(".include \"asm/fn/specialfxBlastShardTick.s\"");
 __asm__(".include \"asm/fn/specialfxOccasionalRocketSmokeTick.s\"");

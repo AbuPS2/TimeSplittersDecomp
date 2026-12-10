@@ -150,6 +150,7 @@ void nullOverridePointers(Prop *p);
 void sceVu0UnitMatrix(float *m);
 void soundStart(int sound, int *pos);
 void propSetRoom(Prop *p);
+void *memAlloc(int size, int align);
 int propNumBallelsNotBlownUp(void);
 
 extern int viewbg;
@@ -178,7 +179,27 @@ void propResetWallMem(void) {
     s_PropWallMem[0] = 0;
     propRestartWallMem();
 }
-__asm__(".include \"asm/fn/propAllocWallMem.s\"");
+void *propAllocWallMem(int size) {
+    WallMem *w = (WallMem *)s_PropWallMem;
+    if (size > 4096) {
+        return 0;
+    }
+    while (1) {
+        if (4096 - w->used >= size) {
+            void *ret = (unsigned char *)(w + 1) + w->used;
+            w->used += size;
+            return ret;
+        }
+        if (w->next != 0) {
+            w = w->next;
+        } else {
+            w->next = (WallMem *)memAlloc(4112, 1);
+            w = w->next;
+            w->next = 0;
+            w->used = 0;
+        }
+    }
+}
 __asm__(".include \"asm/fn/propGetOriginalWalls.s\"");
 __asm__(".include \"asm/fn/propGetOriginalFloors.s\"");
 

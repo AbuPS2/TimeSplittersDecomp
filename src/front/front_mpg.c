@@ -416,6 +416,8 @@ int *settingsGet(void);
 void mcseqUnvalidateCards(void);
 void signonLoadRetry(void *p);
 void drawBotSet(int x, int y);
+void guiDrawImage(int img, u32 col, float x, float y);
+extern u8 flashalpha;
 void splitpageDraw(PageInfo *page, PageDef40 *def);
 void strncpy(char *dst, const char *src, int n);
 __asm__(".include \"asm/data/front/front_mpg.c.0/data.s\"");
@@ -1019,7 +1021,13 @@ __asm__(".include \"asm/fn/drawTeamPlayers.s\"");
 __asm__(".include \"asm/fn/drawTeamBots.s\"");
 __asm__(".include \"asm/fn/drawBotSet.s\"");
 __asm__(".include \"asm/fn/drawLittleGuys.s\"");
-__asm__(".include \"asm/fn/drawWarning.s\"");
+void drawWarning(int x, int y, char *msg) {
+    u32 col = ((u32)flashalpha << 24) | ((u32)flashalpha << 16) | 0x80;
+    int old = textSelect(1);
+    guiDrawImage(36, col, (float)x, (float)(y + 2));
+    textOutline(x + 16, y, msg, col, 128);
+    textSelect(old);
+}
 __asm__(".include \"asm/fn/audiovideo_pageDraw.s\"");
 __asm__(".include \"asm/fn/audiovideo_pageTick.s\"");
 __asm__(".include \"asm/fn/tlhAdjustChrPosition.s\"");
