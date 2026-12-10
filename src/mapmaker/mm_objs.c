@@ -128,7 +128,18 @@ void mmFreeObject(MMObj *obj)
 
 __asm__(".include \"asm/fn/mmPlaceObject.s\"");
 __asm__(".include \"asm/fn/mmNewTile.s\"");
-__asm__(".include \"asm/fn/mmAllocItem.s\"");
+MMItem *mmAllocItem(void)
+{
+	MMItem *it = 0;
+	if (freeitems != 0) {
+		it = freeitems;
+		freeitems = it->next;
+		numfreeitems--;
+		it->unk00 = 0xffff;
+		it->type = 0xffff;
+	}
+	return it;
+}
 __asm__(".include \"asm/fn/mmFreeItem.s\"");
 
 void mmDuplicateItems(MMObj *src, MMObj *dst)
@@ -160,7 +171,17 @@ MMItem *mmNewItem(MMObj *obj, unsigned short a, int b) {
     item->type = b;
     return item;
 }
-__asm__(".include \"asm/fn/objFindItem.s\"");
+MMItem *objFindItem(MMObj *obj, int unk00, int type)
+{
+	MMItem *it = obj->items;
+	while (it) {
+		if (it->unk00 == unk00 || it->type == type) {
+			return it;
+		}
+		it = it->next;
+	}
+	return 0;
+}
 
 int mmObjCount(int type)
 {

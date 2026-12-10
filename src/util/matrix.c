@@ -3,6 +3,7 @@ extern void sceVu0UnitMatrix(float m[4][4]);
 extern void sceVu0CopyMatrix(float dst[4][4], float src[4][4]);
 extern float sinf(float x);
 extern float cosf(float x);
+extern void matrixLook(float m[4][4], float px, float py, float pz, float dx, float dy, float dz, float ux, float uy, float uz);
 
 void matrixRotX(float m[4][4], float ang)
 {
@@ -84,13 +85,28 @@ void matrixScaleSet(float m[4][4], float sx, float sy, float sz)
 }
 
 __asm__(".include \"asm/fn/matrixLook.s\"");
-__asm__(".include \"asm/fn/matrixLookAt.s\"");
+void matrixLookAt(float m[4][4], float eye[3], float target[3], float up[3])
+{
+	matrixLook(m, eye[0], eye[1], eye[2],
+		target[0] - eye[0], target[1] - eye[1], target[2] - eye[2],
+		up[0], up[1], up[2]);
+}
 __asm__(".include \"asm/fn/matrixPerspective.s\"");
 __asm__(".include \"asm/fn/matrixOrtho.s\"");
 
 __asm__(".include \"asm/fn/matrixVecMul.s\"");
 __asm__(".include \"asm/fn/matrixVecMulAligned.s\"");
-__asm__(".include \"asm/fn/matrixVec3Mul4.s\"");
+void matrixVec3Mul4(float m[4][4], float v[3], float out[4])
+{
+	int i;
+	float *m0 = &m[0][0];
+	float *m1 = &m[1][0];
+	float *m2 = &m[2][0];
+	float *m3 = &m[3][0];
+	for (i = 0; i < 4; i++) {
+		out[i] = v[0] * m0[i] + v[1] * m1[i] + v[2] * m2[i] + m3[i];
+	}
+}
 __asm__(".include \"asm/fn/matrixVec3Mul4Aligned.s\"");
 __asm__(".include \"asm/fn/matrixVecRot.s\"");
 

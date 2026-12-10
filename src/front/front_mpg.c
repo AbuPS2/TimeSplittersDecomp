@@ -262,6 +262,7 @@ MenuBox *isinlist(MenuDef *m, u16 id);
 void gvSetValue(GvVal *gv, int val);
 void menuitemSelect(MenuDef *m, u16 id);
 void pageOut(void);
+void actingsoundStop(int idx);
 extern DispDB db;
 extern int *mmtempbuffer;
 extern u32 unlockedcheats;
@@ -337,7 +338,19 @@ __asm__(".include \"asm/fn/makemtreeTitle.s\"");
 void pageRoot(void) {
     mtreepos = 0;
 }
-__asm__(".include \"asm/fn/pageOut.s\"");
+void pageOut(void) {
+    int i;
+    for (i = 0; i < 4; i++) {
+        actingsoundStop(i);
+    }
+    mtreepos--;
+    if (mtreepos >= 0) {
+        frontPageSet(0, mtree[mtreepos].def);
+    } else {
+        mtreepos = -1;
+    }
+    soundStart(142, 0);
+}
 void pageIn(PageInfo *page) {
     mtreepos++;
     mtree[mtreepos].title = 0;

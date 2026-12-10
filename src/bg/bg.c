@@ -1,7 +1,8 @@
 /* TimeSplitters (USA) v2.00, bg/bg.c. */
 
 typedef struct {
-    unsigned char pad0[8];
+    unsigned char pad0[4];
+    int *portals;
     void *floors;
     void *walls;
     void *glass;
@@ -26,10 +27,32 @@ typedef struct {
     int unk10;
 } RoomData;
 
+typedef struct {
+    BgRoom *rooms;
+    unsigned char pad4[12];
+    int numrooms;
+    unsigned char pad14[16];
+    int portalbase;
+} BgTile;
+
+typedef struct {
+    unsigned char pad0[12];
+    int room;
+    unsigned char pad10[120];
+    int unk88;
+    int unk8c;
+} BgRoomProp;
+
+typedef struct {
+    int count;
+    BgRoomProp *props[1];
+} BgRoomProps;
+
 extern int restart;
+extern int bgNumRooms;
 extern void *roombb;
 extern void *portaldata;
-extern void *roomprops;
+extern BgRoomProps *roomprops;
 extern void *roomstack;
 
 extern RoomData *roomdata[];
@@ -41,6 +64,7 @@ extern int bgNumVolumes;
 
 int bgAmountGlassLeft(void);
 int bgGetPortalFromRooms(int r1, int r2);
+BgRoomProp *propNew(int id, float x, float y, float z, float rot);
 
 __asm__(".include \"asm/data/bg/bg.c.0/data.s\"");
 __asm__(".include \"asm/data/bg/bg.c.0/rodata.s\"");
@@ -63,7 +87,16 @@ __asm__(".include \"asm/fn/bgRoombbTransform.s\"");
 __asm__(".include \"asm/fn/bgPortalTransform.s\"");
 __asm__(".include \"asm/fn/bgTileLoad.s\"");
 __asm__(".include \"asm/fn/bgTileSetRoomNums.s\"");
-__asm__(".include \"asm/fn/bgTileSetPortalNums.s\"");
+void bgTileSetPortalNums(BgTile *t) {
+    int i, j;
+    for (i = 0; i < t->numrooms; i++) {
+        int *rp = t->rooms[i + 1].portals;
+        int n = rp[0];
+        for (j = 0; j < n; j++) {
+            rp[j + 1] += t->portalbase;
+        }
+    }
+}
 __asm__(".include \"asm/fn/bgTileSetTextureNums.s\"");
 __asm__(".include \"asm/fn/bgTileLoadLevel.s\"");
 __asm__(".include \"asm/fn/bgRoomInitBB.s\"");

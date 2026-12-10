@@ -47,8 +47,9 @@ void zoomtilePreload(void);
 void zoomboxPreload(void);
 void guiPreload(void);
 void mmfilePreloadBuiltinMaps(void);
+int mmSaveMapFile(void *buf, int flag);
 void mmLoadMapFile(void *buf, int flag);
-void mmBackupMap(void);
+int mmBackupMap(void);
 void mmFreeSingleObject(MmObj *obj);
 int mmObjCount(int flag);
 int mmItemCount(int flag);
@@ -124,7 +125,20 @@ int mmCalcFileSize(void) {
 
 __asm__(".include \"asm/fn/mmSaveMapFile.s\"");
 __asm__(".include \"asm/fn/mmLoadMapFile.s\"");
-__asm__(".include \"asm/fn/mmBackupMap.s\"");
+int mmBackupMap(void) {
+    int size = mmSaveMapFile(mmtempbuffer, 1);
+    if (size >= 8189) {
+        editflags &= ~0x100;
+        return 0;
+    }
+    if (size > 0) {
+        editflags |= 0x1100;
+    } else {
+        memset(mmtempbuffer, 0, 8188);
+        editflags &= ~0x100;
+    }
+    return 1;
+}
 
 void mmUndoMap(void) {
     mmLoadMapFile(mmtempbuffer, 1);

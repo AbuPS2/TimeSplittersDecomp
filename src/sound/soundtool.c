@@ -151,6 +151,7 @@ MenuBox *isinlist(Menu *m, int id);
 void menuitemSelect(Menu *m, int id);
 void gvSetValue(GvVal *gv, int val);
 void frontPageSet(int idx, PageDef *p);
+void calcPitches(void);
 void zoomboxInit(int idx, int *coords, int flags);
 void zoomboxGfx(int idx);
 void zoomboxTick(int idx);
@@ -596,4 +597,16 @@ __asm__(
 );
 #endif
 
+#ifdef VERSION_US110
 __asm__(".include \"asm/fn/soundtoolStart.s\"");
+#else
+void soundtoolStart(void) {
+    calcPitches();
+    front->numpages = 0;
+    front->joyflags = 0;
+    frontPageSet(0, &main_page);
+    front->unk28 = 0;
+    front->joyflags = 0;
+    setcursound(snd.cursound);
+}
+#endif

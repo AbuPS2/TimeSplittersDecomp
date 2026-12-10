@@ -30,7 +30,9 @@ typedef struct {
     int unka84;
     unsigned char pada88[20];
     int unka9c;
-    unsigned char padaa0[300];
+    int unkaa0;
+    int unkaa4;
+    unsigned char padaa8[292];
     EnemyProp *prop;
     unsigned char padbd0[8];
     EnemyGroup *group;
@@ -44,7 +46,9 @@ typedef struct {
 } EnemyPlayer;
 
 typedef struct {
-    unsigned char pad0[48];
+    unsigned char pad0[16];
+    unsigned int flags10;
+    unsigned char pad14[28];
     float pos[3];
     unsigned char pad3c[352 - 60];
     EnemyChr *chr;
@@ -59,6 +63,8 @@ extern int lvnumplayers;
 extern int totactivespawnedchars;
 void specialfxFreeSpawn(int *p);
 void chrClearGuns(EnemyChr *chr);
+void enemySetMoveMode(Enemy *e, int mode);
+void enemyFromSleepToAwake(Enemy *e);
 int findpadslinked2pad(int pad, int *out, int max);
 int closestpadinlist(float *pos, int n, int *pads);
 
@@ -193,7 +199,17 @@ __asm__(".include \"asm/fn/enemyPillarAlien.s\"");
 __asm__(".include \"asm/fn/enemySnipe1.s\"");
 __asm__(".include \"asm/fn/enemyWindow.s\"");
 __asm__(".include \"asm/fn/enemyNoRoute.s\"");
-__asm__(".include \"asm/fn/enemySleep.s\"");
+void enemySleep(Enemy *e) {
+    if (e->chr->unkaa4 == 0x80000) {
+        enemySetMoveMode(e, 8);
+        enemySetMoveMode(e, 4);
+    } else {
+        enemySetMoveMode(e, 8);
+    }
+    if (e->flags10 & 0x0f000000) {
+        enemyFromSleepToAwake(e);
+    }
+}
 __asm__(".include \"asm/fn/enemyFromSleepToAwake.s\"");
 __asm__(".include \"asm/fn/enemyAwake.s\"");
 __asm__(".include \"asm/fn/enemyPlayActivationSound.s\"");

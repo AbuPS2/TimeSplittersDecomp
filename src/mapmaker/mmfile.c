@@ -9,15 +9,17 @@ typedef struct {
 } BuiltinMap;
 
 typedef struct {
+	char name[32];
+	int unk20;
+	unsigned short block;
+	unsigned short unk26;
+} MapDirEntry;
+
+typedef struct {
 	int unk0;
 	int unk4;
 	int numentries;
-	struct {
-		char name[32];
-		int unk20;
-		unsigned short block;
-		unsigned short unk26;
-	} entries[100];
+	MapDirEntry entries[100];
 } MapDir;
 
 typedef struct {
@@ -177,7 +179,16 @@ void mmfileDirLoaded(void *buf)
 }
 
 __asm__(".include \"asm/fn/mmfileGetFreeBlock.s\"");
-__asm__(".include \"asm/fn/mmfileEntryNew.s\"");
+int mmfileEntryNew(MapDirEntry *entry)
+{
+	int idx = -1;
+	if (mapdir1->numentries < 100) {
+		idx = mapdir1->numentries;
+		mapdir1->numentries++;
+		mapdir1->entries[idx] = *entry;
+	}
+	return idx;
+}
 
 void mmfileEntryDelete(int idx)
 {
