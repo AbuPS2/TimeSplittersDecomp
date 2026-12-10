@@ -151,6 +151,10 @@ class MultiVersionHelpers(unittest.TestCase):
         lines = ["\tmfc1\t$4,$f0", "\tjal\tfoo"]
         self.assertEqual(div_nops(lines), ["\tmfc1\t$4,$f0", "\t.set\tnoreorder", "\tjal\tfoo", "\tnop", "\t.set\treorder"])
 
+    def test_div_nops_pads_sqrt_s_with_two_nops(self):
+        lines = ["\tadd.s\t$f0,$f1,$f2", "\tsqrt.s\t$f0,$f0"]
+        self.assertEqual(div_nops(lines), ["\tadd.s\t$f0,$f1,$f2", "\tnop", "\tnop", "\tsqrt.s\t$f0,$f0"])
+
 
 if __name__ == "__main__":
     unittest.main()

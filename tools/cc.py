@@ -100,15 +100,15 @@ def compare_nops(body):
 
 def div_nops(body):
     """A move to or from the coprocessor in a delay slot goes ahead of the jump with a nop in the slot.
-    The Sony assembler puts two nops before every div.s. When div.s fills the delay slot of a call, it moves
-    the div.s ahead of the call behind the two nops and the instruction before the call takes the slot."""
+    The Sony assembler puts two nops before every div.s and sqrt.s. When one fills the delay slot of a call,
+    it moves it ahead of the call behind the two nops and the instruction before the call takes the slot."""
     out = []
     n = 0
     while n < len(body):
         i = insn(body[n])
         if i and i[0] in ("jal", "jalr", "j", "jr") and n + 1 < len(body):
             d = insn(body[n + 1])
-            if d and d[0] == "div.s":
+            if d and d[0] in ("div.s", "sqrt.s"):
                 k = len(out) - 1
                 while k >= 0:
                     c = insn(out[k])
@@ -136,7 +136,7 @@ def div_nops(body):
                 out += [body[n], "\t.set\tnoreorder", body[n + 1], "\tnop", "\t.set\treorder"]
                 n += 2
                 continue
-        if i and i[0] == "div.s":
+        if i and i[0] in ("div.s", "sqrt.s"):
             have = 0
             k = len(out) - 1
             while k >= 0 and have < 2 and out[k].strip() == "nop":
