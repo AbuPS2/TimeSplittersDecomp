@@ -149,7 +149,17 @@ void mmDuplicateItems(MMObj *src, MMObj *dst)
 	dst->items = head;
 }
 
-__asm__(".include \"asm/fn/mmNewItem.s\"");
+MMItem *mmNewItem(MMObj *obj, unsigned short a, int b) {
+    MMItem *item = mmAllocItem();
+    if (item == 0) {
+        return 0;
+    }
+    item->next = obj->items;
+    obj->items = item;
+    item->unk00 = a;
+    item->type = b;
+    return item;
+}
 __asm__(".include \"asm/fn/objFindItem.s\"");
 
 int mmObjCount(int type)

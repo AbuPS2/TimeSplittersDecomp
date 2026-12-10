@@ -19,4 +19,13 @@ void timerEnd(void)
 {
 }
 
-__asm__(".include \"asm/fn/timerRelease.s\"");
+typedef struct {
+    unsigned char pad[24];
+} Timer;
+
+void timerRelease(int idx) {
+    if (idx != numtimers - 1) {
+        ((Timer *)timers)[idx] = ((Timer *)timers)[numtimers - 1];
+    }
+    numtimers--;
+}

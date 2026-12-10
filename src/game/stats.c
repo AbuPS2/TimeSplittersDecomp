@@ -6,6 +6,9 @@ void StatsReset(void);
 __asm__(".include \"asm/data/game/stats.c.0/data.s\"");
 __asm__(".include \"asm/data/game/stats.c.0/rodata.s\"");
 __asm__(".include \"asm/data/game/stats.c.0/lit4.s\"");
+#ifndef VERSION_US
+__asm__(".include \"asm/data/game/stats.c.0/sdata.s\"");
+#endif
 
 __asm__(".include \"asm/fn/StatsReset.s\"");
 __asm__(".include \"asm/fn/StatsResetStruct.s\"");

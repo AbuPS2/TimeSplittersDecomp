@@ -23,7 +23,9 @@ __asm__(".include \"asm/data/hud/hud.c.0/data.s\"");
 __asm__(".include \"asm/data/hud/hud.c.0/rodata.s\"");
 __asm__(".include \"asm/data/hud/hud.c.0/lit4.s\"");
 __asm__(".include \"asm/data/hud/hud.c.0/sdata.s\"");
+#ifdef VERSION_US
 __asm__(".include \"asm/data/hud/hud.c.0/sdata.p1.s\"");
+#endif
 __asm__(".include \"asm/data/hud/hud.c.0/sbss.s\"");
 __asm__(".include \"asm/data/hud/hud.c.0/bss.s\"");
 
@@ -48,10 +50,15 @@ void hudMessage(int player, const char *msg) {
 
 void hudMessageTick(int player) {
     HudParms *hp = &hudparms[player];
+#ifdef VERSION_EU
+    const int msg_frames = 150;
+#else
+    const int msg_frames = 180;
+#endif
     if (hp->msgtimer != 0) {
-        if (hp->msgtimer < 180) {
+        if (hp->msgtimer < msg_frames) {
             hp->msgtimer += updateframesi;
-            if (hp->msgtimer < 180) {
+            if (hp->msgtimer < msg_frames) {
                 return;
             }
         }

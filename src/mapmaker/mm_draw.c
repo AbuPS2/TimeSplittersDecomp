@@ -35,7 +35,9 @@ __asm__(".include \"asm/data/mapmaker/mm_draw.c.0/data.s\"");
 __asm__(".include \"asm/data/mapmaker/mm_draw.c.0/rodata.s\"");
 __asm__(".include \"asm/data/mapmaker/mm_draw.c.0/lit4.s\"");
 __asm__(".include \"asm/data/mapmaker/mm_draw.c.0/sdata.s\"");
+#ifdef VERSION_US
 __asm__(".include \"asm/data/mapmaker/mm_draw.c.0/sdata.p1.s\"");
+#endif
 
 __asm__(".include \"asm/fn/mmDrawRect.s\"");
 
@@ -61,9 +63,15 @@ __asm__(".include \"asm/fn/mmDrawUsedObject.s\"");
 __asm__(".include \"asm/fn/mmDrawPad.s\"");
 __asm__(".include \"asm/fn/mmDrawLasso.s\"");
 void mmDraw2DView(void) {
+#ifdef VERSION_US110
+    dlSetBlend(1);
+    mmDrawGrid();
+    dlSetBlend(2);
+#else
     dlSetBlend(0);
     mmDrawGrid();
     dlSetBlend(1);
+#endif
     mmDrawRooms();
     if (front->numpages == 0) {
         if (editflags & 0x40) {

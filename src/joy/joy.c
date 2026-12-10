@@ -53,19 +53,24 @@ void setcheat3(void);
 void setcheat4(void);
 void setcheat5(void);
 
+#ifdef VERSION_US
 static int joy_pad[10] __attribute__((section(".data"))) = { 0 };
+#define JOY_DATA_SEC ".data.p1"
+#else
+#define JOY_DATA_SEC ".data"
+#endif
 #define CTRL_INIT(p, s) { { 0 }, (p), (s), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x80, 0x80, 0x80, 0x80, 0.25f }
-Controller controllers[16] __attribute__((section(".data.p1"), aligned(64))) = {
+Controller controllers[16] __attribute__((section(JOY_DATA_SEC), aligned(64))) = {
 	CTRL_INIT(0, 0), CTRL_INIT(0, 1), CTRL_INIT(0, 2), CTRL_INIT(0, 3),
 	CTRL_INIT(1, 0), CTRL_INIT(1, 1), CTRL_INIT(1, 2), CTRL_INIT(1, 3),
 	CTRL_INIT(0, 0), CTRL_INIT(0, 1), CTRL_INIT(0, 2), CTRL_INIT(0, 3),
 	CTRL_INIT(1, 0), CTRL_INIT(1, 1), CTRL_INIT(1, 2), CTRL_INIT(1, 3),
 };
 #undef CTRL_INIT
-int cycbuf[10] __attribute__((section(".data.p1"))) = { 0 };
-int playercontrollers[8] __attribute__((section(".data.p1"))) = { 0x00000000, 0x00000004, 0x00000004, 0x00000000, 0x00000008, 0x00000009, 0x0000000a, 0x0000000b };
-unsigned char pcarray[16] __attribute__((section(".data.p1"))) = { 0 };
-CheatDef cheats[6] __attribute__((section(".data.p1"))) = {
+int cycbuf[10] __attribute__((section(JOY_DATA_SEC))) = { 0 };
+int playercontrollers[8] __attribute__((section(JOY_DATA_SEC))) = { 0x00000000, 0x00000004, 0x00000004, 0x00000000, 0x00000008, 0x00000009, 0x0000000a, 0x0000000b };
+unsigned char pcarray[16] __attribute__((section(JOY_DATA_SEC))) = { 0 };
+CheatDef cheats[6] __attribute__((section(JOY_DATA_SEC))) = {
 	{{ 0x00180024, 0x20048004, 0x400c1004, 0x00280014, 0x2000200c, 0x4004800c, 0x100c1008, 0x004c001c, 0x00000000, 0x00000000 }, 16, cheat1},
 	{{ 0x10041004, 0x20044000, 0x00288008, 0x00140014, 0x00440088, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000 }, 10, setcheat1},
 	{{ 0x400c800c, 0x002c800c, 0x800c8008, 0x001c400c, 0x00440088, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000 }, 10, setcheat2},
@@ -73,7 +78,7 @@ CheatDef cheats[6] __attribute__((section(".data.p1"))) = {
 	{{ 0x800c400c, 0x0028004c, 0x00148008, 0x002c0014, 0x00440088, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000 }, 10, setcheat4},
 	{{ 0x800c400c, 0x2004001c, 0x00140028, 0x400c002c, 0x00440088, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000 }, 10, setcheat5},
 };
-static int cheats_pad[2] __attribute__((section(".data.p1"))) = { 0 };
+static int cheats_pad[2] __attribute__((section(JOY_DATA_SEC))) = { 0 };
 
 int cycbufpos __attribute__((section(".sdata"))) = 0;
 int mtappollcount __attribute__((section(".sdata"))) = 0;
@@ -165,6 +170,9 @@ void controllerOpen(Controller *c) {
         exit(0);
     }
 }
+#ifdef VERSION_US110
+__asm__(".include \"asm/fn/controllerClose.s\"");
+#endif
 __asm__(".include \"asm/fn/controllerTick.s\"");
 
 void joyMtapTick(void)

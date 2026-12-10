@@ -13,11 +13,17 @@ __asm__(".include \"asm/data/front/frontfx.c.0/bss.s\"");
 __asm__(".include \"asm/fn/frontfxPreload.s\"");
 __asm__(".include \"asm/fn/frontfxReset.s\"");
 __asm__(".include \"asm/fn/frontfxFinished.s\"");
+#ifdef VERSION_US
 __asm__(".include \"asm/data/front/frontfx.c.0/rodata.0000_0200.s\"");
+#else
+__asm__(".include \"asm/data/front/frontfx.c.0/rodata.s\"");
+__asm__(".include \"asm/data/front/frontfx.c.0/lit4.s\"");
+#endif
 __asm__(".include \"asm/fn/frontfxTick.s\"");
 __asm__(".include \"asm/fn/frontfxGfx.s\"");
 __asm__(".include \"asm/fn/frontfxLogoGfx.s\"");
 __asm__(".include \"asm/fn/frontfxRenderLayer.s\"");
+#ifdef VERSION_US
 __asm__(".include \"asm/data/front/frontfx.c.0/lit4.0000_005c.s\"");
 
 void frontfxPageIn(void)
@@ -45,12 +51,37 @@ void frontfxBgTick(void)
 		frontbgtranslatex3 = -1.0f;
 	}
 }
+#else
+#ifdef VERSION_US110
+__asm__(".include \"asm/fn/frontfxPageIn.s\"");
+__asm__(".include \"asm/fn/frontfxPageOut.s\"");
+#else
+void frontfxPageIn(void)
+{
+}
+
+void frontfxPageOut(void)
+{
+}
+#endif
+__asm__(".include \"asm/fn/frontfxBgTick.s\"");
+#endif
 
 __asm__(".include \"asm/fn/frontfxWaveyTexture.s\"");
 __asm__(".include \"asm/fn/frontfxBgGfx.s\"");
 __asm__(".include \"asm/fn/frontfxGoodiesReset.s\"");
 __asm__(".include \"asm/fn/frontfxGoodiesTick.s\"");
 __asm__(".include \"asm/fn/frontfxGoodiesGfx.s\"");
-__asm__(".include \"asm/data/front/frontfx.c.0/rodata.0208_0260.s\"");
+#ifdef VERSION_US
+__asm__(
+	".pushsection .rodata,\"a\",@progbits\n"
+	"\t.p2align 4\n"
+	"\t.asciz \"host0:textures/misc/mm_button0%d.qpm\"\n"
+	"\t.p2align 3\n"
+	"\t.asciz \"host0:textures/misc/mm_cursor%d.qpm\"\n"
+	"\t.p2align 3\n"
+	"\t.popsection\n"
+);
 __asm__(".include \"asm/data/front/frontfx.c.0/lit4.006c_0090.s\"");
+#endif
 __asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");

@@ -46,22 +46,45 @@ extern int lvlevelnum;
 extern int restart;
 extern int lastfrbuf;
 
+#ifdef VERSION_US
 extern const char *flareTexturenames[8] __asm__("flareTexturenames__0036a290");
 extern ZBPoint *zbval[4];
 extern int flareTextureNum[8] __asm__("flareTextureNum__0036a5b8");
+#elif defined(VERSION_US110)
+extern const char *flareTexturenames[8] __asm__("flareTexturenames__0035f310");
+extern ZBPoint *zbval[4];
+extern int flareTextureNum[8] __asm__("flareTextureNum__0035f638");
+#else
+extern const char *flareTexturenames[8] __asm__("flareTexturenames__0036a620");
+extern ZBPoint *zbval[4];
+extern int flareTextureNum[8] __asm__("flareTextureNum__0036a948");
+#endif
 
 __asm__(".include \"asm/data/fx/zbtest.c.0/data.s\"");
 __asm__(".include \"asm/data/fx/zbtest.c.0/rodata.s\"");
 
+#ifdef VERSION_US
 static const float lit4_vals[4] __attribute__((section(".lit4"))) = {
 	0.3f, 1.4f, 0.46666667f, 0.46666667f
 };
+#else
+__asm__(".include \"asm/data/fx/zbtest.c.0/lit4.s\"");
+#endif
 
+#ifdef VERSION_US
 void *zbuffer __attribute__((section(".sdata"))) = 0;
 int glowtexnum __attribute__((section(".sdata"))) = -1;
 int torchprop __attribute__((section(".sdata"))) = 0;
 int CurrentAddIndex __attribute__((section(".sdata"))) = 0;
 int gs_simagenum __attribute__((section(".sdata"))) = 0;
+#else
+extern void *zbuffer;
+extern int glowtexnum;
+extern int torchprop;
+extern int CurrentAddIndex;
+extern int gs_simagenum;
+__asm__(".include \"asm/data/fx/zbtest.c.0/sdata.s\"");
+#endif
 
 extern int addptr;
 extern int testptr;
@@ -82,13 +105,28 @@ __asm__(
 	"\t.popsection\n"
 );
 
+#ifdef VERSION_US
 int numzbvals[4] __attribute__((section(".bss")));
 Glow glows[60] __attribute__((section(".bss")));
 FlareFx flares[12] __attribute__((section(".bss")));
 Torch torches[7] __attribute__((section(".bss")));
+#else
+extern int numzbvals[4];
+extern Glow glows[60];
+#ifdef VERSION_US110
+extern FlareFx flares[9] __asm__("flares__01fe2a00");
+#else
+extern FlareFx flares[9] __asm__("flares__01fe71c0");
+#endif
+extern Torch torches[];
+__asm__(".include \"asm/data/fx/zbtest.c.0/bss.s\"");
+#endif
 
 __asm__(".include \"asm/fn/sjeStoreImage.s\"");
 
+#ifdef VERSION_US110
+__asm__(".include \"asm/fn/zbtestPreload.s\"");
+#else
 void zbtestPreload(void)
 {
 	int i;
@@ -96,6 +134,7 @@ void zbtestPreload(void)
 		preloadAddTexName(flareTexturenames[6 - i], 0);
 	}
 }
+#endif
 
 void zbtestRestart(void)
 {
@@ -136,11 +175,19 @@ void zbtestEnd(void)
 }
 
 __asm__(".include \"asm/fn/flareGfx.s\"");
+#ifdef VERSION_US110
+__asm__(".include \"asm/fn/torchGfx.s\"");
+#else
 void torchGfx(void)
 {
 }
+#endif
 __asm__(".include \"asm/fn/zbtestGfx.s\"");
 
+#ifdef VERSION_US110
+__asm__(".include \"asm/fn/zbtestStartAddGlow.s\"");
+__asm__(".include \"asm/fn/zbtestEndAddGlow.s\"");
+#else
 int zbtestStartAddGlow(void)
 {
 	int n = numzbvals[addptr];
@@ -163,9 +210,20 @@ void zbtestEndAddGlow(void)
 		numzbvals[addptr]++;
 	}
 }
+#endif
 
 __asm__(".include \"asm/fn/zbtestAddPoint.s\"");
-__asm__(".include \"asm/fn/zbtestDrawGlow.s\"");
+void zbtestDrawGlow(int u0, int u1, float x, float y, int sz, unsigned int col) {
+    if (numglows < 60) {
+        Glow *g = &glows[numglows++];
+        g->size = (float)sz;
+        g->unk00 = u0;
+        g->unk08 = u1;
+        g->x = x;
+        g->y = y;
+        g->col = col;
+    }
+}
 
 void zbtestDrawFlareFx(int u0, int u1, float *pos, int u2)
 {
@@ -180,6 +238,9 @@ void zbtestDrawFlareFx(int u0, int u1, float *pos, int u2)
 	}
 }
 
+#ifdef VERSION_US110
+__asm__(".include \"asm/fn/zbtestDrawTorch.s\"");
+#else
 void zbtestDrawTorch(int u0, int u1, float *p1, float *p2)
 {
 	if (numtorches < 0) {
@@ -194,6 +255,7 @@ void zbtestDrawTorch(int u0, int u1, float *p1, float *p2)
 		t->dz = p2[2];
 	}
 }
+#endif
 
 void zbtestAdvanceAddPtr(void)
 {
@@ -214,11 +276,19 @@ void zbtestAdvanceDrawPtr(void)
 	drawptr = (drawptr + 1) % 3;
 }
 
+#ifdef VERSION_US110
+__asm__(".include \"asm/fn/zbtestCopyZB.s\"");
+#else
 void zbtestCopyZB(void)
 {
+#ifdef VERSION_EU
+	sjeStoreImage((char *)torches + gs_simagenum * 112, 2560, 10, 50, 0, 0, 640, 256, (int)zbuffer);
+#else
 	sjeStoreImage((char *)torches + gs_simagenum * 112, 2560, 10, 50, 0, 0, 640, 224, (int)zbuffer);
+#endif
 	gs_simagenum = 1 - gs_simagenum;
 }
+#endif
 
 void zbtestDoTest(void)
 {

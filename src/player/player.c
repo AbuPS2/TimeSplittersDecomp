@@ -21,7 +21,27 @@ __asm__(".include \"asm/fn/playerSetControls.s\"");
 __asm__(".include \"asm/fn/playerRestart.s\"");
 __asm__(".include \"asm/fn/playerReset.s\"");
 __asm__(".include \"asm/fn/playerClearGuns.s\"");
-__asm__(".include \"asm/fn/playerDirtyPosReset.s\"");
+typedef struct {
+    unsigned char pad0[292];
+    int unk124;
+    unsigned char pad128[340 - 296];
+    int unk154;
+    unsigned char pad158[1820 - 344];
+} PlayerPos;
+
+extern PlayerPos *players;
+extern int lvnumplayers;
+void playerSetStartPos(void *p);
+
+void playerDirtyPosReset(void) {
+    int i;
+    for (i = 0; i < lvnumplayers; i++) {
+        PlayerPos *p = &players[i];
+        playerSetStartPos(p);
+        p->unk124 = 1;
+        p->unk154 = 1;
+    }
+}
 __asm__(".include \"asm/fn/playerRespawn.s\"");
 __asm__(".include \"asm/fn/playerDeathMessage.s\"");
 __asm__(".include \"asm/fn/playerDie.s\"");

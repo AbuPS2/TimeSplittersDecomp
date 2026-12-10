@@ -71,6 +71,14 @@ extern int menuitem_normalfont;
 extern int menuitem_bigfont;
 extern int pauseplayer;
 
+typedef struct {
+    u8 pad0[12];
+    int joyflags;
+    int pad10;
+    int numpages;
+} IgmFront;
+
+IgmFront *frontGet(int player);
 void guiRestart(void);
 int ilinkGetNumLocalPlayers(void);
 void *memset(void *dst, int c, unsigned int n);
@@ -360,7 +368,11 @@ __asm__(".include \"asm/fn/ingamemenuRoot.s\"");
 __asm__(".include \"asm/fn/setRootPages.s\"");
 __asm__(".include \"asm/fn/ingamemenuStart.s\"");
 __asm__(".include \"asm/fn/ingamemenuPause.s\"");
-__asm__(".include \"asm/fn/ingamemenuClear.s\"");
+void ingamemenuClear(int player) {
+    frontGet(player)->numpages = 0;
+    frontGet(player)->joyflags = 0;
+    igmparms[player].flags &= ~3;
+}
 __asm__(".include \"asm/fn/ingamemenuExit.s\"");
 __asm__(".include \"asm/fn/ingamemenuCheckUnpause.s\"");
 void ingamemenuEnd(void) {

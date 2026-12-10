@@ -63,6 +63,8 @@ typedef struct {
     u32 flags;
     int joyhold;
     int numpages;
+    int pad18[4];
+    void (*cursor_fn)(void);
 } FrontState;
 
 typedef struct {
@@ -114,6 +116,7 @@ void guiDrawImage(int img, float x, float y, int col);
 MenuItem *menuitem(void *m, u16 id);
 MenuBox *isinlist(void *m, u16 id);
 void gvSetValue(GvVal *gv, int val);
+void mmDrawCursor(void);
 void mmExitMenu(PageInfo *page);
 extern GvVal gv_tune;
 extern u8 disptunenums[];
@@ -126,7 +129,18 @@ __asm__(".include \"asm/data/mapmaker/mm_menus.c.0/sdata.s\"");
 __asm__(".include \"asm/data/mapmaker/mm_menus.c.0/sbss.s\"");
 __asm__(".include \"asm/data/mapmaker/mm_menus.c.0/bss.s\"");
 
-__asm__(".include \"asm/fn/mmExitMenu.s\"");
+void mmExitMenu(PageInfo *page) {
+    FrontState *f = front;
+    page->pageptr[4] = page->cur;
+    if (--f->numpages == 0) {
+        editflags &= ~8;
+        f->flags |= 3;
+        f->cursor_fn = mmDrawCursor;
+    }
+    if (editflags & 8) {
+        f->flags = (int)f->flags & ~3;
+    }
+}
 __asm__(".include \"asm/fn/drawmenuitemtext.s\"");
 __asm__(".include \"asm/fn/draw_mi.s\"");
 __asm__(".include \"asm/fn/menuitemmake.s\"");

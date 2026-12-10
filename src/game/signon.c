@@ -177,11 +177,16 @@ int signonCount(void) {
     return i;
 }
 
-__asm__(
-	".pushsection .text,\"ax\",@progbits\n"
-	"\t.include \"asm/fn/signonMemCount.s\"\n"
-	"\t.popsection\n"
-);
+int signonMemCount(void) {
+    int count = 0;
+    int i;
+    for (i = 0; i < 144 && signonarray[i].name[0] != 0; i++) {
+        if (signoninfo[i].slot == 8) {
+            count++;
+        }
+    }
+    return count;
+}
 
 void signonSet(int idx, int val) {
 	playersignon[idx] = val;
