@@ -15,6 +15,13 @@ extern int m_x, m_y, m_x2, m_y2, m_w, m_h;
 extern int scale_mtowx, scale_mtowy, scale_wtomx, scale_wtomy;
 extern int panning;
 extern int min_x, min_y, max_x, max_y, min_w, min_h, max_w, max_h;
+typedef struct {
+    u8 pad[20];
+    int numpages;
+} MmDrawFront;
+
+extern MmDrawFront *front;
+extern unsigned int editflags;
 extern int cursor_savepos[2];
 
 void dlDrawLine(int x1, int y1, int x2, int y2, int col1, int col2);
@@ -53,7 +60,19 @@ __asm__(".include \"asm/fn/mmDrawRooms.s\"");
 __asm__(".include \"asm/fn/mmDrawUsedObject.s\"");
 __asm__(".include \"asm/fn/mmDrawPad.s\"");
 __asm__(".include \"asm/fn/mmDrawLasso.s\"");
-__asm__(".include \"asm/fn/mmDraw2DView.s\"");
+void mmDraw2DView(void) {
+    dlSetBlend(0);
+    mmDrawGrid();
+    dlSetBlend(1);
+    mmDrawRooms();
+    if (front->numpages == 0) {
+        if (editflags & 0x40) {
+            mmDrawLasso();
+        } else {
+            mmDrawUsedObject();
+        }
+    }
+}
 __asm__(".include \"asm/fn/mmDrawLevelBox.s\"");
 __asm__(".include \"asm/fn/mmDrawPopup.s\"");
 __asm__(".include \"asm/fn/mmDrawMemFree.s\"");

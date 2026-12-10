@@ -247,6 +247,8 @@ void *mmfileGetInfo(void *buf);
 void soundDelayStop(int id);
 int weaponsetAvail(int set);
 int challengeModeAvail(void);
+int levelAvail(int lvl);
+int botsetAvail(int set);
 int goodiesGetLevels(void);
 int goodiesGetBotSets(void);
 void goodiesGetAvailableChrs(u8 *buf);
@@ -840,10 +842,28 @@ int goodiesGetMisc(void) {
     }
     return mask;
 }
-__asm__(".include \"asm/fn/goodiesGetLevels.s\"");
+int goodiesGetLevels(void) {
+    int mask = 0;
+    int i;
+    for (i = 2; i < 31; i++) {
+        if (levelAvail(i)) {
+            mask |= 1 << i;
+        }
+    }
+    return mask;
+}
 __asm__(".include \"asm/fn/goodiesGetAvailableChrs.s\"");
 __asm__(".include \"asm/fn/goodiesGetPlayableChrs.s\"");
-__asm__(".include \"asm/fn/goodiesGetBotSets.s\"");
+int goodiesGetBotSets(void) {
+    int mask = 0;
+    int i;
+    for (i = 9; i < 17; i++) {
+        if (botsetAvail(i - 9)) {
+            mask |= 1 << i;
+        }
+    }
+    return mask;
+}
 void frontmpgStoreGoodies(void) {
     goodies_cheats = unlockedcheats;
     goodies_levels = goodiesGetLevels();

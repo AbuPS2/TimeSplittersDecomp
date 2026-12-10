@@ -59,9 +59,19 @@ __asm__(
 	".pushsection .text,\"ax\",@progbits\n"
 	"\t.include \"asm/fn/challengeIsBestScore.s\"\n"
 	"\t.include \"asm/fn/challengeFormatScore.s\"\n"
-	"\t.include \"asm/fn/challengeGetScoreCondition.s\"\n"
 	"\t.popsection\n"
 );
+
+ChallengeCondition *challengeGetScoreCondition(int idx) {
+    ChallengeDef *d = challengeGetSetupNum(idx);
+    int i;
+    for (i = 0; i < d->numconditions; i++) {
+        if ((*(unsigned short *)&((ChallengeCondition *)d->conditions)[i]) & 8) {
+            return &((ChallengeCondition *)d->conditions)[i];
+        }
+    }
+    return 0;
+}
 
 void challengeRestart(void) {
 	challengescore = 0;

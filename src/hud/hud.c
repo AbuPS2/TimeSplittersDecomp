@@ -15,7 +15,7 @@ typedef struct {
 
 extern HudParms hudparms[4];
 extern int curgameparms[];
-void strncpy(char *dst, const char *src, unsigned int n);
+char *strncpy(char *dst, const char *src, unsigned int n);
 void hudRestart(void);
 
 __asm__(".include \"asm/data/hud/hud.c.0/data.s\"");
@@ -34,7 +34,16 @@ void hudReset(void) {
     hudRestart();
 }
 
-__asm__(".include \"asm/fn/hudMessage.s\"");
+void hudMessage(int player, const char *msg) {
+    HudParms *hp = &hudparms[player];
+    if (msg == 0) {
+        hp->msgtimer = 0;
+    } else {
+        strncpy(hp->msg, msg, 64);
+        hp->msgend = 0;
+        hp->msgtimer = 1;
+    }
+}
 
 __asm__(".include \"asm/fn/hudMessageTick.s\"");
 __asm__(".include \"asm/fn/hudMessageDraw.s\"");

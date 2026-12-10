@@ -4,6 +4,12 @@ void specialfxRestart(void);
 void spawnfxTick(void);
 void specialfxGroupsTick(void);
 
+typedef struct {
+    unsigned char pad[92];
+} SpecialFxGroup;
+
+extern SpecialFxGroup fxgroups[];
+
 __asm__(".include \"asm/data/fx/specialfx.c.0/data.s\"");
 __asm__(".include \"asm/data/fx/specialfx.c.0/rodata.s\"");
 __asm__(".include \"asm/data/fx/specialfx.c.0/lit4.s\"");
@@ -24,7 +30,17 @@ void specialfxEnd(void) {
 }
 __asm__(".include \"asm/fn/specialfxCreate.s\"");
 __asm__(".include \"asm/fn/specialfxNew.s\"");
-__asm__(".include \"asm/fn/specialfxFreePtr.s\"");
+void specialfxFreePtr(void *p) {
+    int i;
+    if (p != 0) {
+        for (i = 0; i < 56; i++) {
+            if (p == &fxgroups[i]) {
+                specialfxFree(i);
+                return;
+            }
+        }
+    }
+}
 __asm__(".include \"asm/fn/specialfxFree.s\"");
 __asm__(".include \"asm/fn/quadRenderAligned.s\"");
 __asm__(".include \"asm/fn/specialfxTimeSplitterRadiusGfx.s\"");

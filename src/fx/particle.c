@@ -1,9 +1,14 @@
 /* TimeSplitters (USA) v2.00, fx/particle.c. */
 
 typedef struct ParticleList {
-    unsigned char pad0[28];
+    unsigned char pad0[8];
+    unsigned int flags;
+    unsigned char padc[16];
     float x, y, z;
-    unsigned char pad28[28];
+    unsigned char pad28[8];
+    int viewmask;
+    float fade;
+    unsigned char pad38[12];
     struct ParticleList *next;
 } ParticleList;
 
@@ -30,6 +35,7 @@ typedef struct {
     int arg4;
 } ParticleExp;
 
+extern int *currentplayer;
 extern int restart;
 extern void *pgroups;
 
@@ -153,7 +159,16 @@ __asm__(".include \"asm/fn/particleStreamGfx.s\"");
 __asm__(".include \"asm/fn/particleManualGfx.s\"");
 __asm__(".include \"asm/fn/particleRender.s\"");
 __asm__(".include \"asm/fn/particleGlassGfx.s\"");
-__asm__(".include \"asm/fn/particleGroupIsVisible.s\"");
+int particleGroupIsVisible(ParticleList *g, int viewmask) {
+    if (g->fade == 0.0f) {
+        if (g->viewmask == 0 || ((g->viewmask >> *currentplayer) & 1)) {
+            if (!(g->flags & 4) || (g->flags & viewmask) || !(g->flags & 0x80)) {
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
 __asm__(".include \"asm/fn/particleGfx.s\"");
 __asm__(".include \"asm/fn/particleGetClosestExplosion.s\"");
 

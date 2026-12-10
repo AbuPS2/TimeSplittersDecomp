@@ -5,7 +5,20 @@ typedef struct {
     int joyflags;
     int pad10;
     int numpages;
+    int pad18[2];
+    int mouse_x;
+    int mouse_y;
 } DialogFrontState;
+
+typedef struct {
+    int type;
+    int x;
+    int y;
+} CursorPos;
+
+extern int w_w;
+extern int w_h;
+extern CursorPos cursorstack[10];
 
 extern unsigned int editflags;
 extern DialogFrontState *front;
@@ -49,7 +62,16 @@ void exitDialogs(void) {
     front->joyflags = 3;
     mmPopCursorPos();
 }
-__asm__(".include \"asm/fn/mmResetCursorPos.s\"");
+void mmResetCursorPos(void) {
+    int i;
+    front->mouse_x = (w_w << 16) >> 1;
+    front->mouse_y = (w_h << 16) >> 1;
+    for (i = 0; i < 10; i++) {
+        cursorstack[i].x = front->mouse_x;
+        cursorstack[i].type = 16;
+        cursorstack[i].y = front->mouse_y;
+    }
+}
 __asm__(".include \"asm/fn/mmPushCursorPos.s\"");
 __asm__(".include \"asm/fn/mmPopCursorPos.s\"");
 __asm__(".include \"asm/fn/mmDrawCursor.s\"");

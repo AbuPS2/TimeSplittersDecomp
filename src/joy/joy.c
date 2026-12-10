@@ -42,6 +42,8 @@ int sceMtapPortOpen(int port);
 int scePadInit(int mode);
 int sceMtapGetConnection(int port);
 int scePadGetSlotMax(int port);
+int scePadPortOpen(int port, int slot, void *dma);
+void exit(int status);
 void controllerOpen(Controller *c);
 void controllerTick(Controller *c);
 void cheat1(void);
@@ -152,7 +154,17 @@ int joyUpdatePorts(void)
 }
 
 __asm__(".include \"asm/fn/joyFixVal.s\"");
-__asm__(".include \"asm/fn/controllerOpen.s\"");
+void controllerOpen(Controller *c) {
+    int i;
+    unsigned char *p = &c->shock_right + 5;
+    for (i = 5; i >= 0; i--, p--) {
+        *p = 0;
+    }
+    c->centrezone = 0.25f;
+    if (scePadPortOpen(c->port, c->slot, c) == 0) {
+        exit(0);
+    }
+}
 __asm__(".include \"asm/fn/controllerTick.s\"");
 
 void joyMtapTick(void)

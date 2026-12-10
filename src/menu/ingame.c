@@ -55,6 +55,26 @@ extern int lvnumplayers;
 extern int gamestate;
 extern int *front;
 extern GameParms curgameparms;
+typedef struct {
+    int value;
+    u8 pad[36];
+} GameVar;
+
+extern GameVar gv_config;
+extern GameVar gv_invlook;
+extern GameVar gv_aimmode;
+extern GameVar gv_crouchmode;
+extern GameVar gv_lookahead;
+extern int menuitem_fgcol;
+extern int menuitem_bgcol;
+extern int menuitem_normalfont;
+extern int menuitem_bigfont;
+extern int pauseplayer;
+
+void guiRestart(void);
+int ilinkGetNumLocalPlayers(void);
+void *memset(void *dst, int c, unsigned int n);
+
 extern IgmParms igmparms[4];
 extern IgmItem mainsetupmenu_items[];
 extern int mainsetup_menu[];
@@ -159,7 +179,16 @@ void config_onchange(u16 *val) {
     p->controls[0] = *val;
     playerSetControls(p);
 }
-__asm__(".include \"asm/fn/setup_vars.s\"");
+void setup_vars(void) {
+    IgmPlayer *p = (IgmPlayer *)currentplayer;
+    int c1 = p->controls[1];
+    u16 c0 = p->controls[0];
+    gv_aimmode.value = (((u16)c1 >> 1) ^ 1) & 1;
+    gv_crouchmode.value = (((u16)c1 >> 2) ^ 1) & 1;
+    gv_lookahead.value = ((u16)c1 >> 3) & 1;
+    gv_invlook.value = c1 & 1;
+    gv_config.value = c0;
+}
 void setup_pageGfx(void) {
     setup_vars();
 }
@@ -314,7 +343,15 @@ void ingamemenuPreload(void) {
     guiPreload();
 }
 
-__asm__(".include \"asm/fn/ingamemenuRestart.s\"");
+void ingamemenuRestart(void) {
+    guiRestart();
+    menuitem_fgcol = 0x64646480;
+    menuitem_bgcol = 0x40;
+    menuitem_normalfont = (ilinkGetNumLocalPlayers() > 1) ? 1 : 2;
+    menuitem_bigfont = (ilinkGetNumLocalPlayers() > 1) ? 2 : 2;
+    memset(igmparms, 0, sizeof(igmparms));
+    pauseplayer = -1;
+}
 void ingamemenuReset(void) {
     mainsetupmenu_items[0].padA |= 0x240;
     ingamemenuRestart();

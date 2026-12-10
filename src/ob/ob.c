@@ -128,7 +128,49 @@ void obInstDelete(ObInstDel *inst) {
     num_deleted_instances++;
     inst->unk18 = 0;
 }
-__asm__(".include \"asm/fn/obInstSetAnim.s\"");
+typedef struct {
+    unsigned char pad0[96];
+    int unk60;
+    int unk64;
+    int unk68[6];
+    int unk80[3];
+    float speed;
+    unsigned char pad90[12];
+    int unk9c;
+    unsigned char pada0[8];
+    int unka8[5];
+    int unkbc;
+    int unkc0[3];
+    unsigned char padcc[16];
+    int unkdc;
+} ObInstAnim;
+
+void obInstSetAnim(ObInst *o, int anim, float speed) {
+    ObInstAnim *a = (ObInstAnim *)o;
+    a->unk60 = anim;
+    a->speed = speed;
+    a->unk64 = 0;
+    a->unk9c = -1;
+    a->unkdc = -1;
+    a->unk80[0] = 0;
+    a->unk80[1] = 0;
+    a->unk80[2] = 0;
+    a->unk68[0] = 0;
+    a->unk68[1] = 0;
+    a->unk68[2] = 0;
+    a->unk68[3] = 0;
+    a->unk68[4] = 0;
+    a->unk68[5] = 0;
+    a->unkc0[0] = 0;
+    a->unkc0[1] = 0;
+    a->unkc0[2] = 0;
+    a->unka8[0] = 0;
+    a->unka8[1] = 0;
+    a->unka8[2] = 0;
+    a->unka8[3] = 0;
+    a->unka8[4] = 0;
+    a->unkbc = 0;
+}
 __asm__(".include \"asm/fn/partGfx.s\"");
 __asm__(".include \"asm/fn/obInstGfx.s\"");
 __asm__(".include \"asm/fn/getBoneMatrixNum.s\"");

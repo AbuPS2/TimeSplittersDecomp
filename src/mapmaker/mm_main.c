@@ -26,6 +26,13 @@ MmObj *mmcellobject = 0;
 extern char mapname[];
 extern char mapdesc[];
 extern int nummapobjects;
+typedef struct {
+    u8 pad[32];
+    int mouse_x;
+    int mouse_y;
+} MmMainFront;
+
+extern MmMainFront *front;
 extern MmObj *mapobjects;
 int lasso_x = 0;
 int lasso_y = 0;
@@ -84,7 +91,18 @@ void mmClearMap(void) {
 }
 __asm__(".include \"asm/fn/mmClampView.s\"");
 __asm__(".include \"asm/fn/mmMapViewHelp.s\"");
-__asm__(".include \"asm/fn/mmClampMouse.s\"");
+void mmClampMouse(int *rect) {
+    if (front->mouse_x < rect[2]) {
+        front->mouse_x = rect[2];
+    } else if (front->mouse_x > rect[3]) {
+        front->mouse_x = rect[3];
+    }
+    if (front->mouse_y < rect[0]) {
+        front->mouse_y = rect[0];
+    } else if (front->mouse_y > rect[1]) {
+        front->mouse_y = rect[1];
+    }
+}
 __asm__(".include \"asm/fn/mmUpdateMapCost.s\"");
 __asm__(".include \"asm/fn/confirmPasteTileNoItems.s\"");
 __asm__(".include \"asm/fn/mapmakerTick.s\"");

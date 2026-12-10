@@ -9,6 +9,33 @@ extern int numBases;
 extern EnemyBase bases[];
 extern int numEscorts;
 extern void *escort[];
+typedef struct {
+    int idx;
+    unsigned char pad4[676];
+    int pad;
+    int nextpad;
+    unsigned char pad2b0[1000];
+    int unk698;
+    unsigned char pad69c[1000];
+    int unka84;
+    unsigned char pada88[4624 - 2696];
+} EnemyChr;
+
+typedef struct {
+    unsigned char pad0[48];
+    float pos[3];
+    unsigned char pad3c[352 - 60];
+    EnemyChr *chr;
+    unsigned char pad164[4516 - 356];
+    int *spawnfx;
+} Enemy;
+
+extern EnemyChr *chrinfo;
+extern int numactivechars;
+void specialfxFreeSpawn(int *p);
+int findpadslinked2pad(int pad, int *out, int max);
+int closestpadinlist(float *pos, int n, int *pads);
+
 extern int numPickupDrops;
 extern EnemyBase dropspawn[];
 
@@ -33,7 +60,20 @@ __asm__(".include \"asm/fn/enemyTick.s\"");
 void enemyEnd(void) {
 }
 
-__asm__(".include \"asm/fn/enemyCheckSpawnfx.s\"");
+void enemyCheckSpawnfx(Enemy *e) {
+    int *fx = e->spawnfx;
+    if (fx != 0) {
+        switch (fx[1]) {
+        case 0:
+        case 1:
+            break;
+        case 2:
+            specialfxFreeSpawn(fx);
+            e->spawnfx = 0;
+            break;
+        }
+    }
+}
 __asm__(".include \"asm/fn/updatePos.s\"");
 __asm__(".include \"asm/fn/rotateChr.s\"");
 __asm__(".include \"asm/fn/setAnimation.s\"");
@@ -42,7 +82,19 @@ __asm__(".include \"asm/fn/setTimeSplitterAnimation.s\"");
 __asm__(".include \"asm/fn/findNextPad.s\"");
 __asm__(".include \"asm/fn/updatePlayerPadPos.s\"");
 __asm__(".include \"asm/fn/enemyCheckValidPad.s\"");
-__asm__(".include \"asm/fn/updateNPCPadPos.s\"");
+void updateNPCPadPos(Enemy *e) {
+    EnemyChr *c = e->chr;
+    int pads[20];
+    int n = findpadslinked2pad(c->pad, &pads[1], 19);
+    int best;
+    pads[0] = c->pad;
+    best = closestpadinlist(e->pos, n + 1, pads);
+    if (best != c->pad) {
+        c->pad = best;
+        c->unk698 = 0;
+        c->unka84 = 0;
+    }
+}
 __asm__(".include \"asm/fn/checkProgress.s\"");
 __asm__(".include \"asm/fn/enemyGunUpdate.s\"");
 __asm__(".include \"asm/fn/enemyDetonateMines.s\"");
