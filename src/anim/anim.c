@@ -75,7 +75,44 @@ void setAnimProp(int idx, int prop) {
 AnimEntry *getAnimation(int idx) {
     return pAnimations[idx];
 }
-__asm__(".include \"asm/fn/calGlobalMatrices.s\"");
+typedef struct {
+    signed char type;
+    signed char mtxidx;
+    signed char pad2;
+    signed char child;
+    signed char next;
+    signed char pad5[75];
+} CalPart;
+
+typedef struct {
+    int numparts;
+} CalModel;
+
+typedef struct {
+    CalModel *model;
+} CalOb;
+
+void sceVu0MulMatrix(float *dst, float *m1, float *m2);
+
+void calGlobalMatrices(CalOb *ob, float (*mtx)[16], int idx, int parent) {
+    CalModel *model = ob->model;
+    CalPart *parts = (CalPart *)((unsigned char *)model - model->numparts * 80);
+    CalPart *p = &parts[idx];
+    int origparent = parent;
+    if (p->type == 0) {
+        if (parent >= 0) {
+            CalPart *par = &parts[parent];
+            sceVu0MulMatrix(mtx[p->mtxidx], mtx[par->mtxidx], mtx[p->mtxidx]);
+        }
+        parent = idx;
+    }
+    if (p->child >= 0 && p->type != 3) {
+        calGlobalMatrices(ob, mtx, p->child, parent);
+    }
+    if (p->next >= 0) {
+        calGlobalMatrices(ob, mtx, p->next, origparent);
+    }
+}
 __asm__(".include \"asm/fn/calDoubleFillets.s\"");
 __asm__(".include \"asm/fn/calDoubleFilletTrans.s\"");
 __asm__(".include \"asm/fn/getKeyFrames.s\"");

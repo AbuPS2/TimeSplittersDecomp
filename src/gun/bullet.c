@@ -6,18 +6,58 @@ typedef struct {
 } BulletOb;
 
 typedef struct {
+    unsigned char pad0[32];
+    void *ob;
+} BulletRoomProp;
+
+typedef struct {
+    unsigned char pad0[352];
+    int *chr;
+} BulletOwnerProp;
+
+typedef struct {
     int type;
     int next;
     int prev;
-    unsigned char padC[84];
+    unsigned char padC[12];
+    float pos[3];
+    unsigned char pad24[12];
+    float dir[3];
+    unsigned char pad3c[20];
+    float f80;
+    float v84[3];
     BulletOb *ob96;
-    unsigned char pad64[40];
+    int room;
+    int unk104;
+    int unk108;
+    unsigned char pad70[28];
     BulletOb *ob140;
     BulletOb *ob144;
-    unsigned char pad94[76];
+    int pad94;
+    int unk152;
+    int pad9c;
+    float v160[3];
+    float v172[3];
+    void *hitprop;
+    int hitres;
+    int unk192;
+    int unk196;
+    int unk200;
+    unsigned char padcc[16];
+    BulletOwnerProp *owner;
     void *attachprop;
     unsigned char padE4[48];
 } Bullet;
+
+extern int glasshitreverse;
+void StatsAdd(int stat, int chr, float val);
+void bgProcessGlasshits(int type, void *a1, float val, float *pos);
+
+extern BulletRoomProp **roomprops;
+void *obGetLastHitInst(int *part, int *chunk, int *poly);
+int obInstLineTest(void *ob, float *a, float *b, int flag, float *out1, float *out2);
+void obConfirmLastHitInst(void);
+void obSetLastHitInst(void *inst, int part, int chunk, int poly);
 
 extern Bullet *bullets;
 extern int bullethead[2];
@@ -76,7 +116,18 @@ void bulletFree(Bullet *b) {
     addtail(idx, group);
 }
 __asm__(".include \"asm/fn/updateProximityProps.s\"");
-__asm__(".include \"asm/fn/bulletInitialiseStraightLineTest.s\"");
+void bulletInitialiseStraightLineTest(Bullet *b, int a1) {
+    int part, chunk, poly;
+    void *lastinst = obGetLastHitInst(&part, &chunk, &poly);
+    if (obInstLineTest(roomprops[b->room]->ob, b->pos, b->dir, 1, b->v160, b->v172)) {
+        b->hitprop = roomprops[b->room];
+        obConfirmLastHitInst();
+        b->hitres = (int)obGetLastHitInst(&b->unk192, &b->unk196, &b->unk200);
+        obSetLastHitInst(lastinst, part, chunk, poly);
+    } else {
+        b->hitprop = 0;
+    }
+}
 __asm__(".include \"asm/fn/bulletStraightLineTest.s\"");
 __asm__(".include \"asm/fn/bulletNonStraightLineTest.s\"");
 __asm__(".include \"asm/fn/bulletExplodeMines.s\"");
@@ -123,7 +174,33 @@ void bulletEnd(void) {
 
 __asm__(".include \"asm/fn/bulletGetBulletColour.s\"");
 __asm__(".include \"asm/fn/bulletGetClosest.s\"");
-__asm__(".include \"asm/fn/bulletProcessGlasshits.s\"");
+void bulletProcessGlasshits(Bullet *b, void *a1) {
+    float f = b->f80;
+    switch (b->type) {
+    case 5:
+    case 6:
+    case 7:
+    case 10:
+    case 11:
+    case 12:
+    case 13:
+    case 14:
+    case 15:
+    case 16:
+    case 17:
+    case 18:
+    case 19:
+        f = 1.0f;
+        break;
+    }
+    if (glasshitreverse != 0) {
+        b->unk152 = 0;
+    }
+    if (b->unk108 >= 0 && b->unk104 == 1 && b->owner != 0) {
+        StatsAdd(32, b->owner->chr[0], 1.0f);
+    }
+    bgProcessGlasshits(b->type, a1, f, b->v84);
+}
 void bulletMakeAttachedMinesInvisible(void *prop) {
     int i;
     for (i = 20; i < 50; i++) {

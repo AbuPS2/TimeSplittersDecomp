@@ -63,6 +63,11 @@ typedef struct {
 
 void *memAlloc(int size, int align);
 ObPreloadInfo *preloadGetOb(int id);
+void *fileGetMem(int id);
+void *fileLoad(int id, int a1, int a2);
+void obRelocate(void *ob, void *buf);
+void obPrecalcGfxData(void *ob);
+void obLoadTextures(void *ob);
 void preloadPass2AddTexNum(int tex, int a1, int a2);
 void *memset(void *dst, int c, unsigned int n);
 extern void *tbuffers[];
@@ -194,7 +199,28 @@ void obFreeTextures(ObTex *tex) {
     emResetTexBuffer(tex->buf);
     tbuffers[tex->buf - 1] = 0;
 }
-__asm__(".include \"asm/fn/obLoad.s\"");
+void *obLoad(int id) {
+    ObPreloadInfo *pre = preloadGetOb(id);
+    int *buf;
+    ObTex *ob;
+    if (pre != 0) {
+        buf = pre->data;
+    } else {
+        buf = (int *)fileGetMem(id);
+        if (buf == 0) {
+            buf = (int *)fileLoad(id, 1, 0);
+        }
+    }
+    ob = (ObTex *)(buf[1] + (int)buf);
+    ob->texlist = (void *)(buf[0] + (int)buf);
+    texinfoRelocate((ObTexInfo *)ob->texlist, (int)buf);
+    obRelocate(ob, buf);
+    if (!(((ObTexInfo *)ob->texlist)->flags & 0x10000000)) {
+        obLoadTextures(ob);
+    }
+    obPrecalcGfxData(ob);
+    return ob;
+}
 __asm__(".include \"asm/fn/partPrecalcVifData.s\"");
 __asm__(".include \"asm/fn/partPrecalcDmaData.s\"");
 __asm__(".include \"asm/fn/obPrecalcGfxData.s\"");

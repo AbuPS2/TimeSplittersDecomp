@@ -162,7 +162,20 @@ int isRoomVisibleByAnyPlayer(int room) {
     }
     return 0;
 }
-__asm__(".include \"asm/fn/bgRoomBBIntersectionNumRooms.s\"");
+int bgRoomBBIntersectionNumRooms(float *bb) {
+    int i;
+    int count = 0;
+    for (i = 0; i < bgNumRooms; i++) {
+        BgRoom *r = &levelrooms[i + 1];
+        if (bb[3] < r->bbmin[0] || r->bbmax[0] < bb[0] ||
+            r->bbmin[1] > bb[4] || r->bbmax[1] < bb[1] ||
+            r->bbmin[2] > bb[5] || r->bbmax[2] < bb[2]) {
+            continue;
+        }
+        count++;
+    }
+    return count;
+}
 void bgCalcRoomArray(int *rooms, float minx, float maxx, float miny, float maxy, float minz, float maxz) {
     int i;
     for (i = 0; i < bgNumRooms; i++) {
