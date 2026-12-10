@@ -12,12 +12,29 @@ extern int parmfound;
 extern int myargc;
 extern char **myargv;
 extern DmaChan *dmaSpr;
+extern unsigned char membuffer[];
 
 void sceGsSwapDBuff(void *dbuff, int buf);
 void sceGsSetHalfOffset(void *draw, short c1, short c2, short dy);
 int strlen(const char *s);
 void iSignalSema(int sid);
 void sceDmaSendN(DmaChan *ch, void *addr, int size);
+void bossMake(void);
+void trigMake(void);
+void memMake(void *buf, int size);
+void packfileMake(void);
+void profileMake(void);
+void windowMake(void);
+void joyMake(void);
+void soundMake(void);
+void musicMake(void);
+void mcardMake(void);
+void mcseqMake(void);
+void ilinkMake(void);
+void cheatsMake(void);
+void signonMake(void);
+void frontmpgMake(void);
+void mapmakerMake(void);
 
 __asm__(".include \"asm/data/boss/boss.c.0/data.s\"");
 __asm__(".include \"asm/data/boss/boss.c.0/rodata.s\"");
@@ -36,7 +53,28 @@ char *bossGetNextParm(void) {
     }
     return 0;
 }
-__asm__(".include \"asm/fn/bossMakeAll.s\"");
+void bossMakeAll(void) {
+    bossMake();
+    trigMake();
+#ifdef VERSION_EU
+    memMake(membuffer, 0x1ac4400);
+#else
+    memMake(membuffer, 0x1ae1c00);
+#endif
+    packfileMake();
+    profileMake();
+    windowMake();
+    joyMake();
+    soundMake();
+    musicMake();
+    mcardMake();
+    mcseqMake();
+    ilinkMake();
+    cheatsMake();
+    signonMake();
+    frontmpgMake();
+    mapmakerMake();
+}
 __asm__(".include \"asm/fn/sjeGsSetDefDBuff.s\"");
 void sjeGsSetHalfOffset(int buf, int dy) {
     void *draw = buf ? (db + 0x150) : (db + 0x60);

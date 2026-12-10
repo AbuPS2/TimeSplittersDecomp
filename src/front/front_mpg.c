@@ -98,7 +98,7 @@ typedef struct {
 } MTreeEntry;
 
 typedef struct {
-    int pad0;
+    int unk0;
     int unk4;
     int flags;
     int padc[4];
@@ -106,7 +106,9 @@ typedef struct {
     int story_lvl;
     int pad24[2];
     int challenge;
-    int pad30[3];
+    int unk30;
+    int demotimer;
+    int unk38;
     u8 allowedteams[4];
 } MpgState;
 
@@ -278,6 +280,15 @@ extern int goodiemsgtimer;
 extern char *goodiemsg;
 extern u8 goodies_availablechrs[];
 extern u8 goodies_playablechrs[];
+extern FrontState *front;
+extern u8 characterorder[64];
+extern u8 curdemo;
+
+void frontSet(int plr);
+int joyBut(int pad);
+void demoStart(int n);
+int chrAvail(int chr);
+int chrPlayable(int chr);
 
 void *mmfileGetInfo(void *buf);
 void soundDelayStop(int id);
@@ -982,8 +993,30 @@ int goodiesGetLevels(void) {
     }
     return mask;
 }
-__asm__(".include \"asm/fn/goodiesGetAvailableChrs.s\"");
-__asm__(".include \"asm/fn/goodiesGetPlayableChrs.s\"");
+void goodiesGetAvailableChrs(u8 *buf) {
+    u32 *bits = (u32 *)buf;
+    int i;
+    bits[0] = 0;
+    bits[1] = 0;
+    bits[2] = 0;
+    for (i = 0; i < sizeof(characterorder); i++) {
+        if (chrAvail(characterorder[i])) {
+            bits[i >> 5] |= 1 << (i & 31);
+        }
+    }
+}
+void goodiesGetPlayableChrs(u8 *buf) {
+    u32 *bits = (u32 *)buf;
+    int i;
+    bits[0] = 0;
+    bits[1] = 0;
+    bits[2] = 0;
+    for (i = 0; i < sizeof(characterorder); i++) {
+        if (chrPlayable(characterorder[i])) {
+            bits[i >> 5] |= 1 << (i & 31);
+        }
+    }
+}
 int goodiesGetBotSets(void) {
     int mask = 0;
     int i;
@@ -1022,7 +1055,24 @@ void frontmpgSetGoodiesPage(void) {
     frontPageSet(0, &goodies_page);
     goodieMessage(getNextGoodieString());
 }
-__asm__(".include \"asm/fn/demoplaybackTick.s\"");
+void demoplaybackTick(void) {
+    if (joyBut(0)) {
+        mpg.demotimer = 5400;
+    }
+    {
+        int sec = mpg.demotimer / 60;
+        (void)sec;
+    }
+    if (--mpg.demotimer == -1) {
+        demoStart(curdemo);
+        mpg.unk0 = 1;
+        mpg.demotimer = 5400;
+        curdemo++;
+        if (curdemo >= 8) {
+            curdemo = 1;
+        }
+    }
+}
 __asm__(".include \"asm/fn/frontmpgMake.s\"");
 __asm__(".include \"asm/fn/frontmpgPreload.s\"");
 __asm__(".include \"asm/fn/frontmpgReset.s\"");

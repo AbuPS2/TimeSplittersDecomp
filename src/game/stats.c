@@ -23,6 +23,7 @@ extern int numactivechars;
 extern int awards[4][3];
 void StatsReset(void);
 void StatsResetStruct(PlayerStats *s);
+float StatsGet(int stat, int player);
 
 __asm__(".include \"asm/data/game/stats.c.0/data.s\"");
 __asm__(".include \"asm/data/game/stats.c.0/rodata.s\"");
@@ -49,7 +50,18 @@ void StatsRestart(void) {
 __asm__(".include \"asm/fn/StatsTick.s\"");
 __asm__(".include \"asm/fn/StatsKillMade.s\"");
 __asm__(".include \"asm/fn/StatsBodyPartHit.s\"");
-__asm__(".include \"asm/fn/StatsGetMax.s\"");
+int StatsGetMax(int stat, int count) {
+    int bestidx = -1;
+    float best = -1.0f;
+    int i;
+    for (i = 0; i < count; i++) {
+        if (StatsGet(stat, i) > best) {
+            bestidx = i;
+            best = StatsGet(stat, i);
+        }
+    }
+    return bestidx;
+}
 __asm__(".include \"asm/fn/StatsGetMin.s\"");
 __asm__(".include \"asm/fn/StatsGetAverage.s\"");
 __asm__(".include \"asm/fn/StatsCalc.s\"");

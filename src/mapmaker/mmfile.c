@@ -178,7 +178,18 @@ void mmfileDirLoaded(void *buf)
 	memcpy(mapdir1, buf, mmfileDirSize());
 }
 
-__asm__(".include \"asm/fn/mmfileGetFreeBlock.s\"");
+int mmfileGetFreeBlock(void)
+{
+	unsigned char used[100];
+	int i;
+	memset(used, 0, 100);
+	for (i = 0; i < mapdir1->numentries; i++) {
+		used[mapdir1->entries[i].block] = 1;
+	}
+	for (i = 0; i < 100 && used[i]; i++) {
+	}
+	return i;
+}
 int mmfileEntryNew(MapDirEntry *entry)
 {
 	int idx = -1;
