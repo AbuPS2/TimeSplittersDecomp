@@ -36,10 +36,17 @@ typedef struct {
 } GunProp;
 
 typedef struct {
+#ifdef VERSION_US110
+    int unk0;
+    int left;
+    int right;
+    int unk6;
+#else
     short unk0;
     short left;
     short right;
     short unk6;
+#endif
 } GunCombo;
 
 typedef struct {
@@ -66,6 +73,7 @@ extern GunCombo guncombos[];
 void gunRestart(void);
 int getmostpowerfulcombo(GunHand *g);
 int gunShouldKeepWithNoAmmo(GunChr *chr, int type);
+int gunShouldSwitchTo(GunHand *g, int idx);
 
 __asm__(".include \"asm/data/gun/gun.c.0/data.s\"");
 __asm__(".include \"asm/data/gun/gun.c.0/rodata.s\"");
@@ -83,7 +91,18 @@ void gunReset(void) {
 }
 
 __asm__(".include \"asm/fn/getnextcombo.s\"");
-__asm__(".include \"asm/fn/getmostpowerfulcombo.s\"");
+int getmostpowerfulcombo(GunHand *g) {
+    int best = 0;
+    int bestscore = 100;
+    int i;
+    for (i = 0; i < 33; i++) {
+        if (guncombos[i].unk0 < bestscore && gunShouldSwitchTo(g, i)) {
+            bestscore = guncombos[i].unk0;
+            best = i;
+        }
+    }
+    return best;
+}
 __asm__(".include \"asm/fn/getprevcombo.s\"");
 void changeToComboWithAmmo(GunHand *g) {
     if (!gunShouldKeepWithNoAmmo((GunChr *)g, g->type)) {

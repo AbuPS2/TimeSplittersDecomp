@@ -53,17 +53,17 @@ One line per function that stays assembly after honest tries.
 - mapmaker/mm_draw.c remaining 19 2D mapmaker render functions and FDiv: fixed point 64 bit viewport transforms and VU/GIF drawing loops differ from the program. Their function bodies stay in asm/fn includes.
 - hud/hud.c remaining 21 HUD draw and tick functions: radar trig transforms, pain overlay loops and HUD box layout differ from the program. Their function bodies stay in asm/fn includes.
 - lv/lvsetup.c remaining 21 level and pad setup functions: preset table scanning, spawn pad selection and level init loops differ from the program. Their function bodies stay in asm/fn includes.
-- mapmaker/mm_dialogs.c remaining 29 dialog, zoomtile and colour picker functions: menu geometry scaling and colour wheel loops differ from the program. Their function bodies stay in asm/fn includes.
+- mapmaker/mm_dialogs.c remaining 28 dialog, zoomtile and colour picker functions: menu geometry scaling and colour wheel loops differ from the program. Their function bodies stay in asm/fn includes.
 - fx/decal.c remaining 16 decal clipping, management and render functions: polygon clipping loops and vertex emission differ from the program. Their function bodies stay in asm/fn includes.
 - gun/bullet.c remaining 20 projectile simulation and mine functions: hit test collision loops and proximity updates differ from the program. Their function bodies stay in asm/fn includes.
 - chr/chr.c remaining 17 character management, bounding box and scoring functions: skeletal bone box checks and combat hit detection differ from the program. Their function bodies stay in asm/fn includes.
 - prop/special.c remaining 45 animated prop tick and damage functions: level prop timers, water vertex generators and sign physics differ from the program. Their function bodies stay in asm/fn includes.
 - game/stats.c remaining 20 stat accumulation and medal calculation functions: match stats loops and medal threshold branches differ from the program. Their function bodies stay in asm/fn includes.
 - fx/specialfx.c remaining 28 spawn and blast effect functions: effect pool updates and billboard quad renders differ from the program. Their function bodies stay in asm/fn includes.
-- player/player.c remaining 20 player movement, view and respawn functions: player tick state machine and input handling differ from the program. Their function bodies stay in asm/fn includes.
-- bg/bg.c remaining 53 background geometry, portal and glass functions: portal clipping, room visibility bounds and line tests differ from the program. Their function bodies stay in asm/fn includes.
+- player/player.c remaining 19 player movement, view and respawn functions: player tick state machine and input handling differ from the program. Their function bodies stay in asm/fn includes.
+- bg/bg.c remaining 52 background geometry, portal and glass functions: portal clipping, room visibility bounds and line tests differ from the program. Their function bodies stay in asm/fn includes.
 - anim/anim.c remaining 20 skeletal animation and matrix calculation functions: keyframe interpolation, quaternion blends and R5900 matrix loops differ from the program. Their function bodies stay in asm/fn includes.
-- gun/gun.c remaining 37 weapon state, firing and ammo functions: firing loops, reload timers and weapon draw transforms differ from the program. Their function bodies stay in asm/fn includes.
+- gun/gun.c remaining 36 weapon state, firing and ammo functions: firing loops, reload timers and weapon draw transforms differ from the program. Their function bodies stay in asm/fn includes.
 - boss/boss.c remaining 10 main loop, DMA and GS interrupt functions: startup setup, main loop sync and VRAM clear loops differ from the program. Their function bodies stay in asm/fn includes.
 - ob/ob.c remaining 37 object loading, lighting and VIF/DMA render functions: part precalc builders, lighting math and geometry transform loops differ from the program. Their function bodies stay in asm/fn includes.
 - fx/particle.c remaining 41 particle spawn, tick and render functions: particle pool management, quad generators and effect renders differ from the program. Their function bodies stay in asm/fn includes.
@@ -72,7 +72,7 @@ One line per function that stays assembly after honest tries.
 - menu/ingame.c remaining 33 in game menu setup and draw functions: pause menu layout, award draw loops and control binding menus differ from the program. Their function bodies stay in asm/fn includes.
 - mapmaker/mm_menus.c remaining 17 mapmaker menu and dialog functions: list scroll layout, message box text formatting and tile preset setup differ from the program. Their function bodies stay in asm/fn includes.
 - sound/soundtool.c remaining 8 sound editor draw and file functions: pitch table exponent math, host save formatting and envelope curve loops differ from the program. Their function bodies stay in asm/fn includes.
-- front/front_mpg.c remaining 93 frontend multiplayer, stats and animation functions: menu tree switches, controller signon setup and split message draw loops differ from the program. Their function bodies stay in asm/fn includes.
+- front/front_mpg.c remaining 91 frontend multiplayer, stats and animation functions: menu tree switches, controller signon setup and split message draw loops differ from the program. Their function bodies stay in asm/fn includes.
 - timer/timers.c: timerTick and timerRelease match as C but timerNew differs in address register reuse (the program repeats the array address in three registers). Function body stays asm.
 - libm sf_fabs, s_finite and sf_isnan: the compiler copies the float through a second register or schedules dsra32 later than the program does. Tried the newlib union macros and plain casts. Units stay asm.
 - libc stdio sscanf: the data pointer takes a1 in the compiler and a2 in the program, and the copy of the format string moves later. Tried many store orders. Unit stays asm.

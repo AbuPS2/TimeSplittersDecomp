@@ -16,8 +16,18 @@ typedef struct {
 
 typedef struct {
     int id;
-    unsigned char pad4[40];
+    unsigned char pad4[4];
+    float pos[3];
+    float dir[3];
+    unsigned char pad20[4];
+    float ang;
+    unsigned char pad28[4];
 } BgVolume;
+
+typedef struct {
+    unsigned char pad0[16];
+    int rot;
+} BgTransformTile;
 
 typedef struct {
     int level;
@@ -61,10 +71,13 @@ extern BgRoom *levelrooms;
 extern BgPortal **levelportals;
 extern BgVolume *levelvolumes;
 extern int bgNumVolumes;
+extern float tilerotang[];
 
 int bgAmountGlassLeft(void);
 int bgGetPortalFromRooms(int r1, int r2);
 BgRoomProp *propNew(int id, float x, float y, float z, float rot);
+void matrixVecMul(void *m, float *v);
+void matrixVecRot(void *m, float *v);
 
 __asm__(".include \"asm/data/bg/bg.c.0/data.s\"");
 __asm__(".include \"asm/data/bg/bg.c.0/rodata.s\"");
@@ -79,7 +92,14 @@ __asm__(".include \"asm/fn/isRoomVisibleByAnyPlayer.s\"");
 __asm__(".include \"asm/fn/bgRoomBBIntersectionNumRooms.s\"");
 __asm__(".include \"asm/fn/bgCalcRoomArray.s\"");
 __asm__(".include \"asm/fn/bgIsAnyRoomsVisibleByPlayer.s\"");
-__asm__(".include \"asm/fn/bgVolumeTransform.s\"");
+void bgVolumeTransform(BgVolume *v, BgTransformTile *t, void *m) {
+    matrixVecMul(m, v->pos);
+    matrixVecRot(m, v->dir);
+    v->ang += tilerotang[t->rot];
+    if (v->ang >= 360.0f) {
+        v->ang -= 360.0f;
+    }
+}
 __asm__(".include \"asm/fn/bgFloorTransform.s\"");
 __asm__(".include \"asm/fn/bgWallTransform.s\"");
 __asm__(".include \"asm/fn/bgGlassTransform.s\"");

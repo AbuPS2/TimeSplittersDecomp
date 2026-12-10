@@ -4,6 +4,9 @@ extern int autoaimskipframes;
 extern int nexttestfrom;
 extern int nexttestto;
 
+void *memAlloc(int size, int flags);
+void playerRestart(void);
+
 __asm__(".include \"asm/data/player/player.c.0/data.s\"");
 __asm__(".include \"asm/data/player/player.c.0/rodata.s\"");
 __asm__(".include \"asm/data/player/player.c.0/lit4.s\"");
@@ -18,20 +21,31 @@ __asm__(".include \"asm/fn/playerSetStartGun.s\"");
 __asm__(".include \"asm/fn/playerSetStartPos.s\"");
 __asm__(".include \"asm/fn/playerPreload.s\"");
 __asm__(".include \"asm/fn/playerSetControls.s\"");
-__asm__(".include \"asm/fn/playerRestart.s\"");
-__asm__(".include \"asm/fn/playerReset.s\"");
-__asm__(".include \"asm/fn/playerClearGuns.s\"");
 typedef struct {
     unsigned char pad0[292];
     int unk124;
     unsigned char pad128[340 - 296];
     int unk154;
-    unsigned char pad158[1820 - 344];
+    unsigned char pad158[820 - 344];
+    void *unk334;
+    unsigned char pad338[1820 - 824];
 } PlayerPos;
 
 extern PlayerPos *players;
 extern int lvnumplayers;
 void playerSetStartPos(void *p);
+
+__asm__(".include \"asm/fn/playerRestart.s\"");
+void playerReset(void) {
+    int i;
+    players = memAlloc((lvnumplayers * 1820 + 15) & 0xfffffff0, 1);
+    for (i = 0; i < lvnumplayers; i++) {
+        PlayerPos *p = &players[i];
+        p->unk334 = memAlloc(1296, 1);
+    }
+    playerRestart();
+}
+__asm__(".include \"asm/fn/playerClearGuns.s\"");
 
 void playerDirtyPosReset(void) {
     int i;

@@ -32,6 +32,11 @@ extern int curlightcol;
 extern int cursorstackpos;
 extern unsigned char lighttype;
 extern unsigned char lightphase;
+typedef struct {
+    int c[16];
+} MmPalette;
+
+extern MmPalette lightpalette;
 extern int custompalette[];
 extern int zoomtiledest[];
 
@@ -133,7 +138,9 @@ __asm__(".include \"asm/fn/mmStartMainDialog.s\"");
 __asm__(".include \"asm/fn/zoomtile_pageDraw.s\"");
 __asm__(".include \"asm/fn/zoomtile_pageTick.s\"");
 __asm__(".include \"asm/fn/mmStartZoomTileView.s\"");
-__asm__(".include \"asm/fn/mmDialogsMake.s\"");
+void mmDialogsMake(void) {
+    *(MmPalette *)custompalette = lightpalette;
+}
 void mmDialogsReset(void) {
     curlightcol = 4;
     firsttile = 0;

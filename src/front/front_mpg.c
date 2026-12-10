@@ -283,6 +283,10 @@ extern u8 goodies_playablechrs[];
 extern FrontState *front;
 extern u8 characterorder[64];
 extern u8 curdemo;
+extern int chrpresets[];
+extern signed char custombotsets[][10];
+extern FrontGameVar gv_cheats[];
+extern u32 selectedcheats;
 
 void frontSet(int plr);
 int joyBut(int pad);
@@ -674,7 +678,19 @@ int checkNoGuns(void) {
 }
 __asm__(".include \"asm/fn/weapons_pageTick.s\"");
 __asm__(".include \"asm/fn/chrsets_pageDraw.s\"");
-__asm__(".include \"asm/fn/botsetInit.s\"");
+void botsetInit(int set) {
+    int i;
+    if (set < 8) {
+        int *bots = (int *)((char *)chrpresets + 0x18c + set * 44);
+        for (i = 0; i < 10; i++) {
+            chrsel[i].chr = bots[i];
+        }
+    } else {
+        for (i = 0; i < 10; i++) {
+            chrsel[i].chr = custombotsets[set - 8][i];
+        }
+    }
+}
 void chrsetDec(void) {
     soundStart(141, 0);
     do {
@@ -801,7 +817,22 @@ void arcadeoptions_pageDraw(PageInfo *page) {
     drawBotSet(364, 206);
 }
 __asm__(".include \"asm/fn/arcadeoptions_pageTick.s\"");
-__asm__(".include \"asm/fn/cheatOnChange.s\"");
+void cheatOnChange(int *val) {
+    int idx = (FrontGameVar *)val - gv_cheats;
+    int bit = 1 << idx;
+    if (bit & 0x3) {
+        selectedcheats &= ~0x3;
+    } else if (bit & 0xc0) {
+        selectedcheats &= ~0xc0;
+    } else if (bit & 0x1f00) {
+        selectedcheats &= ~0x1f00;
+    }
+    if (*val) {
+        selectedcheats |= bit;
+    } else {
+        selectedcheats &= ~bit;
+    }
+}
 __asm__(".include \"asm/fn/cheats_pageDraw.s\"");
 __asm__(".include \"asm/fn/cheats_pageTick.s\"");
 __asm__(".include \"asm/fn/arcade_mmload_pageDraw.s\"");
