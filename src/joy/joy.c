@@ -364,7 +364,31 @@ float joyGetAxisLOCAL(int player, int axis)
 	return 0.0f;
 }
 
-__asm__(".include \"asm/fn/joyMake.s\"");
+void joyMake(void)
+{
+	Controller *c;
+	sceMtapInit();
+	sceMtapPortOpen(0);
+	sceMtapPortOpen(1);
+	sceMtapPortOpen(2);
+	sceMtapPortOpen(3);
+	scePadInit(0);
+	c = controllers;
+	do {
+		controllerOpen(c);
+		c++;
+	} while ((int)c < (int)&controllers[8]);
+	if (sceMtapGetConnection(0)) {
+		max_slots[0] = scePadGetSlotMax(0);
+	} else {
+		max_slots[0] = 1;
+	}
+	if (sceMtapGetConnection(1)) {
+		max_slots[1] = scePadGetSlotMax(1);
+	} else {
+		max_slots[1] = 1;
+	}
+}
 
 extern void *memcpy(void *dst, const void *src, unsigned int n);
 

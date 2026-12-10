@@ -283,11 +283,18 @@ void signonSet(int idx, int val) {
 	playersignon[idx] = val;
 }
 
-__asm__(
-	".pushsection .text,\"ax\",@progbits\n"
-	"\t.include \"asm/fn/signonMake.s\"\n"
-	"\t.popsection\n"
-);
+void signonMake(void) {
+	int i;
+	signonarray = memAlloc(144 * sizeof(Signon), 2);
+	memset(signonarray, 0, 144 * sizeof(Signon));
+	for (i = 0; i < 144; i++) {
+		signonDelete(i);
+	}
+	for (i = 0; i < 4; i++) {
+		playersignon[i] = -1;
+	}
+	curgamestatus = 0;
+}
 
 void debugsignon(void) {
 	int i;
