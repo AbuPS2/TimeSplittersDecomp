@@ -13,9 +13,38 @@ typedef struct {
 typedef struct {
     unsigned char pad0[64];
     GunFlashInfo *info;
+    unsigned char pad44[40];
 } GunFlashChr;
 
-typedef struct { unsigned char pad[484]; int x484; } GunHand;
+typedef struct {
+    unsigned char pad0[268];
+    GunFlashChr left;
+    GunFlashChr right;
+    unsigned char pad1bc[4544 - 484];
+    int mines[20];
+} GunChr;
+
+typedef struct {
+    unsigned char pad0[352];
+    GunChr *chr;
+} GunProp;
+
+typedef struct {
+    short unk0;
+    short left;
+    short right;
+    short unk6;
+} GunCombo;
+
+typedef struct {
+    unsigned char pad0[260];
+    int type;
+    unsigned char pad108[484 - 264];
+    int x484;
+} GunHand;
+
+extern unsigned int curgameparms[];
+extern GunCombo guncombos[];
 void gunRestart(void);
 
 __asm__(".include \"asm/data/gun/gun.c.0/data.s\"");
@@ -61,7 +90,13 @@ __asm__(".include \"asm/fn/gunUpdate.s\"");
 __asm__(".include \"asm/fn/gunCreatePlayerGun.s\"");
 __asm__(".include \"asm/fn/gunIsLeftGunVisible.s\"");
 __asm__(".include \"asm/fn/gunDetonateRemoteMines.s\"");
-__asm__(".include \"asm/fn/gunChrMuzzleOff.s\"");
+void gunChrMuzzleOff(GunProp *p, int hand) {
+    GunChr *chr = p->chr;
+    GunFlashChr *gh = hand ? &chr->left : &chr->right;
+    if (gh->info != 0) {
+        gh->info->ob->flags &= ~3;
+    }
+}
 __asm__(".include \"asm/fn/gunChrUpdate.s\"");
 __asm__(".include \"asm/fn/gunTick.s\"");
 __asm__(".include \"asm/fn/chrgunTick.s\"");
@@ -77,17 +112,53 @@ __asm__(".include \"asm/fn/gunShouldSwitchToOnPickup.s\"");
 void gunDebugPrintStats(void) {
 }
 
-__asm__(".include \"asm/fn/gunShouldKeepWithNoAmmo.s\"");
-__asm__(".include \"asm/fn/gunCanDetonateMines.s\"");
+int gunShouldKeepWithNoAmmo(GunChr *chr, int type) {
+    int i;
+    if (type == 19) {
+        for (i = 0; i < 20; i++) {
+            if (chr->mines[i] != 0) {
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+
+int gunCanDetonateMines(GunChr *chr) {
+    int i;
+    for (i = 0; i < 20; i++) {
+        if (chr->mines[i] != 0) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 int gunLeftHandAble(GunHand *g) {
     return g->x484 == 0;
 }
 
+int gunRightHandAble(GunHand *g);
+int gunLeftHandActive(GunHand *g);
+int gunRightHandActive(GunHand *g);
+
 __asm__(".include \"asm/fn/gunRightHandAble.s\"");
 __asm__(".include \"asm/fn/gunLeftHandActive.s\"");
 __asm__(".include \"asm/fn/gunRightHandActive.s\"");
-__asm__(".include \"asm/fn/gunBothHandsActive.s\"");
+
+int gunBothHandsActive(GunHand *g) {
+    int left = gunLeftHandActive(g);
+    int right = gunRightHandActive(g);
+    return left && right;
+}
+
 __asm__(".include \"asm/fn/gunIsPunching.s\"");
-__asm__(".include \"asm/fn/gunDoesAutoAim.s\"");
+
+int gunDoesAutoAim(GunHand *g) {
+    if (g != 0 && (g->type == 6 || g->type == 17)) {
+        return 0;
+    }
+    return 1;
+}
 
 __asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");

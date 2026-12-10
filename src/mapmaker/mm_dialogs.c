@@ -7,10 +7,14 @@ extern int zoomtilewh;
 extern unsigned int zoomdestframes;
 extern int firsttile;
 extern int curlightcol;
+extern int cursorstackpos;
+extern unsigned char lighttype;
+extern unsigned char lightphase;
 extern int custompalette[];
 extern int zoomtiledest[];
 
 void zoomboxDraw(int x1, int y1, int x2, int y2, int c1, int c2);
+void mmSetLightFromRGB(int col);
 
 __asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/data.s\"");
 __asm__(".include \"asm/data/mapmaker/mm_dialogs.c.0/rodata.s\"");
@@ -87,4 +91,11 @@ __asm__(".include \"asm/fn/zoomtile_pageDraw.s\"");
 __asm__(".include \"asm/fn/zoomtile_pageTick.s\"");
 __asm__(".include \"asm/fn/mmStartZoomTileView.s\"");
 __asm__(".include \"asm/fn/mmDialogsMake.s\"");
-__asm__(".include \"asm/fn/mmDialogsReset.s\"");
+void mmDialogsReset(void) {
+    curlightcol = 4;
+    firsttile = 0;
+    lighttype = 0;
+    lightphase = 0;
+    mmSetLightFromRGB(custompalette[4]);
+    cursorstackpos = 0;
+}

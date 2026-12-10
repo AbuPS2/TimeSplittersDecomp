@@ -15,7 +15,13 @@ void specialfxReset(void) {
     specialfxRestart();
 }
 
-__asm__(".include \"asm/fn/specialfxEnd.s\"");
+void specialfxFree(int idx);
+void specialfxEnd(void) {
+    int i;
+    for (i = 0; i < 56; i++) {
+        specialfxFree(i);
+    }
+}
 __asm__(".include \"asm/fn/specialfxCreate.s\"");
 __asm__(".include \"asm/fn/specialfxNew.s\"");
 __asm__(".include \"asm/fn/specialfxFreePtr.s\"");

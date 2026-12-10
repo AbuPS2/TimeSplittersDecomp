@@ -8,9 +8,14 @@ typedef struct {
 extern unsigned char db[];
 extern int gsdone_sid;
 extern int alarm_activated;
+extern int parmfound;
+extern int myargc;
+extern char **myargv;
 extern DmaChan *dmaSpr;
 
 void sceGsSwapDBuff(void *dbuff, int buf);
+void sceGsSetHalfOffset(void *draw, short c1, short c2, short dy);
+int strlen(const char *s);
 void iSignalSema(int sid);
 void sceDmaSendN(DmaChan *ch, void *addr, int size);
 
@@ -22,10 +27,21 @@ __asm__(".include \"asm/data/boss/boss.c.0/bss.s\"");
 
 __asm__(".include \"asm/fn/bossCheckParm.s\"");
 __asm__(".include \"asm/fn/bossIsNextParm.s\"");
-__asm__(".include \"asm/fn/bossGetNextParm.s\"");
+int bossIsNextParm(void);
+
+char *bossGetNextParm(void) {
+    if (bossIsNextParm()) {
+        parmfound++;
+        return myargv[parmfound];
+    }
+    return 0;
+}
 __asm__(".include \"asm/fn/bossMakeAll.s\"");
 __asm__(".include \"asm/fn/sjeGsSetDefDBuff.s\"");
-__asm__(".include \"asm/fn/sjeGsSetHalfOffset.s\"");
+void sjeGsSetHalfOffset(int buf, int dy) {
+    void *draw = buf ? (db + 0x150) : (db + 0x60);
+    sceGsSetHalfOffset(draw, 2048, 2048, (short)dy);
+}
 void sjeGsSwapDBuff(int buf) {
     sceGsSwapDBuff(db, buf);
 }
@@ -52,7 +68,17 @@ void lockupalarm(int id, int time, int arg) {
 __asm__(".include \"asm/fn/gsMain.s\"");
 __asm__(".include \"asm/fn/vblIntHandler.s\"");
 __asm__(".include \"asm/fn/gsIntHandler.s\"");
-__asm__(".include \"asm/fn/checkstring.s\"");
+void checkstring(const char *s) {
+    int len;
+    if (s != 0) {
+        len = strlen(s);
+        if (len > 0) {
+            do {
+                len--;
+            } while (len != 0);
+        }
+    }
+}
 __asm__(".include \"asm/fn/main.s\"");
 __asm__(".include \"asm/fn/clearvram.s\"");
 

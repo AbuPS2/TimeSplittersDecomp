@@ -1,5 +1,6 @@
 /* TimeSplitters (USA) v2.00, lv/lvsetup.c. */
 
+extern int lvlevelnum;
 int lvGetGunComboNums(int a0);
 int lvGetRandomPad(int a0, int a1);
 int lvGetPseudoRandomPadExtref(void);
@@ -61,6 +62,12 @@ __asm__(".include \"asm/fn/lvCheckCreateFlagsChallenge.s\"");
 
 __asm__(".include \"asm/fn/lvLevelSetupPreload.s\"");
 __asm__(".include \"asm/fn/lvLevelSetup.s\"");
-__asm__(".include \"asm/fn/lvGetOverseerState.s\"");
+int lvGetOverseerState(void) {
+    if (lvlevelnum == 2 || lvlevelnum == 23) {
+        return 1;
+    }
+    return 0;
+}
+
 __asm__(".include \"asm/fn/lvGetOverseerBackSleepTime.s\"");
 __asm__(".include \"asm/fn/lvInitStoryState.s\"");

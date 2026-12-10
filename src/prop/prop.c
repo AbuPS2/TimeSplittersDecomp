@@ -22,14 +22,63 @@ typedef struct {
 } DoorData;
 
 typedef struct {
-    unsigned char pad0[28];
+    unsigned char pad0[292];
+    unsigned short flags;
+} PropOb;
+
+typedef struct {
+    unsigned char pad0[12];
+    int room;
+} PropChr;
+
+typedef struct Prop {
+    int pad0;
+    int id;
+    int pad8;
+    int room;
+    unsigned int flags10;
+    unsigned char pad14[8];
     unsigned int flags;
-    unsigned char pad20[320];
+    PropOb *ob;
+    unsigned char pad24[12];
+    int pos[3];
+    unsigned char pad3c[80];
+    int mode;
+    unsigned char pad90[44];
+    struct Prop *attached;
+    int attachUnk1;
+    int attachUnk2;
+    unsigned char padc8[44];
+    PropChr *chr;
+    unsigned char padf8[104];
     DoorData *door;
     unsigned char pad164[4];
     PropHandler handlers[4];
+    unsigned char pad198[184];
 } Prop;
 
+typedef struct WallMem {
+    struct WallMem *next;
+    int used;
+} WallMem;
+
+typedef struct {
+    unsigned char pad[112];
+} PropHead;
+
+extern int restart;
+extern int num_props;
+extern Prop *levelprops;
+extern void *leveldoors;
+extern void *levelcars;
+extern void *levelremotes;
+extern void *levelchrremotes;
+extern PropHead *levelheads;
+extern void *levelgfxpointers;
+extern void *levelpickups;
+extern int headused[15];
+extern int tmpPickupDataUsed[];
+extern int corpseDataUsed[];
 extern int controlPanelActivated;
 extern int s_PropWallMem[];
 extern PropDef proptable[];
@@ -38,6 +87,8 @@ extern Prop *doors[];
 void pickupposRestart(void);
 void propRestartWallMem(void);
 void preloadAddOb(int obnum, int arg);
+void propDelete(Prop *p);
+void soundStart(int sound, int *pos);
 int propNumBallelsNotBlownUp(void);
 
 __asm__(".include \"asm/data/prop/prop.c.0/data.s\"");
@@ -51,7 +102,13 @@ int propControlPanelActivated(void) {
     return controlPanelActivated;
 }
 
-__asm__(".include \"asm/fn/propRestartWallMem.s\"");
+void propRestartWallMem(void) {
+    WallMem *w = (WallMem *)s_PropWallMem;
+    while (w != 0) {
+        w->used = 0;
+        w = w->next;
+    }
+}
 void propResetWallMem(void) {
     s_PropWallMem[0] = 0;
     propRestartWallMem();
@@ -62,7 +119,18 @@ __asm__(".include \"asm/fn/propGetOriginalFloors.s\"");
 __asm__(".include \"asm/fn/propDump.s\"");
 __asm__(".include \"asm/fn/propRestart.s\"");
 __asm__(".include \"asm/fn/propReset.s\"");
-__asm__(".include \"asm/fn/propEnd.s\"");
+void propEnd(void) {
+    if (!restart) {
+        levelprops = 0;
+        leveldoors = 0;
+        levelcars = 0;
+        levelremotes = 0;
+        levelchrremotes = 0;
+        levelheads = 0;
+        levelpickups = 0;
+        levelgfxpointers = 0;
+    }
+}
 char *propGetName(int type) {
     return proptable[type].name;
 }
@@ -94,8 +162,32 @@ int propDoCollisionsCanNotPush(int type) {
 }
 __asm__(".include \"asm/fn/propDoCollisionsCanPush.s\"");
 __asm__(".include \"asm/fn/propPutPropInCollisionList.s\"");
-__asm__(".include \"asm/fn/getfreehead.s\"");
-__asm__(".include \"asm/fn/freehead.s\"");
+PropHead *getfreehead(void) {
+    int i;
+    PropHead *h = levelheads;
+    for (i = 0; i < 15; i++) {
+        if (!headused[i]) {
+            headused[i] = 1;
+            return h;
+        }
+        h++;
+    }
+    return 0;
+}
+
+void freehead(PropHead *head) {
+    int i;
+    PropHead *h = levelheads;
+    int *used = headused;
+    for (i = 0; i < 15; i++) {
+        if (h == head) {
+            *used = 0;
+            return;
+        }
+        used++;
+        h++;
+    }
+}
 __asm__(".include \"asm/fn/propNew.s\"");
 __asm__(".include \"asm/fn/initDamagedProps.s\"");
 __asm__(".include \"asm/fn/getPropViewportDrawFlags.s\"");
@@ -145,7 +237,13 @@ __asm__(".include \"asm/fn/remoteGetStandAngle.s\"");
 __asm__(".include \"asm/fn/remotePropTick.s\"");
 __asm__(".include \"asm/fn/chrPropTick.s\"");
 __asm__(".include \"asm/fn/chrPropTickAfter.s\"");
-__asm__(".include \"asm/fn/corpsePropTick.s\"");
+void corpsePropTick(Prop *p) {
+    if (!(p->flags10 & 0x100)) {
+        p->flags10 |= 1;
+    } else {
+        p->flags10 &= ~1;
+    }
+}
 void gunPropTick(void) {
 }
 
@@ -158,10 +256,26 @@ __asm__(".include \"asm/fn/propTickPlayer.s\"");
 __asm__(".include \"asm/fn/propGfxRoomPreproc.s\"");
 __asm__(".include \"asm/fn/propGfxRoom.s\"");
 __asm__(".include \"asm/fn/propAttachUpdate.s\"");
-__asm__(".include \"asm/fn/propSetAttached.s\"");
+void propSetAttached(Prop *p, Prop *parent, int a2, int a3) {
+    p->flags10 = (p->flags10 & ~0x20) | 0x40000000;
+    p->mode = 3;
+    p->attachUnk1 = a2;
+    p->attachUnk2 = a3;
+    p->attached = parent;
+    p->room = parent->chr->room;
+}
 __asm__(".include \"asm/fn/propSetMtxRoll.s\"");
 __asm__(".include \"asm/fn/propGetNext.s\"");
-__asm__(".include \"asm/fn/propGetNum.s\"");
+
+Prop *propGetNum(int id) {
+    int n = num_props;
+    Prop *p = levelprops;
+    while (n > 0 && p->id != id) {
+        p++;
+        n--;
+    }
+    return n ? p : 0;
+}
 __asm__(".include \"asm/fn/propLineTestRoom.s\"");
 __asm__(".include \"asm/fn/MoveTestPropWalls.s\"");
 __asm__(".include \"asm/fn/propMoveTestRoom.s\"");
@@ -169,7 +283,15 @@ __asm__(".include \"asm/fn/propFindFloorHeightRoom.s\"");
 __asm__(".include \"asm/fn/propSwipeTest.s\"");
 __asm__(".include \"asm/fn/propDamage.s\"");
 __asm__(".include \"asm/fn/propKill.s\"");
-__asm__(".include \"asm/fn/propInPropList.s\"");
+int propInPropList(Prop *p) {
+    int i;
+    for (i = 0; i < num_props; i++) {
+        if (&levelprops[i] == p) {
+            return 1;
+        }
+    }
+    return 0;
+}
 __asm__(".include \"asm/fn/propNewPickupOnPadExtref.s\"");
 __asm__(".include \"asm/fn/pickupposPreload.s\"");
 __asm__(".include \"asm/fn/pickupposRestart.s\"");
@@ -181,9 +303,26 @@ __asm__(".include \"asm/fn/pickupposAdd.s\"");
 __asm__(".include \"asm/fn/pickupposGfx.s\"");
 __asm__(".include \"asm/fn/pickupGetExtraHeight.s\"");
 __asm__(".include \"asm/fn/propNewPickup.s\"");
-__asm__(".include \"asm/fn/pickupPropDelete.s\"");
+void pickupPropDelete(Prop *p) {
+    if (p == 0) {
+        return;
+    }
+    if (p->door != 0 && ((int *)p->door)[23] != -1) {
+        tmpPickupDataUsed[((int *)p->door)[23]] = 0;
+    }
+    propDelete(p);
+}
 __asm__(".include \"asm/fn/propNewCorpse.s\"");
-__asm__(".include \"asm/fn/propDeleteCorpse.s\"");
+
+void propDeleteCorpse(Prop *p) {
+    if (p == 0) {
+        return;
+    }
+    if (p->door != 0 && ((int *)p->door)[0] != -1) {
+        corpseDataUsed[((int *)p->door)[0]] = 0;
+    }
+    propDelete(p);
+}
 __asm__(".include \"asm/fn/propMakeVisible.s\"");
 __asm__(".include \"asm/fn/animMtxTick.s\"");
 __asm__(".include \"asm/fn/propMovingPropInRange.s\"");
@@ -199,7 +338,13 @@ void metalcrateDamage(void) {
 __asm__(".include \"asm/fn/baseDamage.s\"");
 __asm__(".include \"asm/fn/autogunDamage.s\"");
 __asm__(".include \"asm/fn/deergunDamage.s\"");
-__asm__(".include \"asm/fn/controlActivate.s\"");
+void controlActivate(Prop *p) {
+    if (!controlPanelActivated) {
+        controlPanelActivated = 1;
+        soundStart(9, p->pos);
+        p->ob->flags = (p->ob->flags & ~4) | 8;
+    }
+}
 __asm__(".include \"asm/fn/explosionDamage.s\"");
 __asm__(".include \"asm/fn/propNumBallelsNotBlownUp.s\"");
 int propAllBallelsBlownUp(void) {

@@ -7,6 +7,8 @@ typedef struct {
 
 extern int numBases;
 extern EnemyBase bases[];
+extern int numEscorts;
+extern void *escort[];
 
 void enemyRestart(void);
 
@@ -86,7 +88,12 @@ int enemyGetNumBases(void) {
 int enemyGetBase(int idx) {
     return bases[idx].unk4;
 }
-__asm__(".include \"asm/fn/enemyAddToEscortList.s\"");
+void enemyAddToEscortList(void *p) {
+    escort[numEscorts] = p;
+    if (numEscorts < 5) {
+        numEscorts++;
+    }
+}
 __asm__(".include \"asm/fn/enemySetRoom.s\"");
 __asm__(".include \"asm/fn/enemySetMoveMode.s\"");
 __asm__(".include \"asm/fn/enemyPatrol.s\"");

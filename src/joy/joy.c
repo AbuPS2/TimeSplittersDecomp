@@ -167,8 +167,12 @@ void joyMtapTick(void)
 
 __asm__(".include \"asm/fn/joyMtapGetSlots.s\"");
 
-extern void set_cheat(int idx);
-__asm__(".include \"asm/fn/set_cheat.s\"");
+void set_cheat(int idx)
+{
+	int v = 1 - pcarray[idx];
+	pcarray[idx] = v;
+	soundStart((char)v ? 140 : 142, 0);
+}
 
 void cheat1(void)
 {
@@ -185,6 +189,7 @@ void setcheat5(void) { set_cheat(5); }
 
 __asm__(".include \"asm/fn/cheatTick.s\"");
 __asm__(".include \"asm/fn/joyTick.s\"");
+
 __asm__(".include \"asm/fn/joyBut.s\"");
 __asm__(".include \"asm/fn/joyNewBut.s\"");
 __asm__(".include \"asm/fn/joyReleaseBut.s\"");
@@ -195,7 +200,12 @@ __asm__(".include \"asm/fn/joyGetAxis.s\"");
 __asm__(".include \"asm/fn/joySetShock.s\"");
 __asm__(".include \"asm/fn/joyGetShockLeft.s\"");
 __asm__(".include \"asm/fn/joyGetShockRight.s\"");
-__asm__(".include \"asm/fn/joyNewButLOCAL.s\"");
+
+int joyNewButLOCAL(int player)
+{
+	Controller *c = &controllers[playercontrollers[player]];
+	return c->newbuts;
+}
 
 int joyButLOCAL(int player)
 {
@@ -277,6 +287,14 @@ float BuffRemovefloat(unsigned char **buf)
 
 __asm__(".include \"asm/fn/PutControllerInBuff.s\"");
 __asm__(".include \"asm/fn/GetControllerFromBuff.s\"");
-__asm__(".include \"asm/fn/GetControllerNumber.s\"");
+
+int GetControllerNumber(int player)
+{
+	if (player >= ilinkGetNumLocalPlayers()) {
+		int off = ilinkGetNumLocalPlayers() - 4;
+		player -= off;
+	}
+	return playercontrollers[player];
+}
 __asm__(".pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
 

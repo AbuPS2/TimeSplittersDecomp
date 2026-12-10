@@ -13,7 +13,7 @@ typedef struct MmObj {
 
 void *mmtempbuffer = 0;
 int editmode = 0;
-int editflags = 0;
+unsigned int editflags = 0;
 int editlevel = 0;
 int otherlevel = 0;
 int warnlevel = 0;
@@ -23,13 +23,16 @@ int flyingobjcost = 0;
 int highlightobj = 0;
 int usedobj = 0;
 MmObj *mmcellobject = 0;
+extern char mapname[];
+extern char mapdesc[];
+extern int nummapobjects;
 extern MmObj *mapobjects;
 int lasso_x = 0;
 int lasso_y = 0;
 int lassocount = 0;
 int savemouse_x = 0;
 int savemouse_y = 0;
-
+void mmClearObjects(void);
 void *memAlloc(int size, int align);
 void *memset(void *dst, int c, unsigned int n);
 void mmDialogsMake(void);
@@ -71,7 +74,14 @@ __asm__(".include \"asm/fn/mmDoPaste.s\"");
 __asm__(".include \"asm/fn/mmSetTileLight.s\"");
 
 __asm__(".include \"asm/fn/mmSetLightFromRGB.s\"");
-__asm__(".include \"asm/fn/mmClearMap.s\"");
+void mmClearMap(void) {
+    mmClearObjects();
+    mapname[0] = 0;
+    mapdesc[0] = 0;
+    highlightobj = 0;
+    nummapobjects = 0;
+    mapobjects = 0;
+}
 __asm__(".include \"asm/fn/mmClampView.s\"");
 __asm__(".include \"asm/fn/mmMapViewHelp.s\"");
 __asm__(".include \"asm/fn/mmClampMouse.s\"");
@@ -98,7 +108,10 @@ __asm__(".include \"asm/fn/mmSaveMapFile.s\"");
 __asm__(".include \"asm/fn/mmLoadMapFile.s\"");
 __asm__(".include \"asm/fn/mmBackupMap.s\"");
 
-__asm__(".include \"asm/fn/mmUndoMap.s\"");
+void mmUndoMap(void) {
+    mmLoadMapFile(mmtempbuffer, 1);
+    editflags = (editflags & ~0x100) | 0x1000;
+}
 
 void mapmakerMake(void) {
     mmtempbuffer = memAlloc(8192, 2);

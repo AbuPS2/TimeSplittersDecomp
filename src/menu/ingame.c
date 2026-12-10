@@ -113,10 +113,37 @@ __asm__(".include \"asm/fn/controlOnChange.s\"");
 __asm__(".include \"asm/fn/customcontrols_makemenu.s\"");
 __asm__(".include \"asm/fn/setupcontrols_pageGfx.s\"");
 __asm__(".include \"asm/fn/setupcontrols_pageTick.s\"");
-__asm__(".include \"asm/fn/aimmode_onchange.s\"");
-__asm__(".include \"asm/fn/crouchmode_onchange.s\"");
-__asm__(".include \"asm/fn/lookahead_onchange.s\"");
-__asm__(".include \"asm/fn/invlook_onchange.s\"");
+void aimmode_onchange(int *val) {
+    IgmPlayer *p = (IgmPlayer *)currentplayer;
+    p->controls[1] &= ~2;
+    if (*val == 0) {
+        p->controls[1] |= 2;
+    }
+}
+
+void crouchmode_onchange(int *val) {
+    IgmPlayer *p = (IgmPlayer *)currentplayer;
+    p->controls[1] &= ~4;
+    if (*val == 0) {
+        p->controls[1] |= 4;
+    }
+}
+
+void lookahead_onchange(int *val) {
+    IgmPlayer *p = (IgmPlayer *)currentplayer;
+    p->controls[1] &= ~8;
+    if (*val != 0) {
+        p->controls[1] |= 8;
+    }
+}
+
+void invlook_onchange(int *val) {
+    IgmPlayer *p = (IgmPlayer *)currentplayer;
+    p->controls[1] &= ~1;
+    if (*val != 0) {
+        p->controls[1] |= 1;
+    }
+}
 __asm__(".include \"asm/fn/config_onchange.s\"");
 __asm__(".include \"asm/fn/setup_vars.s\"");
 void setup_pageGfx(void) {
@@ -124,11 +151,25 @@ void setup_pageGfx(void) {
 }
 
 __asm__(".include \"asm/fn/setup_pageTick.s\"");
-__asm__(".include \"asm/fn/autoaim_onchange.s\"");
+void autoaim_onchange(int *val) {
+    IgmPlayer *p = (IgmPlayer *)currentplayer;
+    p->controls[1] &= ~0x80;
+    if (*val != 0) {
+        p->controls[1] |= 0x80;
+    }
+}
+
 void wpchange_onchange(int *val) {
     ((int *)((IgmPlayer *)currentplayer)->controls)[22] = *val;
 }
-__asm__(".include \"asm/fn/vibration_onchange.s\"");
+
+void vibration_onchange(int *val) {
+    if (*val != 0) {
+        ((IgmPlayer *)currentplayer)->controls[1] |= 0x10;
+    } else {
+        ((IgmPlayer *)currentplayer)->controls[1] &= ~0x10;
+    }
+}
 __asm__(".include \"asm/fn/vibmode_onchange.s\"");
 __asm__(".include \"asm/fn/prefs_vars.s\"");
 void prefs_pageGfx(void) {

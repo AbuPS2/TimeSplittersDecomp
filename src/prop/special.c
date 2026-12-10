@@ -1,7 +1,26 @@
 /* TimeSplitters (USA) v2.00, prop/special.c. */
 
+typedef struct {
+    unsigned char pad0[72];
+    float rx;
+    float ry;
+    unsigned char pad50[8];
+    float rz;
+    unsigned char pad5c[48];
+    int mode;
+    unsigned char pad90[208];
+    int *data;
+} SpecialProp;
+
 extern int restart;
 extern void *levelspecials;
+extern int numspecials;
+extern int tmpSpecialDataUsed[50];
+extern float updateframesf;
+
+void *memAlloc(int size, int align);
+void *memset(void *s, int c, unsigned int n);
+void propDelete(SpecialProp *p);
 
 __asm__(".include \"asm/data/prop/special.c.0/data.s\"");
 __asm__(".include \"asm/data/prop/special.c.0/rodata.s\"");
@@ -10,15 +29,34 @@ __asm__(".include \"asm/data/prop/special.c.0/sdata.s\"");
 __asm__(".include \"asm/data/prop/special.c.0/sbss.s\"");
 
 __asm__(".include \"asm/fn/specialPreload.s\"");
-__asm__(".include \"asm/fn/specialRestart.s\"");
-__asm__(".include \"asm/fn/specialReset.s\"");
+void specialRestart(void) {
+    int i;
+    for (i = 49; i >= 0; i--) {
+        tmpSpecialDataUsed[i] = 0;
+    }
+    numspecials = 0;
+}
+
+void specialReset(void) {
+    levelspecials = memAlloc(3712, 1);
+    memset(levelspecials, 0, 3712);
+    specialRestart();
+}
 void specialEnd(void) {
     if (!restart) {
         levelspecials = 0;
     }
 }
 __asm__(".include \"asm/fn/specialPropNew.s\"");
-__asm__(".include \"asm/fn/specialPropDelete.s\"");
+void specialPropDelete(SpecialProp *p) {
+    if (p == 0) {
+        return;
+    }
+    if (p->data != 0 && p->data[0] != -1) {
+        tmpSpecialDataUsed[p->data[0]] = 0;
+    }
+    propDelete(p);
+}
 __asm__(".include \"asm/fn/vtxlistWaterxyzPre.s\"");
 __asm__(".include \"asm/fn/vtxlistWaterxyz.s\"");
 __asm__(".include \"asm/fn/vtxlistWaterst.s\"");
@@ -26,13 +64,55 @@ __asm__(".include \"asm/fn/waterPropNew.s\"");
 __asm__(".include \"asm/fn/waterPropTick.s\"");
 __asm__(".include \"asm/fn/streamersPropTick.s\"");
 __asm__(".include \"asm/fn/reflectionsPropTick.s\"");
-__asm__(".include \"asm/fn/scannerPropTick.s\"");
-__asm__(".include \"asm/fn/fanPropTick.s\"");
-__asm__(".include \"asm/fn/fanshadowPropTick.s\"");
-__asm__(".include \"asm/fn/fanscifiPropTick.s\"");
-__asm__(".include \"asm/fn/fanChinesePropTick.s\"");
-__asm__(".include \"asm/fn/mallfan1PropTick.s\"");
-__asm__(".include \"asm/fn/mallfan2PropTick.s\"");
+void scannerPropTick(SpecialProp *p) {
+    p->mode = 2;
+    p->rx += updateframesf * 0.5f;
+    if (p->rx >= 360.0f) {
+        p->rx -= 360.0f;
+    }
+}
+
+void fanPropTick(SpecialProp *p) {
+    p->ry += updateframesf * 5.0f;
+    if (p->ry >= 360.0f) {
+        p->ry -= 360.0f;
+    }
+}
+
+void fanshadowPropTick(SpecialProp *p) {
+    p->ry += updateframesf * 5.0f;
+    if (p->ry >= 360.0f) {
+        p->ry -= 360.0f;
+    }
+}
+
+void fanscifiPropTick(SpecialProp *p) {
+    p->rx -= updateframesf * 2.5f;
+    if (p->rx < 0.0f) {
+        p->rx += 360.0f;
+    }
+}
+
+void fanChinesePropTick(SpecialProp *p) {
+    p->ry -= updateframesf * 7.0f;
+    if (p->ry <= 0.0f) {
+        p->ry += 360.0f;
+    }
+}
+
+void mallfan1PropTick(SpecialProp *p) {
+    p->rz -= updateframesf * 4.0f;
+    if (p->rz <= 0.0f) {
+        p->rz += 360.0f;
+    }
+}
+
+void mallfan2PropTick(SpecialProp *p) {
+    p->rz -= updateframesf * 10.0f;
+    if (p->rz <= 0.0f) {
+        p->rz += 360.0f;
+    }
+}
 __asm__(".include \"asm/fn/calculateClockTime.s\"");
 __asm__(".include \"asm/fn/clockPropTick.s\"");
 __asm__(".include \"asm/fn/mallclockPropTick.s\"");
@@ -50,7 +130,12 @@ __asm__(".include \"asm/fn/bannerPropTick.s\"");
 __asm__(".include \"asm/fn/lanternPropTick.s\"");
 __asm__(".include \"asm/fn/chandelierPropTick.s\"");
 __asm__(".include \"asm/fn/swingProp.s\"");
-__asm__(".include \"asm/fn/polePropTick.s\"");
+void polePropTick(SpecialProp *p) {
+    p->ry += updateframesf * 1.5f;
+    if (p->ry >= 360.0f) {
+        p->ry -= 360.0f;
+    }
+}
 __asm__(".include \"asm/fn/electricityPropTick.s\"");
 __asm__(".include \"asm/fn/outerwheelsPropTick.s\"");
 __asm__(".include \"asm/fn/innerwheelsPropTick.s\"");

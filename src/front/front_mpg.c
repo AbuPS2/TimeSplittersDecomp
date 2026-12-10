@@ -106,7 +106,32 @@ typedef struct {
     int story_lvl;
     int pad24[2];
     int challenge;
+    int pad30[3];
+    u8 allowedteams[4];
 } MpgState;
+
+typedef struct {
+    unsigned int DX : 12;
+    unsigned int DY : 11;
+    unsigned int MAGH : 4;
+    unsigned int MAGV : 2;
+    unsigned int p0 : 3;
+    unsigned int DW : 12;
+    unsigned int DH : 11;
+    unsigned int p1 : 9;
+} GsDisplay;
+
+typedef struct {
+    unsigned long pmode;
+    unsigned long smode2;
+    unsigned long dispfb;
+    GsDisplay display;
+    unsigned long bgcolor;
+} GsDispEnv;
+
+typedef struct {
+    GsDispEnv disp[2];
+} DispDB;
 
 typedef struct {
     int unk0;
@@ -198,6 +223,32 @@ MenuBox *isinlist(MenuDef *m, u16 id);
 void gvSetValue(GvVal *gv, int val);
 void menuitemSelect(MenuDef *m, u16 id);
 void pageOut(void);
+extern DispDB db;
+extern int *mmtempbuffer;
+extern u32 unlockedcheats;
+extern u8 soupstate;
+extern int actingsound[];
+extern int fxCameraFlash[];
+extern int fxCameraFlashScalar[];
+extern int goodies_cheats;
+extern int goodies_levels;
+extern int goodies_botsets;
+extern u8 goodies_misc;
+extern int goodiemsgtimer;
+extern char *goodiemsg;
+extern u8 goodies_availablechrs[];
+extern u8 goodies_playablechrs[];
+
+void *mmfileGetInfo(void *buf);
+void soundDelayStop(int id);
+int weaponsetAvail(int set);
+int challengeModeAvail(void);
+int goodiesGetLevels(void);
+int goodiesGetBotSets(void);
+void goodiesGetAvailableChrs(u8 *buf);
+void goodiesGetPlayableChrs(u8 *buf);
+char *getNextGoodieString(void);
+void splitMessageClear(int idx);
 void frontPageSet(int idx, void *def);
 void pageIn(PageInfo *page);
 int textSelect(int idx);
@@ -239,7 +290,12 @@ void pageRoot(void) {
     mtreepos = 0;
 }
 __asm__(".include \"asm/fn/pageOut.s\"");
-__asm__(".include \"asm/fn/pageIn.s\"");
+void pageIn(PageInfo *page) {
+    mtreepos++;
+    mtree[mtreepos].title = 0;
+    *(u16 *)&page->def->unk8 = page->cur;
+    soundStart(143, 0);
+}
 void pageSetTitle(void *title) {
     mtree[mtreepos].title = title;
     makemtreeTitle();
@@ -429,7 +485,10 @@ __asm__(".include \"asm/fn/SetWindow.s\"");
 __asm__(".include \"asm/fn/splitpageDraw.s\"");
 __asm__(".include \"asm/fn/splitpageTick.s\"");
 __asm__(".include \"asm/fn/splitpageInit.s\"");
-__asm__(".include \"asm/fn/displayoffsetx_onchange.s\"");
+void displayoffsetx_onchange(int *val) {
+    db.disp[0].display.DX = (*val * 4 + 676) & 0xffc;
+    db.disp[1].display.DX = db.disp[0].display.DX;
+}
 void musicvolume_onchange(void) {
     musicSetFrontEndVolume();
 }
@@ -485,7 +544,13 @@ __asm__(".include \"asm/fn/signonLoadRetry.s\"");
 __asm__(".include \"asm/fn/signonLoadStart.s\"");
 __asm__(".include \"asm/fn/corruptLoadMessage.s\"");
 __asm__(".include \"asm/fn/signonLoadTick.s\"");
-__asm__(".include \"asm/fn/signonUpdateStart.s\"");
+void signonUpdateStart(void) {
+    soupstate = 0;
+    mpg.unk4 |= 1;
+    mpg.unk4 &= ~4;
+    mpg.unk4 &= ~8;
+    mpg.unk4 &= ~0x20;
+}
 __asm__(".include \"asm/fn/signonUpdateTick.s\"");
 __asm__(".include \"asm/fn/signonDeleteStart.s\"");
 __asm__(".include \"asm/fn/signonDeleteTick.s\"");
@@ -504,7 +569,16 @@ __asm__(".include \"asm/fn/chrsetDec.s\"");
 __asm__(".include \"asm/fn/chrsetInc.s\"");
 __asm__(".include \"asm/fn/chrsets_pageTick.s\"");
 __asm__(".include \"asm/fn/checkUnavailableThings.s\"");
-__asm__(".include \"asm/fn/numAllowedTeams.s\"");
+int numAllowedTeams(void) {
+    int i;
+    int count = 0;
+    for (i = 0; i < 4; i++) {
+        if (mpg.allowedteams[i]) {
+            count++;
+        }
+    }
+    return count;
+}
 __asm__(".include \"asm/fn/checkAllowedTeams.s\"");
 __asm__(".include \"asm/fn/countBots.s\"");
 __asm__(".include \"asm/fn/selectableTeam.s\"");
@@ -537,11 +611,20 @@ __asm__(".include \"asm/fn/fxCreateStage.s\"");
 __asm__(".include \"asm/fn/fxSelectCharReset.s\"");
 __asm__(".include \"asm/fn/fxSelectCharLeft.s\"");
 __asm__(".include \"asm/fn/fxSelectCharRight.s\"");
-__asm__(".include \"asm/fn/actingsoundStop.s\"");
+void actingsoundStop(int idx) {
+    if (actingsound[idx] >= 0) {
+        soundDelayStop(actingsound[idx]);
+        actingsound[idx] = -1;
+    }
+}
 __asm__(".include \"asm/fn/fxSelectCharInit.s\"");
 __asm__(".include \"asm/fn/fxSelectCharTick.s\"");
 __asm__(".include \"asm/fn/fxSelectCharGfx.s\"");
-__asm__(".include \"asm/fn/fxSelectCharFlashInit.s\"");
+void fxSelectCharFlashInit(int idx) {
+    fxCameraFlash[idx] = 1;
+    fxCameraFlashScalar[idx] = 0;
+    soundStart(146, 0);
+}
 __asm__(".include \"asm/fn/gameoptionsMake.s\"");
 __asm__(".include \"asm/fn/getGameModeOptions.s\"");
 __asm__(".include \"asm/fn/storeGameModeOptions.s\"");
@@ -552,7 +635,11 @@ __asm__(".include \"asm/fn/cheats_pageDraw.s\"");
 __asm__(".include \"asm/fn/cheats_pageTick.s\"");
 __asm__(".include \"asm/fn/arcade_mmload_pageDraw.s\"");
 __asm__(".include \"asm/fn/arcade_mmload_pageTick.s\"");
-__asm__(".include \"asm/fn/tileset_onchange.s\"");
+void tileset_onchange(u16 *val) {
+    if (mmtempbuffer[0] == 0x1324626) {
+        ((u16 *)mmfileGetInfo(mmtempbuffer))[4] = *val;
+    }
+}
 __asm__(".include \"asm/fn/arcade_pageDraw.s\"");
 __asm__(".include \"asm/fn/arcade_pageTick.s\"");
 __asm__(".include \"asm/fn/storychrsel_pageDraw.s\"");
@@ -702,19 +789,48 @@ __asm__(".include \"asm/fn/setlastgamemodepage.s\"");
 __asm__(".include \"asm/fn/setStatsUpdatePage.s\"");
 __asm__(".include \"asm/fn/statsupdate_pageDraw.s\"");
 __asm__(".include \"asm/fn/statsupdate_pageTick.s\"");
-__asm__(".include \"asm/fn/goodiesGetMisc.s\"");
+int goodiesGetMisc(void) {
+    u8 mask = 0;
+    if (weaponsetAvail(8)) {
+        mask = 2;
+    }
+    if (challengeModeAvail()) {
+        mask |= 1;
+    }
+    return mask;
+}
 __asm__(".include \"asm/fn/goodiesGetLevels.s\"");
 __asm__(".include \"asm/fn/goodiesGetAvailableChrs.s\"");
 __asm__(".include \"asm/fn/goodiesGetPlayableChrs.s\"");
 __asm__(".include \"asm/fn/goodiesGetBotSets.s\"");
-__asm__(".include \"asm/fn/frontmpgStoreGoodies.s\"");
+void frontmpgStoreGoodies(void) {
+    goodies_cheats = unlockedcheats;
+    goodies_levels = goodiesGetLevels();
+    goodies_botsets = goodiesGetBotSets();
+    goodies_misc = goodiesGetMisc();
+    goodiesGetAvailableChrs(goodies_availablechrs);
+    goodiesGetPlayableChrs(goodies_playablechrs);
+}
 __asm__(".include \"asm/fn/frontmpgNewGoodies.s\"");
 __asm__(".include \"asm/fn/getNextGoodieString.s\"");
-__asm__(".include \"asm/fn/goodieMessage.s\"");
+void goodieMessage(char *msg) {
+    if (msg == 0) {
+        goodiemsgtimer = 0;
+    } else {
+        soundStart(145, 0);
+        goodiemsg = msg;
+        goodiemsgtimer = 1;
+    }
+}
 __asm__(".include \"asm/fn/goodieMessageGfx.s\"");
 __asm__(".include \"asm/fn/goodies_pageGfx.s\"");
 __asm__(".include \"asm/fn/goodies_pageTick.s\"");
-__asm__(".include \"asm/fn/frontmpgSetGoodiesPage.s\"");
+void frontmpgSetGoodiesPage(void) {
+    splitMessageClear(0);
+    mpg.unk4 &= ~3;
+    frontPageSet(0, &goodies_page);
+    goodieMessage(getNextGoodieString());
+}
 __asm__(".include \"asm/fn/demoplaybackTick.s\"");
 __asm__(".include \"asm/fn/frontmpgMake.s\"");
 __asm__(".include \"asm/fn/frontmpgPreload.s\"");

@@ -9,14 +9,25 @@ typedef struct {
     int unk1c;
 } ObInstDel;
 
+typedef struct {
+    unsigned char pad0[12];
+    void *texlist;
+    unsigned char pad10[20];
+    int unk24;
+    int buf;
+} ObTex;
+
 extern int numbglights;
 extern int num_instances;
 extern int num_deleted_instances;
 extern int doclip;
+extern void *tbuffers[];
 extern void *s_pLastHitInst;
 extern int s_LastHitPart__003aeaa0;
 extern int s_LastHitChunk;
 extern int s_LastHitPoly;
+void emResetTexBuffer(int idx);
+void partSetTextureOffset(ObTex *t, int off);
 
 void bglightRestart(void);
 
@@ -56,16 +67,32 @@ void obLoadSetClip(int clip) {
     doclip = clip;
 }
 __asm__(".include \"asm/fn/texinfoRelocate.s\"");
-__asm__(".include \"asm/fn/obResetTextures.s\"");
+void obResetTextures(void) {
+    tbuffers[0] = 0;
+    tbuffers[1] = 0;
+    tbuffers[2] = 0;
+    tbuffers[3] = 0;
+    emResetTexBuffer(1);
+    emResetTexBuffer(2);
+    emResetTexBuffer(3);
+    emResetTexBuffer(4);
+}
 __asm__(".include \"asm/fn/obLoadTextures.s\"");
-__asm__(".include \"asm/fn/obFreeTextures.s\"");
+void obFreeTextures(ObTex *tex) {
+    tex->unk24 = 0;
+    emResetTexBuffer(tex->buf);
+    tbuffers[tex->buf - 1] = 0;
+}
 __asm__(".include \"asm/fn/obLoad.s\"");
 __asm__(".include \"asm/fn/partPrecalcVifData.s\"");
 __asm__(".include \"asm/fn/partPrecalcDmaData.s\"");
 __asm__(".include \"asm/fn/obPrecalcGfxData.s\"");
 __asm__(".include \"asm/fn/obPrecalcDbufGfxData.s\"");
 __asm__(".include \"asm/fn/partSetTextureOffset.s\"");
-__asm__(".include \"asm/fn/obSetTexList.s\"");
+void obSetTexList(ObTex *tex, void *list) {
+    partSetTextureOffset(tex, 0);
+    tex->texlist = list;
+}
 __asm__(".include \"asm/fn/partTransform.s\"");
 __asm__(".include \"asm/fn/obTransform.s\"");
 __asm__(".include \"asm/fn/partColour.s\"");
@@ -96,7 +123,21 @@ void obSetLastHitInst(void *inst, int part, int chunk, int poly) {
     s_LastHitChunk = chunk;
     s_LastHitPoly = poly;
 }
-__asm__(".include \"asm/fn/obGetLastHitInst.s\"");
+void *obGetLastHitInst(int *part, int *chunk, int *poly) {
+    void *inst = s_pLastHitInst;
+    if (inst != 0) {
+        if (part != 0) {
+            *part = s_LastHitPart__003aeaa0;
+        }
+        if (chunk != 0) {
+            *chunk = s_LastHitChunk;
+        }
+        if (poly != 0) {
+            *poly = s_LastHitPoly;
+        }
+    }
+    return inst;
+}
 __asm__(".include \"asm/fn/obInstLineTest.s\"");
 void obInstSetOverrideStates(ObInst *o, int a, int b, int c, unsigned char d) {
     o->s0 = a;

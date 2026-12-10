@@ -9,6 +9,11 @@ typedef struct {
     int x, y, w, h, closing;
 } ZoomBox;
 
+int joyNewBut(int player);
+void mmBackupMap(void);
+void *memset(void *s, int c, unsigned int n);
+void gameDeferedReset(void *parms);
+
 typedef struct {
     u16 x, y, w, h;
 } FrontBox;
@@ -292,13 +297,40 @@ __asm__(".include \"asm/fn/testmap_pageDraw.s\"");
 __asm__(".include \"asm/fn/testmap_pageTick.s\"");
 __asm__(".include \"asm/fn/mapnameedit_pageDraw.s\"");
 __asm__(".include \"asm/fn/mapnameedit_pageTick.s\"");
-__asm__(".include \"asm/fn/confirmyesno.s\"");
-__asm__(".include \"asm/fn/CircleYesTriangleNo.s\"");
+int confirmyesno(void) {
+    if (joyNewBut(0) & 0x40) {
+        return 1;
+    }
+    if (joyNewBut(0) & 0x10) {
+        return 2;
+    }
+    return 0;
+}
+
+int CircleYesTriangleNo(void) {
+    if (joyNewBut(0) & 0x20) {
+        return 1;
+    }
+    if (joyNewBut(0) & 0x10) {
+        return 2;
+    }
+    return 0;
+}
 __asm__(".include \"asm/fn/updateDir.s\"");
 __asm__(".include \"asm/fn/mapfile_pageDraw.s\"");
 __asm__(".include \"asm/fn/mapfile_pageTick.s\"");
 __asm__(".include \"asm/fn/mmStartMainMenu.s\"");
-__asm__(".include \"asm/fn/exitmapmaker.s\"");
+void exitmapmaker(void) {
+    struct {
+        int pad0[16];
+        int level;
+        int pad44[11];
+    } parms;
+    mmBackupMap();
+    memset(&parms, 0, sizeof(parms));
+    parms.level = 102;
+    gameDeferedReset(&parms);
+}
 __asm__(".include \"asm/fn/quitconfirmfunc.s\"");
 __asm__(".include \"asm/fn/clearmapconfirmfunc.s\"");
 __asm__(".include \"asm/fn/menu_pageDrawAfter.s\"");
