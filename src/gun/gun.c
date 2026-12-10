@@ -206,7 +206,84 @@ int gunGetBulletType(GunHand *g) {
 }
 __asm__(".include \"asm/fn/gunFire.s\"");
 __asm__(".include \"asm/fn/resetPlayerGunReload.s\"");
-__asm__(".include \"asm/fn/resetPlayerGun.s\"");
+typedef struct {
+    unsigned char pad0[72];
+    int unk48;
+    int unk4c;
+    unsigned char pad50[8];
+    int unk58;
+} ResetGunSub;
+
+typedef struct {
+    int unk0;
+    int unk4;
+    unsigned char pad8[4];
+    ResetGunSub *unkc;
+    unsigned char pad10[44];
+    int unk3c;
+    int unk40;
+    int unk44;
+    int unk48;
+    int unk4c;
+    int unk50;
+    int unk54;
+    int unk58;
+    int unk5c;
+    int unk60;
+    int unk64;
+    unsigned char pad68[12];
+    int unk74;
+    int unk78;
+    int unk7c;
+    unsigned char pad80[8];
+    int unk88;
+    int unk8c;
+    int unk90;
+    int unk94;
+    unsigned char pad98[4];
+    int unk9c;
+    unsigned char pada0[28];
+    int unkbc;
+} ResetGun;
+
+typedef struct {
+    unsigned char pad0[68];
+    int unk44;
+} ResetGunOwner;
+
+void resetPlayerGunReload(ResetGun *g);
+
+void resetPlayerGun(ResetGun *g, ResetGunOwner *p) {
+    ResetGunSub *sub;
+    g->unk4 = 0;
+    sub = g->unkc;
+    g->unk44 = 0;
+    g->unk48 = 0;
+    g->unk4c = 0;
+    g->unk3c = 0;
+    g->unk40 = 0;
+    sub->unk48 = 0;
+    sub->unk4c = 0;
+    sub->unk58 = 0;
+    g->unk50 = 0;
+    g->unk5c = 0;
+    g->unk60 = 0;
+    g->unk64 = 0;
+    g->unk74 = 0;
+    g->unk78 = 0;
+    g->unk7c = 0;
+    g->unk88 = 0;
+    g->unk54 = 0;
+    g->unk58 = 0;
+    g->unk8c = 0;
+    g->unk90 = 0;
+    g->unkbc = 0;
+    g->unk0 = 5;
+    g->unk9c = 1;
+    resetPlayerGunReload(g);
+    g->unk94 = 1000;
+    p->unk44 = 1000;
+}
 __asm__(".include \"asm/fn/gunUpdateParts.s\"");
 __asm__(".include \"asm/fn/updateShotgunReload.s\"");
 __asm__(".include \"asm/fn/updateFuse.s\"");

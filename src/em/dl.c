@@ -99,7 +99,20 @@ void dlSetClipTag(int id) {
     gfxtag++;
 }
 
-__asm__(".include \"asm/fn/dlSetZB.s\"");
+int dlSetZB(int mode) {
+    int prev = zbmode;
+    if (mode != prev && mode != -1) {
+        DmaTag *tag;
+        int qwc = 4;
+        ((u8 *)gfxtag)[3] = 48;
+        zbmode = mode;
+        tag = gfxtag;
+        tag->next = (u32)&zbvifpackets[mode * 16];
+        tag->qwc = qwc;
+        gfxtag = tag + 1;
+    }
+    return prev;
+}
 
 void dlLabel(u32 label) {
     u32 *p = (u32 *)memdbAlloc(48);
@@ -283,7 +296,38 @@ void dlSetClip(int x1, int y1, int x2, int y2) {
     *p = 0;
 }
 __asm__(".include \"asm/fn/dlClearFB.s\"");
-__asm__(".include \"asm/fn/dlSetFBMSK.s\"");
+extern int lastfrbuf;
+extern unsigned char db[];
+
+typedef struct {
+    unsigned long lo : 32;
+    unsigned long FBMSK : 32;
+} DlGsFrame;
+
+void dlSetFBMSK(int fbmsk) {
+    unsigned char *draw = lastfrbuf ? (db + 0x150) : (db + 0x60);
+    DlGsFrame val = *(DlGsFrame *)draw;
+    u32 *p;
+    val.FBMSK = fbmsk;
+    p = (u32 *)memdbAlloc(48);
+    ((u8 *)gfxtag)[3] = 48;
+    *p = 0x6c028000;
+    gfxtag->next = (u32)p;
+    p++;
+    *p++ = 0x8001;
+    gfxtag->qwc = 3;
+    *p++ = 0x10000000;
+    gfxtag++;
+    *p++ = 14;
+    *p++ = 0;
+    *p++ = (int)(*(long *)&val);
+    *p++ = ((u32 *)&val)[1];
+    *p++ = (int)((long *)draw)[1];
+    *p++ = 0;
+    *p++ = 0x140007fc;
+    *p++ = 0x11000000;
+    *p = 0;
+}
 __asm__(".include \"asm/fn/dlFillRectangle.s\"");
 void dlFillRectangleFloat(int rgba, float x1, float y1, float x2, float y2) {
     u32 *p = (u32 *)memdbAlloc(80);

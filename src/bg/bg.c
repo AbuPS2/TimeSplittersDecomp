@@ -163,7 +163,17 @@ int isRoomVisibleByAnyPlayer(int room) {
 }
 __asm__(".include \"asm/fn/bgRoomBBIntersectionNumRooms.s\"");
 __asm__(".include \"asm/fn/bgCalcRoomArray.s\"");
-__asm__(".include \"asm/fn/bgIsAnyRoomsVisibleByPlayer.s\"");
+int bgIsAnyRoomsVisibleByPlayer(int *rooms, int player) {
+    int i;
+    for (i = 0; i < bgNumRooms; i++) {
+        if (rooms[i] && roomdata[player][i + 1].maxx >= 0 &&
+            roomdata[player][i + 1].minx < 640 &&
+            roomdata[player][i + 1].minx < roomdata[player][i + 1].maxx) {
+            return 1;
+        }
+    }
+    return 0;
+}
 void bgVolumeTransform(BgVolume *v, BgTransformTile *t, void *m) {
     matrixVecMul(m, v->pos);
     matrixVecRot(m, v->dir);

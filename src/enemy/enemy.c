@@ -1,6 +1,16 @@
 /* TimeSplitters (USA) v2.00, enemy/enemy.c. */
 
 typedef struct {
+    unsigned char pad0[16];
+    int team;
+} EnemyDropData;
+
+typedef struct {
+    unsigned char pad0[352];
+    EnemyDropData *data;
+} EnemyDropProp;
+
+typedef struct {
     int unk0;
     int unk4;
 } EnemyBase;
@@ -30,7 +40,9 @@ typedef struct {
     int unk698;
     unsigned char pad69c[1000];
     int unka84;
-    unsigned char pada88[20];
+    unsigned char pada88[8];
+    unsigned int unka90;
+    unsigned char pada94[8];
     int unka9c;
     int unkaa0;
     int unkaa4;
@@ -65,6 +77,11 @@ extern EnemyPlayer *players;
 extern int numactivechars;
 extern int lvnumplayers;
 extern int totactivespawnedchars;
+extern int curgameparms[];
+extern int story_state1;
+extern int updateframesi;
+void doorOpen(int door);
+void soundStart(int sound, int *pos);
 void specialfxFreeSpawn(int *p);
 void chrClearGuns(EnemyChr *chr);
 void enemySetMoveMode(Enemy *e, int mode);
@@ -239,7 +256,25 @@ int enemyStoryPlayerAtPad(int extref) {
 __asm__(".include \"asm/fn/enemyAIDefaultSpawnHandler1.s\"");
 __asm__(".include \"asm/fn/enemyAITombHandler1.s\"");
 __asm__(".include \"asm/fn/enemyAIChineseHandler1.s\"");
-__asm__(".include \"asm/fn/enemyAIMansionHandler1.s\"");
+void enemyAIMansionHandler1(void) {
+    if ((unsigned int)(curgameparms[19] - 1) < 2) {
+        if (story_state1 != 1) {
+            if (story_state1 < 2) {
+                if (story_state1 == 0 && totactivespawnedchars >= 2) {
+                    story_state1 = 1;
+                }
+            }
+        } else {
+            if (totactivespawnedchars < 2) {
+                story_state1 = 2;
+                doorOpen(14);
+                if (updateframesi > 0) {
+                    soundStart(43, 0);
+                }
+            }
+        }
+    }
+}
 void enemyAIDocksHandler1(void) {
 }
 

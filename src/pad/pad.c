@@ -221,7 +221,25 @@ int padGetLinkNum(int extref1, int extref2) {
     }
     return 0;
 }
-__asm__(".include \"asm/fn/findpadslinked2pad.s\"");
+int findpadslinked2pad(int pad, int *out, int max) {
+    int i;
+    int count = 0;
+    for (i = 0; i < numlinks; i++) {
+        Link *l = &levellinks[i];
+        if (l->flags & 1) {
+            if (l->from == pad) {
+                out[count++] = l->to;
+            }
+            if (l->to == pad && !(l->flags & 2)) {
+                out[count++] = l->from;
+            }
+        }
+        if (count >= max) {
+            return count;
+        }
+    }
+    return count;
+}
 
 int padvalid(Pad *p) {
     int ok = 0;

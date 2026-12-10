@@ -41,7 +41,33 @@ void matrixRotZ(float m[4][4], float ang)
 	m[1][0] = -s;
 }
 
-__asm__(".include \"asm/fn/matrixRotZXY.s\"");
+void matrixRotZXY(float m[4][4], float rx, float ry, float rz)
+{
+	float sx = sinf(rx);
+	float cx = cosf(rx);
+	float sy = sinf(ry);
+	float cy = cosf(ry);
+	float sz = sinf(rz);
+	float cz = cosf(rz);
+	float sxsy = sx * sy;
+	float sxcy = sx * cy;
+	m[0][0] = cz * cy + sz * sxsy;
+	m[0][1] = sz * cx;
+	m[0][2] = cz * (-sy) + sz * sxcy;
+	m[0][3] = 0.0f;
+	m[1][0] = (-sz) * cy + cz * sxsy;
+	m[1][1] = cz * cx;
+	m[1][2] = sz * sy + cz * sxcy;
+	m[1][3] = 0.0f;
+	m[2][0] = cx * sy;
+	m[2][1] = -sx;
+	m[2][2] = cx * cy;
+	m[2][3] = 0.0f;
+	m[3][0] = 0.0f;
+	m[3][1] = 0.0f;
+	m[3][2] = 0.0f;
+	m[3][3] = 1.0f;
+}
 
 void matrixTransRotY(float m[4][4], float tx, float ty, float tz, float ry)
 {
@@ -58,7 +84,33 @@ void matrixTransRotY(float m[4][4], float tx, float ty, float tz, float ry)
 	m[0][0] = c;
 }
 
-__asm__(".include \"asm/fn/matrixTransRotZXY.s\"");
+void matrixTransRotZXY(float m[4][4], float tx, float ty, float tz, float rx, float ry, float rz)
+{
+	float sx = sinf(rx);
+	float cx = cosf(rx);
+	float sy = sinf(ry);
+	float cy = cosf(ry);
+	float sz = sinf(rz);
+	float cz = cosf(rz);
+	float sxsy = sx * sy;
+	float sxcy = sx * cy;
+	m[0][0] = cz * cy + sz * sxsy;
+	m[0][1] = sz * cx;
+	m[0][2] = cz * (-sy) + sz * sxcy;
+	m[0][3] = 0.0f;
+	m[1][0] = (-sz) * cy + cz * sxsy;
+	m[1][1] = cz * cx;
+	m[1][2] = sz * sy + cz * sxcy;
+	m[1][3] = 0.0f;
+	m[2][0] = cx * sy;
+	m[2][1] = -sx;
+	m[2][2] = cx * cy;
+	m[2][3] = 0.0f;
+	m[3][0] = tx;
+	m[3][1] = ty;
+	m[3][2] = tz;
+	m[3][3] = 1.0f;
+}
 
 void matrixTrans(float m[4][4], float x, float y, float z)
 {
@@ -129,7 +181,25 @@ void matrixPerspective(float m[4][4], float aspect, float fovy, float near, floa
 	m[3][2] = -(near * far * 2.0f) / df;
 }
 
-__asm__(".include \"asm/fn/matrixOrtho.s\"");
+void matrixOrtho(float m[4][4], float l, float b, float r, float t, float n, float f)
+{
+	m[0][0] = 2.0f / (r - l);
+	m[0][1] = 0.0f;
+	m[0][2] = 0.0f;
+	m[0][3] = 0.0f;
+	m[1][0] = 0.0f;
+	m[1][1] = 2.0f / (t - b);
+	m[1][2] = 0.0f;
+	m[1][3] = 0.0f;
+	m[2][0] = 0.0f;
+	m[2][1] = 0.0f;
+	m[2][2] = 2.0f / (n - f);
+	m[2][3] = 0.0f;
+	m[3][0] = (r + l) / (l - r);
+	m[3][1] = (t + b) / (b - t);
+	m[3][2] = (f + n) / (n - f);
+	m[3][3] = 1.0f;
+}
 
 void matrixVecMul(float m[4][4], float v[3])
 {

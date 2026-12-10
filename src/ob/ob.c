@@ -5,7 +5,19 @@ typedef struct {
 } ObModel;
 
 typedef struct {
-    unsigned char pad[80];
+    unsigned char pad[152];
+} ObBgLight;
+
+typedef struct {
+    signed char unk0;
+    unsigned char pad1[2];
+    signed char child;
+    signed char next;
+    unsigned char pad5;
+    signed char numlights;
+    unsigned char pad7[9];
+    ObBgLight *lights;
+    unsigned char pad14[80 - 20];
 } ObPart;
 
 typedef struct {
@@ -35,6 +47,7 @@ extern int lvlevelnum;
 extern int max_instances;
 extern void *obinstances;
 extern int numbglights;
+extern ObBgLight *bglights[];
 extern int num_instances;
 extern int num_deleted_instances;
 extern int doclip;
@@ -84,7 +97,21 @@ void bglightReset(void) {
     numbglights = 0;
     bglightRestart();
 }
-__asm__(".include \"asm/fn/bglightAdd.s\"");
+void bglightAdd(ObModel **ob) {
+    ObModel *m = *ob;
+    ObPart *p = (ObPart *)m - m->numparts;
+    while (p < (ObPart *)m) {
+        int i;
+        for (i = 0; i < p->numlights; i++) {
+            ObBgLight *light = &p->lights[i];
+            if (numbglights < 300) {
+                bglights[numbglights] = light;
+                numbglights++;
+            }
+        }
+        p++;
+    }
+}
 __asm__(".include \"asm/fn/bglightGet.s\"");
 __asm__(".include \"asm/fn/obinstCalcAmbientLight.s\"");
 __asm__(".include \"asm/fn/bgBulletGetClosest.s\"");
@@ -234,7 +261,24 @@ __asm__(".include \"asm/fn/obInstGfx.s\"");
 __asm__(".include \"asm/fn/getBoneMatrixNum.s\"");
 __asm__(".include \"asm/fn/relocateParts.s\"");
 __asm__(".include \"asm/fn/matrixAlign.s\"");
-__asm__(".include \"asm/fn/partRelocate.s\"");
+void transformPart(ObModel **ob, ObPart *p, int flag);
+
+void partRelocate(ObModel **ob, int part) {
+    ObModel *m;
+    ObPart *p;
+loop:
+    m = *ob;
+    p = (ObPart *)m - m->numparts + part;
+    transformPart(ob, p, 0);
+    transformPart(ob, p, 1);
+    if (p->child >= 0 && p->unk0 != 3) {
+        partRelocate(ob, p->child);
+    }
+    if (p->next >= 0) {
+        part = p->next;
+        goto loop;
+    }
+}
 __asm__(".include \"asm/fn/transformPart.s\"");
 __asm__(".include \"asm/fn/transformHead.s\"");
 __asm__(".include \"asm/fn/LinePointDistanceSquared.s\"");

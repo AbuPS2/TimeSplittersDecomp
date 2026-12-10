@@ -76,6 +76,8 @@ typedef struct {
     int joyflags;
     int pad10;
     int numpages;
+    u8 pad18[16];
+    int unk28;
 } IgmFront;
 
 IgmFront *frontGet(int player);
@@ -88,6 +90,7 @@ void ingamemenuStart(int player);
 void frontSet(int player);
 void timePause(int pause);
 void joyClearAll(int player);
+void frontPageSet(int page, void *def);
 
 extern IgmItem endgame_page[];
 extern IgmItem mainsetup_page[];
@@ -473,7 +476,21 @@ void setRootPages(int player) {
     memset(p->pending, 0, sizeof(p->pending));
     p->unk2 = 0;
 }
-__asm__(".include \"asm/fn/ingamemenuStart.s\"");
+void ingamemenuStart(int player) {
+    if ((igmparms[player].flags & 3) == 3) {
+        soundStart(222, 0);
+    }
+    igmparms[player].padA = 0;
+    igmparms[player].flags = 1;
+    ingamemenuRoot(player);
+    frontSet(player);
+    ((IgmFront *)front)->numpages = 0;
+    ((IgmFront *)front)->joyflags = 0;
+    frontPageSet(0, &main_page);
+    ((IgmFront *)front)->unk28 = 0;
+    ((IgmFront *)front)->joyflags &= ~1;
+    setRootPages(player);
+}
 void ingamemenuPause(int player) {
     int i;
     soundStart(222, 0);
@@ -509,7 +526,37 @@ void ingamemenuExit(int player) {
     }
     joyClearAll(player);
 }
-__asm__(".include \"asm/fn/ingamemenuCheckUnpause.s\"");
+void ingamemenuCheckUnpause(void) {
+    if (pauseplayer >= 0 || gamestate == 4) {
+        int i;
+        for (i = 0; i < lvnumplayers; i++) {
+            if (gamestate == 3 && (igmparms[i].flags & 4)) {
+                continue;
+            }
+            if (igmparms[i].flags & 2) {
+                continue;
+            }
+            break;
+        }
+        if (i == lvnumplayers) {
+            if (pauseplayer >= 0) {
+                int paused = 0;
+                pauseplayer = -1;
+                for (i = 0; i < lvnumplayers; i++) {
+                    if (!(igmparms[i].flags & 4)) {
+                        ingamemenuExit(i);
+                        paused++;
+                    }
+                }
+                if (paused != 0) {
+                    timePause(0);
+                }
+            } else if (gamestate == 4) {
+                gameLevelQuit();
+            }
+        }
+    }
+}
 void ingamemenuEnd(void) {
 }
 

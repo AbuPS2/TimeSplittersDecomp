@@ -191,13 +191,74 @@ unsigned int hsv2col(float h, float s, float v)
 	}
 }
 
-__asm__(
-	".pushsection .text,\"ax\",@progbits\n"
-	"\t.include \"asm/fn/guiHGradient.s\"\n"
-	"\t.include \"asm/fn/guiVGradient.s\"\n"
-	"\t.include \"asm/fn/guiTriGradient.s\"\n"
-	"\t.popsection\n"
-);
+void guiHGradient(int x1, int y1, int x2, int y2, unsigned int col, int a1, int a2)
+{
+	GuiVtx v[4];
+	unsigned int c2;
+	unsigned int c1;
+	col &= ~0xffU;
+	c2 = col | (a2 & 0xff);
+	c1 = col | (a1 & 0xff);
+	v[0].col = c1;
+	v[0].x = x1;
+	v[0].y = y1;
+	v[1].col = c2;
+	v[1].x = x2;
+	v[1].y = y1;
+	v[2].col = c1;
+	v[2].x = x1;
+	v[2].y = y2;
+	v[3].col = c2;
+	v[3].x = x2;
+	v[3].y = y2;
+	dlDrawTriangleStrip(v, 4, 0);
+}
+
+void guiVGradient(int x1, int y1, int x2, int y2, unsigned int col, int a1, int a2)
+{
+	GuiVtx v[4];
+	unsigned int c2;
+	unsigned int c1;
+	col &= ~0xffU;
+	c2 = col | (a2 & 0xff);
+	c1 = col | (a1 & 0xff);
+	v[0].col = c1;
+	v[0].x = x1;
+	v[0].y = y1;
+	v[1].col = c1;
+	v[1].x = x2;
+	v[1].y = y1;
+	v[2].col = c2;
+	v[2].x = x1;
+	v[2].y = y2;
+	v[3].col = c2;
+	v[3].x = x2;
+	v[3].y = y2;
+	dlDrawTriangleStrip(v, 4, 0);
+}
+
+void guiTriGradient(int x1, int y1, int x2, int y2, unsigned int col, int a1, int a2)
+{
+	GuiVtx v[4];
+	unsigned int c2;
+	unsigned int c1;
+	col &= ~0xffU;
+	c2 = col | (a2 & 0xff);
+	c1 = col | (a1 & 0xff);
+	v[0].col = c1;
+	v[0].x = x1;
+	v[0].y = y1;
+	v[1].col = c2;
+	v[1].x = x2;
+	v[1].y = y1;
+	v[2].col = c2;
+	v[2].x = x1;
+	v[2].y = y2;
+	v[3].col = 0;
+	v[3].x = x2;
+	v[3].y = y2;
+	dlDrawTriangleStrip(v, 4, 0);
+}
 
 #ifdef VERSION_US110
 __asm__(
