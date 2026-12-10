@@ -45,12 +45,16 @@ typedef struct {
     u32 file;
     u16 pad8[7];
     u16 flags;
-    u8 pad18[4];
+    u32 unk18;
     u32 data;
     u32 size;
 } SoundEntry;
 
 extern u8 sounds[];
+extern int lvlevelnum;
+
+void soundRestart(void);
+void soundLoad(int snd);
 
 void sceSifInitIopHeap(void);
 int sceSifAllocIopHeap(int size);
@@ -124,7 +128,25 @@ void soundCreateBuffer(int idx, u32 start, u32 end) {
 }
 
 __asm__(".include \"asm/fn/soundRestart.s\"");
-__asm__(".include \"asm/fn/soundReset.s\"");
+void soundReset(void) {
+    int i;
+    if (lvlevelnum == 102) {
+        soundCreateBuffer(0, 20496, 0x138000);
+        soundCreateBuffer(1, 0x138000, 0x178000);
+        soundCreateBuffer(2, 0x178000, 0x1b8000);
+    } else {
+        soundCreateBuffer(0, 20496, 0x1a8000);
+        soundCreateBuffer(1, 0x1a8000, 0x1b0000);
+        soundCreateBuffer(2, 0x1b0000, 0x1b8000);
+        soundCreateBuffer(3, 0x168000, 0x1a8000);
+    }
+    for (i = 0; i < 1215; i++) {
+        SoundEntry *s = &((SoundEntry *)sounds)[i];
+        s->unk18 = 0;
+        s->flags &= ~0x80;
+    }
+    soundRestart();
+}
 
 void soundRestartAfter(void) {
 }
@@ -144,7 +166,34 @@ void soundResetAfter(void) {
     }
     soundRestartAfter();
 }
-__asm__(".include \"asm/fn/soundPreload.s\"");
+void soundPreload(void) {
+    int i;
+    if (lvlevelnum == 104) {
+        return;
+    }
+    if ((lvlevelnum >= 101 && lvlevelnum <= 103) || lvlevelnum == 105) {
+        for (i = 0; i < 1215; i++) {
+            SoundEntry *s = &((SoundEntry *)sounds)[i];
+            if (s->flags & 4) {
+                soundLoad(i);
+            }
+        }
+    } else {
+        for (i = 0; i < 1215; i++) {
+            SoundEntry *s = &((SoundEntry *)sounds)[i];
+            u32 flags = s->flags;
+            if (!(flags & 0x1b)) {
+                soundLoad(i);
+                flags = s->flags;
+            }
+            if (flags & 8) {
+                if (!(flags & 0x10) && (flags >> 8) == lvlevelnum) {
+                    soundLoad(i);
+                }
+            }
+        }
+    }
+}
 
 void soundEnd(void) {
     sceSdRemote(1, 0x8030, 5632, 0xffffff);

@@ -100,7 +100,22 @@ void anim_PopModelview(void) {
 float *anim_GetModelview(void) {
     return animMTX[animMTX_stackpos + animMTX_offset];
 }
-__asm__(".include \"asm/fn/curAnim.s\"");
+int curAnim(AnimChr *a, int slot) {
+    if (a->sub != 0 && a->sub->unk8 == 0) {
+        if ((unsigned int)(slot - 3) < 11 || (unsigned int)(slot - 113) < 11) {
+            slot += a->unk158 * 11;
+        }
+    }
+    if ((unsigned int)(slot - 443) < 32) {
+        if (a->cur->unk58->mode == 1) {
+            slot += 38;
+        }
+    }
+    if (a->cur->slot1 == slot || a->cur->flag == slot) {
+        return 1;
+    }
+    return 0;
+}
 #ifndef VERSION_US110
 __asm__(".include \"asm/fn/curAnimBases.s\"");
 #endif

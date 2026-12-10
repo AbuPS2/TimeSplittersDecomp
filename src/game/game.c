@@ -43,11 +43,31 @@ typedef struct {
     EscortData *data;
 } Prop;
 
+typedef struct {
+    int flags;
+    int pad4;
+    int type;
+    u8 padc[12];
+    int extref;
+    u8 pad1c[20];
+} LvSetupProp;
+
+typedef struct {
+    u8 pad0[16];
+    LvSetupProp *props;
+    int numprops;
+} LvSetup;
+
 extern int restart;
+extern int lvlevelnum;
 extern int lvnumplayers;
 extern int numactivechars;
 extern ChrInfo *chrinfo;
 extern Prop *escort[];
+
+LvSetup *lvGetLevelSetup(int level);
+int lvCheckCreateFlags(int flags);
+int padNumFromExtref(int extref);
 
 void frontmpgSetFlags(int f);
 void timePause(int pause);
@@ -172,7 +192,20 @@ void gmCtfTick(void) {
 
 __asm__(".include \"asm/fn/knockoutSetup.s\"");
 __asm__(".include \"asm/fn/gmKnockOutTick.s\"");
-__asm__(".include \"asm/fn/gmEscortSetup.s\"");
+void gmEscortSetup(void) {
+    LvSetup *setup = lvGetLevelSetup(lvlevelnum);
+    escortee_destpad = -1;
+    if (setup != 0) {
+        int i;
+        for (i = 0; i < setup->numprops; i++) {
+            LvSetupProp *p = &setup->props[i];
+            if (lvCheckCreateFlags(p->flags) && p->type == 16) {
+                escortee_destpad = padNumFromExtref(p->extref);
+                break;
+            }
+        }
+    }
+}
 
 __asm__(".include \"asm/fn/gmEscorteeReachedDest.s\"");
 

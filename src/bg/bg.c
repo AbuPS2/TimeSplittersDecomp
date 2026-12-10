@@ -151,7 +151,16 @@ __asm__(".include \"asm/data/bg/bg.c.0/bss.s\"");
 __asm__(".include \"asm/fn/bgLoad.s\"");
 __asm__(".include \"asm/fn/isroomvisible.s\"");
 
-__asm__(".include \"asm/fn/isRoomVisibleByAnyPlayer.s\"");
+int isRoomVisibleByAnyPlayer(int room) {
+    int i;
+    for (i = 0; i < lvnumplayers; i++) {
+        if (roomdata[i][room].maxx >= 0 && roomdata[i][room].minx < 640 &&
+            roomdata[i][room].minx < roomdata[i][room].maxx) {
+            return 1;
+        }
+    }
+    return 0;
+}
 __asm__(".include \"asm/fn/bgRoomBBIntersectionNumRooms.s\"");
 __asm__(".include \"asm/fn/bgCalcRoomArray.s\"");
 __asm__(".include \"asm/fn/bgIsAnyRoomsVisibleByPlayer.s\"");

@@ -57,7 +57,25 @@ void zoomboxSet(int idx, Rect *rect, int fill)
 	z->timer = 0;
 }
 
-__asm__(".include \"asm/fn/zoomboxTick.s\"");
+void zoomboxTick(int idx)
+{
+	ZoomBox *z = &zoomboxes[idx];
+	int w = z->rect.x1 - z->rect.x0;
+	int h = z->rect.y1 - z->rect.y0;
+	int cx = z->rect.x0 + w / 2;
+	int cy = z->rect.y0 + h / 2;
+	if (z->timer) {
+		w = (w * (11 - z->timer)) / 10;
+		h = (h * (11 - z->timer)) / 10;
+	}
+	z->x = cx - w / 2;
+	z->y = cy - h / 2;
+	z->w = w;
+	z->h = h;
+	if (z->timer) {
+		z->timer--;
+	}
+}
 
 void zoomboxGfx(int n)
 {

@@ -4,12 +4,31 @@ typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
 
+typedef struct {
+    int w;
+    int h;
+    int numlevels;
+    u8 *cells;
+} MmTileDef;
+
 typedef struct MmObj {
     int unk0;
     u32 flags;
-    int unk8[12];
+    int unk8;
+    int x;
+    int z;
+    int level;
+    int dir;
+    int unk1c[2];
+    MmTileDef *defs[4];
+    int unk34;
     struct MmObj *next;
 } MmObj;
+
+typedef struct {
+    int pad0[13];
+    void *items;
+} MmObjItems;
 
 #if defined(VERSION_US110) || defined(VERSION_EU)
 __asm__(".include \"asm/data/mapmaker/mm_main.c.0/sdata.s\"");
@@ -23,7 +42,7 @@ extern int select_box;
 extern int mapcost;
 extern int flyingobjcost;
 extern int highlightobj;
-extern int usedobj;
+extern MmObj *usedobj;
 extern MmObj *mmcellobject;
 #else
 void *mmtempbuffer = 0;
@@ -36,7 +55,7 @@ int select_box = 0;
 int mapcost = 0;
 int flyingobjcost = 0;
 int highlightobj = 0;
-int usedobj = 0;
+MmObj *usedobj = 0;
 MmObj *mmcellobject = 0;
 #endif
 extern char mapname[];
@@ -55,6 +74,11 @@ typedef struct {
     int mouse_x;
     int mouse_y;
 } MmMainFront;
+
+int joyNewBut(int player);
+void mmFreeItem(MmObj *obj, void *item);
+void mmDoPaste(void);
+void mmFreeObject(MmObj *obj);
 
 extern MmMainFront *front;
 extern MmObj *mapobjects;
@@ -104,7 +128,39 @@ void mmClearLassoed(void) {
     lassocount = 0;
 }
 
-__asm__(".include \"asm/fn/mmCenterFlyingObj.s\"");
+void mmCenterFlyingObj(void) {
+    MmObj *head = usedobj;
+    if (head != 0 && head->unk0 == 1) {
+        int minz = 0x7fffffff;
+        int minx = 0x7fffffff;
+        int maxz = 0x80000000;
+        int maxx = 0x80000000;
+        MmObj *obj = head;
+        int cx, cz;
+        while (obj != 0) {
+            MmTileDef *def = obj->defs[obj->dir];
+            if (obj->x < minx) {
+                minx = obj->x;
+            }
+            if (obj->z < minz) {
+                minz = obj->z;
+            }
+            if (obj->x + (def->w << 21) > maxx) {
+                maxx = obj->x + (def->w << 21);
+            }
+            if (obj->z + (def->h << 21) > maxz) {
+                maxz = obj->z + (def->h << 21);
+            }
+            obj = obj->next;
+        }
+        cx = ((maxx + minx) >> 1) & 0xffe00000;
+        cz = ((maxz + minz) >> 1) & 0xffe00000;
+        for (obj = head; obj != 0; obj = obj->next) {
+            obj->x -= cx;
+            obj->z -= cz;
+        }
+    }
+}
 
 void mmDeleteAllMarked(void) {
     MmObj *obj;
@@ -153,7 +209,27 @@ void mmClampMouse(int *rect) {
     }
 }
 __asm__(".include \"asm/fn/mmUpdateMapCost.s\"");
-__asm__(".include \"asm/fn/confirmPasteTileNoItems.s\"");
+int confirmPasteTileNoItems(void) {
+    if (joyNewBut(0) & 0x40) {
+        MmObj *obj = usedobj;
+        while (obj != 0) {
+            while (((MmObjItems *)obj)->items != 0) {
+                mmFreeItem(obj, ((MmObjItems *)obj)->items);
+            }
+            obj = obj->next;
+        }
+        front->mouse_x = savemouse_x;
+        front->mouse_y = savemouse_y;
+        mmDoPaste();
+        return 1;
+    }
+    if (joyNewBut(0) & 0x10) {
+        mmFreeObject(usedobj);
+        usedobj = 0;
+        return 2;
+    }
+    return 0;
+}
 __asm__(".include \"asm/fn/mapmakerTick.s\"");
 
 int mmWriteChunk(u8 *base, int off, int a, int b) {
