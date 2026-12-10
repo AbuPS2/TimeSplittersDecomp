@@ -103,11 +103,22 @@ class MultiVersionHelpers(unittest.TestCase):
             self.assertEqual(find_rom(tmp, cfg, "eu"), os.path.join(tmp, "roms", "eu", "SLES_500.78"))
 
     def test_active_source_filters_version_ifdefs(self):
-        src = "#ifdef VERSION_EU\nint x = 50;\n#else\nint x = 60;\n#endif\n"
-        self.assertIn("int x = 50;", active_source(src, "eu"))
-        self.assertNotIn("int x = 60;", active_source(src, "eu"))
+        src = (
+            "#ifdef VERSION_US110\n"
+            ".include \"asm/data/lv/lv.c.0/rodata.01a8_0400.s\"\n"
+            "#elif !defined(VERSION_EU)\n"
+            "int x = 60;\n"
+            "#else\n"
+            "int x = 50;\n"
+            "#endif\n"
+        )
+        self.assertIn("rodata.01a8_0400.s", active_source(src, "us110"))
+        self.assertNotIn("rodata.01a8_0400.s", active_source(src, "us"))
+        self.assertNotIn("rodata.01a8_0400.s", active_source(src, "eu"))
         self.assertIn("int x = 60;", active_source(src, "us"))
         self.assertNotIn("int x = 50;", active_source(src, "us"))
+        self.assertIn("int x = 50;", active_source(src, "eu"))
+        self.assertNotIn("int x = 60;", active_source(src, "eu"))
 
 
 if __name__ == "__main__":

@@ -44,36 +44,56 @@ def load_fallback(root, version):
 
 
 def active_source(text, version):
-    """Strip inactive #ifdef/#ifndef VERSION_* blocks so report.py reads only code compiled for version."""
+    """Strip inactive #ifdef/#ifndef/#elif VERSION_* blocks so tools read only code compiled for version."""
     macro = "VERSION_" + version.upper()
     out = []
-    stack = []  # list of (parent_active, branch_active, seen_true)
+    stack = []  # list of [is_version, parent_active, branch_active, seen_true]
     for line in text.split("\n"):
         s = line.strip()
         m_if = re.match(r"^#\s*if(n)?def\s+(VERSION_\w+)\b", s)
-        m_elif = re.match(r"^#\s*elif\s+defined\(\s*(VERSION_\w+)\s*\)", s)
-        if m_if:
-            cond = (m_if.group(2) == macro)
-            if m_if.group(1):
+        m_if_def = re.match(r"^#\s*if\s+(!)?\s*defined\(\s*(VERSION_\w+)\s*\)", s)
+        m_elif = re.match(r"^#\s*elif\s+(!)?\s*defined\(\s*(VERSION_\w+)\s*\)", s)
+        if m_if or m_if_def:
+            neg = bool(m_if.group(1)) if m_if else bool(m_if_def.group(1))
+            name = m_if.group(2) if m_if else m_if_def.group(2)
+            cond = (name == macro)
+            if neg:
                 cond = not cond
-            parent = stack[-1][1] if stack else True
-            stack.append([parent, parent and cond, cond])
+            parent = stack[-1][2] if stack else True
+            stack.append([True, parent, parent and cond, cond])
+            continue
+        if re.match(r"^#\s*if(n?def)?\b", s):
+            parent = stack[-1][2] if stack else True
+            stack.append([False, parent, parent, True])
+            if parent:
+                out.append(line)
             continue
         if re.match(r"^#\s*else\b", s) and stack:
-            parent, _cur, seen = stack[-1]
-            stack[-1][1] = parent and (not seen)
-            stack[-1][2] = True
+            if stack[-1][0]:
+                _, parent, _cur, seen = stack[-1]
+                stack[-1][2] = parent and (not seen)
+                stack[-1][3] = True
+                continue
+            if stack[-1][2]:
+                out.append(line)
             continue
-        if m_elif and stack:
-            parent, _cur, seen = stack[-1]
-            cond = (m_elif.group(1) == macro) and (not seen)
-            stack[-1][1] = parent and cond
-            stack[-1][2] = seen or (m_elif.group(1) == macro)
+        if m_elif and stack and stack[-1][0]:
+            _, parent, _cur, seen = stack[-1]
+            raw = (m_elif.group(2) == macro)
+            if m_elif.group(1):
+                raw = not raw
+            cond = raw and (not seen)
+            stack[-1][2] = parent and cond
+            stack[-1][3] = seen or raw
             continue
         if re.match(r"^#\s*endif\b", s) and stack:
-            stack.pop()
+            is_ver, _parent, cur, _seen = stack.pop()
+            if is_ver:
+                continue
+            if cur:
+                out.append(line)
             continue
-        if not stack or stack[-1][1]:
+        if not stack or stack[-1][2]:
             out.append(line)
     return "\n".join(out)
 
