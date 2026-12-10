@@ -18,6 +18,16 @@ typedef struct {
 } GunFlashChr;
 
 typedef struct {
+    unsigned char pad0[24];
+    int *prefs;
+} GunSwitchPlayer;
+
+typedef struct {
+    unsigned char pad0[356];
+    GunSwitchPlayer *player;
+} GunSwitchProp;
+
+typedef struct {
     unsigned char pad0[260];
     int combo;
     int unk108;
@@ -25,7 +35,9 @@ typedef struct {
     GunFlashChr right;
     unsigned char pad1e4[620 - 484];
     int ammo[34];
-    unsigned char pad2f4[4544 - 756];
+    unsigned char pad2f4[3020 - 756];
+    GunSwitchProp *prop;
+    unsigned char padbd0[4544 - 3024];
     int mines[20];
 } GunChr;
 
@@ -371,7 +383,29 @@ void gunAddAmmo(GunChr *chr, int ammotype, int amount) {
 __asm__(".include \"asm/fn/gunGetGunAmmo.s\"");
 __asm__(".include \"asm/fn/gunShouldSwitchTo.s\"");
 __asm__(".include \"asm/fn/gunPickedUpAmmo.s\"");
-__asm__(".include \"asm/fn/gunShouldSwitchToOnPickup.s\"");
+int gunShouldSwitchToOnPickup(GunChr *chr, int combo) {
+    GunSwitchPlayer *player = chr->prop->player;
+    int autoswitch = 0;
+    if (player == 0) {
+        return guncombos[combo].unk0 <= guncombos[chr->combo].unk0;
+    } else {
+        if (player->prefs != 0) {
+            autoswitch = player->prefs[22];
+        }
+        switch (autoswitch) {
+        case 0:
+            return gunShouldSwitchTo((GunHand *)chr, combo);
+        case 1:
+            return 0;
+        case 2:
+            if (guncombos[chr->combo].unk0 < guncombos[combo].unk0) {
+                return 0;
+            }
+            return gunShouldSwitchTo((GunHand *)chr, combo);
+        }
+    }
+    return 0;
+}
 void gunDebugPrintStats(void) {
 }
 

@@ -116,10 +116,17 @@ typedef struct {
     BgRoomProp *props[1];
 } BgRoomProps;
 
+typedef struct {
+    float bbmin[3];
+    float bbmax[3];
+    float wallbbmin[3];
+    float wallbbmax[3];
+} BgRoomBB;
+
 extern int restart;
 extern int lvnumplayers;
 extern int bgNumRooms;
-extern void *roombb;
+extern BgRoomBB *roombb;
 extern void *portaldata;
 extern BgRoomProps *roomprops;
 extern void *roomstack;
@@ -311,10 +318,77 @@ __asm__(".include \"asm/fn/bgGetRoomsTick.s\"");
 int bgRoomGetLevel(int room) {
     return roomdata[*currentplayer][room].level;
 }
-__asm__(".include \"asm/fn/bgRoomBBIntersection.s\"");
-__asm__(".include \"asm/fn/bgFloorBBIntersection.s\"");
-__asm__(".include \"asm/fn/bgFloorBBIntersectionXZ.s\"");
-__asm__(".include \"asm/fn/bgWallBBIntersection.s\"");
+int bgRoomBBIntersection(float *bb, int *rooms, int max) {
+    int count = 0;
+    int done = 0;
+    int i;
+    for (i = 0; i < bgNumRooms && !done; i++) {
+        BgRoom *r = &levelrooms[i + 1];
+        if (bb[3] < r->bbmin[0] || r->bbmax[0] < bb[0] ||
+            r->bbmin[1] > bb[4] || r->bbmax[1] < bb[1] ||
+            r->bbmin[2] > bb[5] || r->bbmax[2] < bb[2]) {
+            continue;
+        }
+        rooms[count++] = i + 1;
+        if (count == max) {
+            done = 1;
+        }
+    }
+    return count;
+}
+int bgFloorBBIntersection(float *bb, int *rooms, int max) {
+    int count = 0;
+    int done = 0;
+    int i;
+    for (i = 0; i < bgNumRooms && !done; i++) {
+        BgRoomBB *r = &roombb[i + 1];
+        if (bb[3] < r->bbmin[0] || r->bbmax[0] < bb[0] ||
+            r->bbmin[1] > bb[4] || r->bbmax[1] < bb[4] ||
+            r->bbmin[2] > bb[5] || r->bbmax[2] < bb[2]) {
+            continue;
+        }
+        rooms[count++] = i + 1;
+        if (count == max) {
+            done = 1;
+        }
+    }
+    return count;
+}
+int bgFloorBBIntersectionXZ(float *bb, int *rooms, int max) {
+    int count = 0;
+    int done = 0;
+    int i;
+    for (i = 0; i < bgNumRooms && !done; i++) {
+        BgRoomBB *r = &roombb[i + 1];
+        if (bb[3] < r->bbmin[0] || r->bbmax[0] < bb[0] ||
+            r->bbmin[1] > bb[4] || r->bbmin[2] > bb[5] || r->bbmax[2] < bb[2]) {
+            continue;
+        }
+        rooms[count++] = i + 1;
+        if (count == max) {
+            done = 1;
+        }
+    }
+    return count;
+}
+int bgWallBBIntersection(float *bb, int *rooms, int max) {
+    int count = 0;
+    int done = 0;
+    int i;
+    for (i = 0; i < bgNumRooms && !done; i++) {
+        BgRoomBB *r = &roombb[i + 1];
+        if (bb[3] < r->wallbbmin[0] || r->wallbbmax[0] < bb[0] ||
+            r->wallbbmin[1] > bb[4] || r->wallbbmax[1] < bb[1] ||
+            r->wallbbmin[2] > bb[5] || r->wallbbmax[2] < bb[2]) {
+            continue;
+        }
+        rooms[count++] = i + 1;
+        if (count == max) {
+            done = 1;
+        }
+    }
+    return count;
+}
 __asm__(".include \"asm/fn/bgPortalBBIntersection.s\"");
 int bgGetNeighbours(int room, int *neighbours, int max) {
     int *rp = levelrooms[room].portals;

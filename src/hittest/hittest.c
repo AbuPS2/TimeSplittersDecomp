@@ -34,7 +34,67 @@ __asm__(".include \"asm/fn/hittestLinePoly.s\"");
 __asm__(".include \"asm/fn/hittestLineCyl.s\"");
 __asm__(".include \"asm/fn/HitTestLineCylinder.s\"");
 __asm__(".include \"asm/fn/HitTestLineSphere.s\"");
-__asm__(".include \"asm/fn/HitTestLineBox.s\"");
+int HitTestLineBox(float *origin, float *dir, float *minB, float *maxB, float *coord, float *norm) {
+    int inside = 1;
+    int quadrant[3];
+    int i;
+    int whichPlane;
+    float maxT[3];
+    float candidatePlane[3];
+    float dummy[3];
+    float *hit = coord ? coord : dummy;
+
+    for (i = 0; i < 3; i++) {
+        if (origin[i] < minB[i]) {
+            quadrant[i] = 1;
+            candidatePlane[i] = minB[i];
+            inside = 0;
+        } else if (origin[i] > maxB[i]) {
+            quadrant[i] = 0;
+            candidatePlane[i] = maxB[i];
+            inside = 0;
+        } else {
+            quadrant[i] = 2;
+        }
+    }
+    if (inside) {
+        hit[0] = origin[0];
+        hit[1] = origin[1];
+        hit[2] = origin[2];
+        return 1;
+    }
+    for (i = 0; i < 3; i++) {
+        if (quadrant[i] != 2 && dir[i] != 0.0f) {
+            maxT[i] = (candidatePlane[i] - origin[i]) / dir[i];
+        } else {
+            maxT[i] = -1.0f;
+        }
+    }
+    whichPlane = 0;
+    for (i = 1; i < 3; i++) {
+        if (maxT[whichPlane] < maxT[i]) {
+            whichPlane = i;
+        }
+    }
+    if (maxT[whichPlane] < 0.0f) {
+        return 0;
+    }
+    for (i = 0; i < 3; i++) {
+        if (whichPlane != i) {
+            hit[i] = origin[i] + maxT[whichPlane] * dir[i];
+            if (hit[i] < minB[i] || hit[i] > maxB[i]) {
+                return 0;
+            }
+        } else {
+            hit[i] = candidatePlane[i];
+            if (norm) {
+                norm[0] = norm[1] = norm[2] = 0.0f;
+                norm[i] = (candidatePlane[i] == minB[i]) ? -1.0f : 1.0f;
+            }
+        }
+    }
+    return 1;
+}
 
 float HitTestDistancePointToLineSquared(float *pt, float *lp, float *ld, float *closest) {
     float diff[3];
