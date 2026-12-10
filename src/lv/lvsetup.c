@@ -6,6 +6,8 @@ extern int setup_prison[];
 int lvGetGunComboNums(int a0);
 void *lvGetARCADESetup(int level);
 void *lvGetSTORYSetup(int level);
+int lvGetPropNum(int propid);
+int padNumFromExtref(int extref);
 int lvGetRandomPad(int a0, int a1);
 int lvGetPseudoRandomPadExtref(void);
 
@@ -77,7 +79,47 @@ int lvGetPadExtrefFromData(int data) {
     return data;
 }
 
-__asm__(".include \"asm/fn/lvLevelSetPadNumbers.s\"");
+typedef struct {
+    int unk0;
+    int propid;
+    unsigned char pad8[16];
+    int extref;
+    unsigned char pad1c[16];
+    int padnum;
+} LvSetupProp;
+
+typedef struct {
+    int unk0;
+    int extref;
+    int unk8;
+    int padnum;
+} LvSetupExtref;
+
+typedef struct {
+    unsigned char pad0[16];
+    LvSetupProp *props;
+    int numprops;
+    unsigned char pad18[8];
+    LvSetupExtref *extrefs;
+    int numextrefs;
+} LvSetup;
+
+void lvLevelSetPadNumbers(void) {
+    LvSetup *s = (LvSetup *)lvGetLevelSetup(lvlevelnum);
+    int i;
+    if (s != 0) {
+        for (i = 0; i < s->numprops; i++) {
+            LvSetupProp *p = &s->props[i];
+            if (lvGetPropNum(p->propid) >= 0) {
+                p->padnum = padNumFromExtref(p->extref);
+            }
+        }
+        for (i = 0; i < s->numextrefs; i++) {
+            LvSetupExtref *e = &s->extrefs[i];
+            e->padnum = padNumFromExtref(e->extref);
+        }
+    }
+}
 __asm__(".include \"asm/fn/setupProp.s\"");
 __asm__(".include \"asm/fn/lvCheckCreateFlags.s\"");
 

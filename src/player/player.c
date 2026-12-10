@@ -270,7 +270,51 @@ void playerFrustrumGfx(void) {
 void playerHitPosGfx(void) {
 }
 
-__asm__(".include \"asm/fn/testanims.s\"");
+typedef struct {
+    unsigned char pad0[80];
+    float x;
+    float y;
+    unsigned char pad58[344 - 88];
+    int animslot;
+} TestProp;
+
+typedef struct {
+    int pad;
+    unsigned char pad4[32];
+    int but1;
+    int but2;
+    unsigned char pad2c[276 - 44];
+    float val;
+    unsigned char pad118[384 - 280];
+    TestProp *prop;
+} TestPlayer;
+
+extern TestPlayer *currentplayer;
+extern int playanim;
+int joyNewBut(int pad);
+int curAnim(TestProp *p, int anim);
+void setAnim(TestProp *p, int anim, float f1, float f2);
+
+void testanims(void) {
+    TestProp *p = currentplayer->prop;
+    if (joyNewBut(currentplayer->pad) & currentplayer->but1) {
+        playanim++;
+        if (playanim >= 443) {
+            playanim = 223;
+        }
+    }
+    if (joyNewBut(currentplayer->pad) & currentplayer->but2) {
+        p->animslot++;
+        if (p->animslot >= 10) {
+            p->animslot = 0;
+        }
+    }
+    if (!curAnim(p, playanim)) {
+        setAnim(p, playanim, 0.0f, 1.0f);
+    }
+    p->x = currentplayer->val;
+    p->y = currentplayer->val;
+}
 __asm__(".include \"asm/fn/playerselectanim.s\"");
 void playerEnd(void) {
 }

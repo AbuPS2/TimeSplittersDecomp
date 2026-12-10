@@ -56,10 +56,18 @@ typedef struct {
 } EnemyChr;
 
 typedef struct {
-    unsigned char pad0[908];
+    unsigned char pad0[880];
+    float camptimer;
+    unsigned char pad374[24];
     int numrooms;
     int rooms[227];
 } EnemyPlayer;
+
+typedef struct {
+    unsigned char pad0[10];
+    short hall;
+    unsigned char padc[16];
+} EnemyPad;
 
 typedef struct {
     int unk0;
@@ -76,6 +84,7 @@ typedef struct {
 
 extern EnemyChr *chrinfo;
 extern EnemyPlayer *players;
+extern EnemyPad *levelpads;
 extern int numactivechars;
 extern int lvnumplayers;
 extern int totactivespawnedchars;
@@ -390,7 +399,19 @@ void enemyRemoveFromExplosionList(void) {
 
 __asm__(".include \"asm/fn/enemyExplosionNearby.s\"");
 __asm__(".include \"asm/fn/playerCampingDetection.s\"");
-__asm__(".include \"asm/fn/campingPad.s\"");
+int campingPad(int pad) {
+    int i, j;
+    for (i = 0; i < lvnumplayers; i++) {
+        if (players[i].camptimer > 4.0f) {
+            for (j = 0; j < players[i].numrooms; j++) {
+                if (players[i].rooms[j] == levelpads[pad].hall) {
+                    return 1;
+                }
+            }
+        }
+    }
+    return 0;
+}
 int enemyRoomDrawn(int room) {
     int i, j;
     for (i = 0; i < lvnumplayers; i++) {

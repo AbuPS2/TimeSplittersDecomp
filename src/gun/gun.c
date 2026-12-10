@@ -205,9 +205,10 @@ int gunGetBulletType(GunHand *g) {
     return guns[g->unkac[0]].bullettype;
 }
 __asm__(".include \"asm/fn/gunFire.s\"");
-__asm__(".include \"asm/fn/resetPlayerGunReload.s\"");
 typedef struct {
-    unsigned char pad0[72];
+    unsigned char pad0[32];
+    GunFlashOb *ob;
+    unsigned char pad24[36];
     int unk48;
     int unk4c;
     unsigned char pad50[8];
@@ -235,14 +236,18 @@ typedef struct {
     int unk74;
     int unk78;
     int unk7c;
-    unsigned char pad80[8];
+    int unk80;
+    int unk84;
     int unk88;
     int unk8c;
     int unk90;
     int unk94;
-    unsigned char pad98[4];
+    int unk98;
     int unk9c;
-    unsigned char pada0[28];
+    int unka0;
+    int unka4;
+    unsigned char pada8[16];
+    int unkb8;
     int unkbc;
 } ResetGun;
 
@@ -251,7 +256,29 @@ typedef struct {
     int unk44;
 } ResetGunOwner;
 
-void resetPlayerGunReload(ResetGun *g);
+void resetPlayerGunReload(ResetGun *g, GunFlashChr *c) {
+    int type = c->type;
+    g->unk80 = 0;
+    g->unk84 = 0;
+    if (type == 11 || type == 13) {
+        g->unk54 = 0;
+        g->unk58 = 0;
+    }
+    g->unkb8 = 0;
+    if (c->type == 11 || c->type == 13) {
+        int clip = c->clip[guns[c->type].ammotype];
+        int i;
+        if (clip > 0) {
+            g->unkc->ob->flags = 2;
+        }
+        for (i = 0; i < clip - 1; i++) {
+            g->unkc->ob->flags |= (256 >> i);
+        }
+    }
+    g->unka4 = 0;
+    g->unk98 = -1;
+    g->unka0 = 0;
+}
 
 void resetPlayerGun(ResetGun *g, ResetGunOwner *p) {
     ResetGunSub *sub;
@@ -280,7 +307,7 @@ void resetPlayerGun(ResetGun *g, ResetGunOwner *p) {
     g->unkbc = 0;
     g->unk0 = 5;
     g->unk9c = 1;
-    resetPlayerGunReload(g);
+    resetPlayerGunReload(g, (GunFlashChr *)p);
     g->unk94 = 1000;
     p->unk44 = 1000;
 }

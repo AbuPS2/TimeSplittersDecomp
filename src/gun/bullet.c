@@ -1,10 +1,20 @@
 /* TimeSplitters (USA) v2.00, gun/bullet.c. */
 
 typedef struct {
+    unsigned char pad0[16];
+    unsigned int flags;
+} BulletOb;
+
+typedef struct {
     int type;
     int next;
     int prev;
-    unsigned char padC[212];
+    unsigned char padC[84];
+    BulletOb *ob96;
+    unsigned char pad64[40];
+    BulletOb *ob140;
+    BulletOb *ob144;
+    unsigned char pad94[76];
     void *attachprop;
     unsigned char padE4[48];
 } Bullet;
@@ -114,7 +124,35 @@ void bulletEnd(void) {
 __asm__(".include \"asm/fn/bulletGetBulletColour.s\"");
 __asm__(".include \"asm/fn/bulletGetClosest.s\"");
 __asm__(".include \"asm/fn/bulletProcessGlasshits.s\"");
-__asm__(".include \"asm/fn/bulletMakeAttachedMinesInvisible.s\"");
+void bulletMakeAttachedMinesInvisible(void *prop) {
+    int i;
+    for (i = 20; i < 50; i++) {
+        Bullet *b = &bullets[i];
+        if (b->type != 0) {
+            if (b->attachprop == prop) {
+                if (b->ob96 != 0) {
+                    b->ob96->flags &= ~1U;
+                }
+                if (b->ob140 != 0) {
+                    b->ob140->flags &= ~1U;
+                }
+                if (b->ob144 != 0) {
+                    b->ob144->flags &= ~1U;
+                }
+            } else {
+                if (b->ob96 != 0) {
+                    b->ob96->flags |= 1U;
+                }
+                if (b->ob140 != 0) {
+                    b->ob140->flags |= 1U;
+                }
+                if (b->ob144 != 0) {
+                    b->ob144->flags |= 1U;
+                }
+            }
+        }
+    }
+}
 
 __asm__("	.pushsection .text,\"ax\",@progbits
 	.p2align 3
