@@ -51,7 +51,11 @@ typedef struct {
     int unka9c;
     int unkaa0;
     int unkaa4;
-    unsigned char padaa8[292];
+    unsigned char padaa8[60];
+    int unkae4;
+    unsigned char padaec[100];
+    int unkb4c;
+    unsigned char padb50[124];
     EnemyProp *prop;
     unsigned char padbd0[8];
     EnemyGroup *group;
@@ -59,7 +63,9 @@ typedef struct {
 } EnemyChr;
 
 typedef struct {
-    unsigned char pad0[880];
+    unsigned char pad0[384];
+    int unk180;
+    unsigned char pad184[880 - 388];
     float camptimer;
     unsigned char pad374[24];
     int numrooms;
@@ -269,7 +275,31 @@ void enemySleep(Enemy *e) {
         enemyFromSleepToAwake(e);
     }
 }
-__asm__(".include \"asm/fn/enemyFromSleepToAwake.s\"");
+int suggestTarget(Enemy *e, int a1, int a2);
+void enemyFromSleepToAwake(Enemy *e) {
+    EnemyChr *chr = e->chr;
+    if ((curgameparms[20] & 0x20) && curgameparms[17] == 24) {
+        int prev = chr->unka9c;
+        chr->unka9c = 8;
+        chr->unkae4 = (int)chrinfo[0].prop;
+        chr->unkaa0 = prev;
+    } else {
+        int target = suggestTarget(e, players->unk180, 0);
+        e->flags10 &= ~0x80U;
+        chr->unkae4 = target;
+        if (chr->unkaa4 & 0x0069c000) {
+            int prev = chr->unka9c;
+            chr->unka9c = chr->unkaa4;
+            chr->unkaa0 = prev;
+            chr->unkaa4 = 0;
+        } else {
+            int prev = chr->unka9c;
+            chr->unka9c = 0x20000;
+            chr->unkaa0 = prev;
+        }
+    }
+    chr->unkb4c = 0;
+}
 __asm__(".include \"asm/fn/enemyAwake.s\"");
 void enemyPlayActivationSound(Enemy *e) {
     EnemyChr *chr = e->chr;

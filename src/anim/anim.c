@@ -54,8 +54,10 @@ extern float animMTX[][16];
 extern AnimEntry *pAnimations[];
 extern Skeleton skeletons[];
 
+extern int *currentplayer;
 void *memAlloc(int size, int align);
 void anim_SetModelview(void *mtx, int mode);
+void sceVu0UnitMatrix(float *m);
 
 __asm__(".include \"asm/data/anim/anim.c.0/data.s\"");
 __asm__(".include \"asm/data/anim/anim.c.0/rodata.s\"");
@@ -64,7 +66,58 @@ __asm__(".include \"asm/data/anim/anim.c.0/sdata.s\"");
 __asm__(".include \"asm/data/anim/anim.c.0/sbss.s\"");
 __asm__(".include \"asm/data/anim/anim.c.0/bss.s\"");
 
-__asm__(".include \"asm/fn/animUpdate.s\"");
+typedef struct {
+    unsigned char pad0[8];
+    int unk8;
+} AnimUpdateChr;
+
+typedef struct {
+    int unk0;
+    int id;
+    int type;
+    unsigned char padc[340];
+    AnimUpdateChr *chr;
+} AnimUpdateProp;
+
+typedef struct {
+    int unk0;
+    int numparts;
+} AnimUpdateModel;
+
+typedef struct {
+    AnimUpdateModel *model;
+    float (*mtx)[16];
+    unsigned char pad8[88];
+    int unk60;
+    unsigned char pad64[144];
+    AnimUpdateProp *prop;
+} AnimUpdateOb;
+
+void calMatrices(AnimUpdateOb *ob);
+
+void animUpdate(AnimUpdateOb *ob) {
+    AnimUpdateProp *p;
+    int type;
+    int i;
+    if (ob->model == 0 || currentplayer[441] == 0 || ob->model->numparts == 0) {
+        return;
+    }
+    p = ob->prop;
+    type = p->type;
+    if ((type == 8 && p->chr->unk8 != 3) || (type == 16 && p->id < 80) ||
+        (type == 4096 && p->id < 80)) {
+        if (ob->mtx != 0) {
+            calMatrices(ob);
+            return;
+        }
+    }
+    if (ob->unk60 == 1) {
+        return;
+    }
+    for (i = 0; i < ob->model->numparts; i++) {
+        sceVu0UnitMatrix(ob->mtx[i]);
+    }
+}
 __asm__(".include \"asm/fn/calMatrices.s\"");
 __asm__(".include \"asm/fn/calPropMatrices.s\"");
 __asm__(".include \"asm/fn/loadAnimation.s\"");

@@ -152,6 +152,10 @@ void soundStart(int sound, int *pos);
 void propSetRoom(Prop *p);
 void *memAlloc(int size, int align);
 int propNumBallelsNotBlownUp(void);
+int isRoomVisibleByAnyPlayer(int room);
+void obInstSetOverrideStates(void *ob, int a1, int a2, int a3, int a4);
+int newrnd(void);
+void specialfxNewSpawn(int type, float *pos, int rnd, int a3, Prop *p);
 
 extern int viewbg;
 extern Prop *p_roomprops[213][100];
@@ -526,7 +530,39 @@ void propDeleteCorpse(Prop *p) {
     }
     propDelete(p);
 }
-__asm__(".include \"asm/fn/propMakeVisible.s\"");
+typedef struct {
+    int unk0;
+    unsigned char pad4[20];
+    float pos[3];
+    unsigned char pad24[56];
+    int unk5c;
+} PropPickupData;
+
+void propMakeVisible(Prop *p) {
+    PropPickupData *d = (PropPickupData *)p->door;
+    p->flags10 |= 3;
+    if (p->type == 64 && d->unk5c == -1) {
+        int t = d->unk0;
+        if (t == 1 || t == 2 || t == 4 || t == 8 || t == 32) {
+            float pos[3];
+            pos[0] = d->pos[0];
+            pos[1] = d->pos[1];
+            pos[2] = d->pos[2];
+            if (t == 8) {
+                pos[1] += 0.5f;
+            }
+#ifdef VERSION_US110
+            obInstSetOverrideStates(p->ob, 4, -1, -1, 0);
+            specialfxNewSpawn(6, pos, newrnd() & 3, 0, p);
+#else
+            if (isRoomVisibleByAnyPlayer(p->room)) {
+                obInstSetOverrideStates(p->ob, 3, -1, -1, 0);
+                specialfxNewSpawn(6, pos, newrnd() & 3, 0, p);
+            }
+#endif
+        }
+    }
+}
 __asm__(".include \"asm/fn/animMtxTick.s\"");
 __asm__(".include \"asm/fn/propMovingPropInRange.s\"");
 void allocateOverridePointers(Prop *p) {

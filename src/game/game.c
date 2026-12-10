@@ -32,7 +32,9 @@ typedef struct {
 } ChrInfo;
 
 typedef struct {
-    u8 pad0[680];
+    u8 pad0[248];
+    int state;
+    u8 padfc[680 - 252];
     int destpad;
 } EscortData;
 
@@ -209,7 +211,27 @@ void gmEscortSetup(void) {
 
 __asm__(".include \"asm/fn/gmEscorteeReachedDest.s\"");
 
-__asm__(".include \"asm/fn/gmEscortTick.s\"");
+int gmEscorteeReachedDest(void);
+void gmEscortTick(void) {
+    EscortData *data = escort[0]->data;
+    int i;
+    for (i = 0; i < 5; i++) {
+        if (teamGetScore(i + 1) > 0) {
+            curgameparms.flags |= 0x20000000;
+            gameLevelCompleted();
+            break;
+        }
+    }
+    if (gmEscorteeReachedDest()) {
+        data->state = 1;
+        curgameparms.flags |= 0x10000000;
+        gameLevelCompleted();
+    }
+    if (UnlockCombo()) {
+        curgameparms.flags |= 0x10000000;
+        gameLevelCompleted();
+    }
+}
 
 LastStandInfo *getLastStandInfo(int id) {
     int i;
