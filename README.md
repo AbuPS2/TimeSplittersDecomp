@@ -2,7 +2,7 @@
 
 A matching decompilation of *TimeSplitters* for the PlayStation 2.
 
-> **This repository contains no game content.** You must supply a legally acquired disc dump. Builds are verified against the SHA256 of its program.
+> **This repository contains no game content.** You must supply a legally acquired disc dump.
 
 ## Progress
 
