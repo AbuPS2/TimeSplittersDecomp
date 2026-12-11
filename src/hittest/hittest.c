@@ -54,7 +54,51 @@ __asm__(".include \"asm/fn/hittestLineTri.s\"");
 __asm__(".include \"asm/fn/hittestLinePoly.s\"");
 __asm__(".include \"asm/fn/hittestLineCyl.s\"");
 __asm__(".include \"asm/fn/HitTestLineCylinder.s\"");
-__asm__(".include \"asm/fn/HitTestLineSphere.s\"");
+/* The R5900 and MIPS IV use different encodings for sqrt.s. */
+__asm__(".macro sqrt.s destination, source\n"
+        ".word 0x460c0104\n"
+        ".endm");
+int HitTestLineSphere(const float origin[3], const float direction[3], const float center[3],
+        float radiusSquared, float intersection[3], float normal[3]) {
+    float offset[3];
+    float point[3];
+    float projection;
+    float distanceSquared;
+    float discriminant;
+
+    offset[0] = origin[0] - center[0];
+    offset[1] = origin[1] - center[1];
+    offset[2] = origin[2] - center[2];
+    projection = offset[0] * direction[0] + offset[1] * direction[1] + offset[2] * direction[2];
+    distanceSquared = offset[0] * offset[0] + offset[1] * offset[1] + offset[2] * offset[2];
+    discriminant = projection * projection - (distanceSquared - radiusSquared);
+    if (discriminant >= 0.0f) {
+        if (intersection || normal) {
+            float root, time;
+
+            /* The square root needs two delay instructions before it. */
+            __asm__ volatile ("" : "+f" (discriminant));
+            root = sqrtf(discriminant);
+            time = -projection - root;
+            point[0] = origin[0] + time * direction[0];
+            point[1] = origin[1] + time * direction[1];
+            point[2] = origin[2] + time * direction[2];
+            if (intersection) {
+                intersection[0] = point[0];
+                intersection[1] = point[1];
+                intersection[2] = point[2];
+            }
+            if (normal) {
+                normal[0] = point[0] - center[0];
+                normal[1] = point[1] - center[1];
+                normal[2] = point[2] - center[2];
+            }
+        }
+        return 1;
+    }
+    return 0;
+}
+__asm__(".purgem sqrt.s");
 int HitTestLineBox(float *origin, float *dir, float *minB, float *maxB, float *coord, float *norm) {
     int inside = 1;
     int quadrant[3];

@@ -114,7 +114,8 @@ typedef struct {
 } BagProp;
 
 typedef struct {
-    unsigned char pad0[24];
+    int number;
+    unsigned char pad4[20];
     int team;
     unsigned char pad1c[484 - 28];
     int unk1e4;
@@ -126,6 +127,7 @@ extern int curgameparms[];
 extern int restart;
 extern int lvnumplayers;
 extern int num_props;
+extern int num_deleted_props;
 extern Prop *levelprops;
 extern void *leveldoors;
 extern void *levelcars;
@@ -197,11 +199,19 @@ extern int s_NumDeletedPropsDoCollisionsCanNotPush;
 __asm__(".include \"asm/data/prop/prop.c.0/data.s\"");
 #ifdef VERSION_US_1_1
 __asm__(".pushsection .rodata,\"a\",@progbits\n.set pickupPositionTexture, . + 0x5848\n.popsection");
+__asm__(".pushsection .rodata,\"a\",@progbits\n"
+        ".set bagSecuredTeamText, . + 0x5750\n"
+        ".set bagSecuredPlayerText, . + 0x5768\n"
+        ".popsection");
 #else
 __asm__(".pushsection .rodata,\"a\",@progbits\n.set pickupPositionTexture, . + 0x5778\n.popsection");
 #endif
 __asm__(".include \"asm/data/prop/prop.c.0/rodata.s\"");
-__asm__(".include \"asm/data/prop/prop.c.0/lit4.s\"");
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/prop/prop.c.0/lit4.0000_006c.s\"");
+#else
+__asm__(".include \"asm/data/prop/prop.c.0/lit4.0000_0070.s\"");
+#endif
 #ifdef VERSION_US_1_1
 __asm__(".pushsection .sdata,\"aw\",@progbits\n.set propKillDamage, . + 0xe10\n.popsection");
 #else
@@ -210,10 +220,20 @@ __asm__(".pushsection .sdata,\"aw\",@progbits\n.set propKillDamage, . + 0xe00\n.
 __asm__(".pushsection .sdata,\"aw\",@progbits\n"
 #if defined(VERSION_US_1_1)
         ".set pivotPi, . - 0x1e74\n"
+        ".set pickupHeightMode7, . - 0x1cd8\n"
+        ".set pickupHeightRaised, pickupHeightMode7 + 4\n"
+        ".set pickupHeightDefault, pickupHeightMode7 + 8\n"
 #elif defined(VERSION_EU)
         ".set pivotPi, . - 0x3658\n"
+        ".set pickupHeightMode7, . - 0x34b8\n"
 #else
         ".set pivotPi, . - 0x1f78\n"
+        ".set pickupHeightMode7, . - 0x1dd8\n"
+#endif
+#ifndef VERSION_US_1_1
+        ".set pickupHeightType8, pickupHeightMode7 + 4\n"
+        ".set pickupHeightRaised, pickupHeightMode7 + 8\n"
+        ".set pickupHeightDefault, pickupHeightMode7 + 12\n"
 #endif
         ".popsection");
 __asm__(".include \"asm/data/prop/prop.c.0/sdata.s\"");
@@ -271,7 +291,44 @@ void propGetOriginalFloors(int propNum, PropFloor ***floors, int **parts) {
 }
 
 __asm__(".include \"asm/fn/propDump.s\"");
-__asm__(".include \"asm/fn/propRestart.s\"");
+extern int max_props, numdoors, numcars, numremotes, numpickups;
+extern int lastreactionframenum;
+extern unsigned char tmpPickupData[2400];
+extern int tmpPickupDataProp[20], tmpPickupDataFramenum[20];
+extern unsigned char corpseData[480];
+void *memset(void *dst, int value, unsigned int size);
+
+void propRestart(void) {
+    num_props = 0;
+    num_deleted_props = 0;
+    numdoors = 0;
+    numcars = 0;
+    numremotes = 0;
+    numpickups = 0;
+    numgfxpointers = 0;
+    s_NumPropsDoCollisionsCanNotPush = 0;
+    s_NumPropsDoCollisionsCanPush = 0;
+    s_NumDeletedPropsDoCollisionsCanNotPush = 0;
+    s_NumDeletedPropsDoCollisionsCanPush = 0;
+
+    memset(tmpPickupData, 0, sizeof(tmpPickupData));
+    memset(tmpPickupDataUsed, 0, 20 * sizeof(int));
+    memset(tmpPickupDataProp, 0, sizeof(tmpPickupDataProp));
+    memset(tmpPickupDataFramenum, 0, sizeof(tmpPickupDataFramenum));
+    memset(corpseData, 0, sizeof(corpseData));
+    memset(corpseDataUsed, 0, 30 * sizeof(int));
+    memset(levelprops, 0, max_props * sizeof(*levelprops));
+    memset(leveldoors, 0, 608);
+    memset(levelcars, 0, 560);
+    memset(levelremotes, 0, 3504);
+    memset(levelchrremotes, 0, 2704);
+    memset(levelheads, 0, 1680);
+    memset(levelpickups, 0, 14400);
+    memset(headused, 0, sizeof(headused));
+    memset(levelgfxpointers, 0, 4800);
+    lastreactionframenum = 0;
+    propRestartWallMem();
+}
 __asm__(".include \"asm/fn/propReset.s\"");
 void propEnd(void) {
     if (!restart) {
@@ -307,10 +364,15 @@ void propAddPreLoad(int type) {
     preloadAddOb(def->obnum, 0);
 }
 typedef struct {
-    unsigned char pad0[152];
+    int joynum;
+    unsigned char pad4[32];
+    int actionButton;
+    unsigned char pad28[100];
+    float position[3];
     float origin[3];
     unsigned char pada4[220];
     Prop *prop;
+    unsigned char pad184[1432];
 } AimPlayer;
 
 extern AimPlayer *currentplayer;
@@ -524,7 +586,39 @@ int propChrCanPickupBag(BagChr *chr, BagProp *bag) {
 __asm__(".include \"asm/fn/lobsterPropTick.s\"");
 __asm__(".include \"asm/fn/pickupPropTick.s\"");
 __asm__(".include \"asm/fn/propDropBagOnDrop.s\"");
-__asm__(".include \"asm/fn/bagSecuredMessage.s\"");
+extern AimPlayer *players;
+void StatsAdd(int stat, int character, float value);
+void playerMessage(AimPlayer *player, const char *message);
+#ifdef VERSION_US_1_1
+extern const char bagSecuredTeamText[], bagSecuredPlayerText[];
+#else
+extern int cur_language;
+extern const char **languages[];
+#endif
+
+void bagSecuredMessage(BagChr *character) {
+    int i;
+
+    StatsAdd(38, character->number, 1.0f);
+    for (i = 0; i < lvnumplayers; i++) {
+        unsigned int offset = i * sizeof(AimPlayer);
+        AimPlayer *player = (AimPlayer *)(offset + (unsigned int)players);
+        if (((BagChr *)player->prop->door)->team == character->team && i != character->number) {
+#ifdef VERSION_US_1_1
+            playerMessage(player, bagSecuredTeamText);
+#else
+            playerMessage(player, languages[cur_language][1151]);
+#endif
+        }
+    }
+    if (character->number < lvnumplayers) {
+#ifdef VERSION_US_1_1
+        playerMessage(&players[character->number], bagSecuredPlayerText);
+#else
+        playerMessage(&players[character->number], languages[cur_language][1152]);
+#endif
+    }
+}
 __asm__(".include \"asm/fn/headPropNew.s\"");
 __asm__(".include \"asm/fn/headPropTick.s\"");
 __asm__(".include \"asm/fn/doorPropTick.s\"");
@@ -543,8 +637,58 @@ void doorOpen(int idx) {
 void doorClose(int idx) {
     doors[idx]->door->open = 0;
 }
-__asm__(".include \"asm/fn/remoteGetStandPos.s\"");
-__asm__(".include \"asm/fn/remoteGetStandAngle.s\"");
+void remoteGetStandPos(Prop *p, float yaw, float *position) {
+    float standingOffset[3];
+    float offset[3];
+    float matrix[4][4];
+    const float *pivot = (const float *)remoteGetPivoteOffset(p);
+
+    offset[0] = pivot[0];
+    offset[1] = pivot[1];
+    offset[2] = pivot[2];
+    matrixRotY(matrix, p->yaw * 3.14159265f / 180.0f);
+    matrixVecRotAligned(matrix, offset);
+    offset[0] += p->pos[0];
+    offset[1] += p->pos[1];
+    offset[2] += p->pos[2];
+    standingOffset[0] = 0.0f;
+    standingOffset[1] = pivot[1];
+    standingOffset[2] = 0.75f;
+    matrixRotY(matrix, yaw * 3.14159265f / 180.0f);
+    matrixVecRotAligned(matrix, standingOffset);
+    position[0] = offset[0] - standingOffset[0];
+    position[1] = offset[1] - standingOffset[1];
+    position[2] = offset[2] - standingOffset[2];
+}
+float atan2f(float y, float x);
+
+float remoteGetStandAngle(Prop *p, const float *position) {
+    float offset[3];
+    float matrix[4][4];
+    const float *pivot = (const float *)remoteGetPivoteOffset(p);
+    float angle;
+
+    offset[0] = pivot[0];
+    offset[1] = pivot[1];
+    offset[2] = pivot[2];
+    matrixRotY(matrix, p->yaw * 3.14159265f / 180.0f);
+    matrixVecRotAligned(matrix, offset);
+    offset[0] += p->pos[0];
+    offset[1] += p->pos[1];
+    offset[2] += p->pos[2];
+    angle = atan2f(offset[0] - position[0], offset[2] - position[2]) * 180.0f / 3.14159265f;
+    if (angle < 0.0f) {
+        angle += 360.0f;
+    } else if (angle >= 360.0f) {
+        angle -= 360.0f;
+    }
+    return angle;
+}
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/prop/prop.c.0/lit4.0074_0210.s\"");
+#else
+__asm__(".include \"asm/data/prop/prop.c.0/lit4.0078_0218.s\"");
+#endif
 __asm__(".include \"asm/fn/remotePropTick.s\"");
 __asm__(".include \"asm/fn/chrPropTick.s\"");
 __asm__(".include \"asm/fn/chrPropTickAfter.s\"");
@@ -574,7 +718,28 @@ void propUnattach(Prop *p) {
 }
 __asm__(".include \"asm/fn/propTickBefore.s\"");
 __asm__(".include \"asm/fn/propTickAfter.s\"");
-__asm__(".include \"asm/fn/propTickPlayer.s\"");
+int joyNewBut(int joy);
+
+void propTickPlayer(void) {
+    int i;
+    for (i = 0; i < num_props; i++) {
+        Prop *p = &levelprops[i];
+        if ((*(const unsigned long long *)&p->flags10 & 0x80000004ULL) == 4) {
+            if (joyNewBut(currentplayer->joynum) & currentplayer->actionButton) {
+                float dx = currentplayer->position[0] - p->pos[0];
+                float dy = currentplayer->position[1] - p->pos[1];
+                float dz = currentplayer->position[2] - p->pos[2];
+                if (dx * dx + dy * dy + dz * dz < 6.25f) {
+                    PropHandler *handler = &p->handlers[2];
+                    p->flags |= 1;
+                    if (handler->fn != 0) {
+                        ((void (*)(Prop *, void *))handler->fn)(p, handler->data);
+                    }
+                }
+            }
+        }
+    }
+}
 void propGfxRoomPreproc(void) {
     int i;
     for (i = 212; i >= 0; i--) {
@@ -594,7 +759,32 @@ void propGfxRoomPreproc(void) {
         }
     }
 }
-__asm__(".include \"asm/fn/propGfxRoom.s\"");
+typedef struct {
+    int x0;
+    int x1;
+    int xCenter;
+    int width;
+    int halfWidth;
+    int y0;
+    int y1;
+} PropWindow;
+
+extern PropWindow window;
+void dlSetClip(int x0, int y0, int x1, int y1);
+void obInstGfx(PropOb *ob, int renderPass);
+
+void propGfxRoom(int room, int renderPass) {
+    int i;
+    for (i = 0; i < p_numroomprops[room]; i++) {
+        Prop *p = p_roomprops[room][i];
+        if ((*(const unsigned long long *)&p->flags10 & 0x80000001ULL) == 1) {
+            if (p->id == 310) {
+                dlSetClip(window.x0, window.y0, window.x1, window.y1);
+            }
+            obInstGfx(p->ob, renderPass);
+        }
+    }
+}
 __asm__(".include \"asm/fn/propAttachUpdate.s\"");
 void propSetAttached(Prop *p, Prop *parent, int a2, int a3) {
     p->flags10 = (p->flags10 & ~0x20) | 0x40000000;
@@ -686,7 +876,33 @@ void pickupposReset(void) {
 
 __asm__(".include \"asm/fn/pickupposAdd.s\"");
 __asm__(".include \"asm/fn/pickupposGfx.s\"");
-__asm__(".include \"asm/fn/pickupGetExtraHeight.s\"");
+extern const volatile float pickupHeightMode7, pickupHeightType8;
+extern const float pickupHeightRaised, pickupHeightDefault;
+
+static float pickupGetExtraHeight(int propNum, int pickupType) {
+    if ((unsigned int)(propNum - 342) < 11 && curgameparms[18] == 7) {
+        return pickupHeightMode7;
+    }
+#ifndef VERSION_US_1_1
+    if (pickupType == 8) {
+        return pickupHeightType8;
+    }
+#endif
+    if (curgameparms[18] == 7) {
+        return 0.0f;
+    }
+    if (pickupType == 2 && (unsigned int)(propNum - 342) >= 11) {
+        if (
+#ifndef VERSION_US_1_1
+                propNum == 360 ||
+#endif
+                propNum == 381 || propNum == 364) {
+            return pickupHeightRaised;
+        }
+        return pickupHeightDefault;
+    }
+    return 0.0f;
+}
 __asm__(".include \"asm/fn/propNewPickup.s\"");
 void pickupPropDelete(Prop *p) {
     if (p == 0) {
