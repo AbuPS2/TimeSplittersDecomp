@@ -68,7 +68,17 @@ __asm__(".include \"asm/fn/vtxlistcolour.s\"");
 __asm__(".include \"asm/fn/obInstLight.s\"");
 
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/fn/roomlightGetRoomColourIntensity.s\"");
+/* Taking the room light's address first gives the register choice of this version. */
+int roomlightGetRoomColourIntensity(int room, unsigned int *col, unsigned int *intensity)
+{
+	if (roomlightinitial) {
+		RoomLight *rl = &roomlights[room];
+		*col = roomlightinitial[room - 1].col & 0xffffff00U;
+		*intensity = rl->cur & 0xff;
+		return 1;
+	}
+	return 0;
+}
 #else
 int roomlightGetRoomColourIntensity(int room, unsigned int *col, unsigned int *intensity)
 {

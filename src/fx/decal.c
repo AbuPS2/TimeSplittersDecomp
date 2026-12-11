@@ -50,7 +50,9 @@ extern int s_MaxNumDecals;
 extern DecalCreateItem s_DecalCreateList[];
 extern Decal *s_pDecalDrawList[];
 
-void decalRemoveFromDrawList(Decal *d);
+/* Return type unconfirmed: decalRemoveDecal ends with a jal to this function and then returns, and this
+   compiler makes that sequence only when the call's value is returned; otherwise it makes a tail call. */
+int decalRemoveFromDrawList(Decal *d);
 int dlSetZB(int zb);
 void dlSetBlend(int mode);
 void dlSetDitherMatrix(int mode);
@@ -99,7 +101,23 @@ __asm__(".include \"asm/fn/decalNewDecalMain.s\"");
 __asm__(".include \"asm/fn/decalNewDecal.s\"");
 __asm__(".include \"asm/fn/decalGetBulletTexScaleCol.s\"");
 __asm__(".include \"asm/fn/decalNewGlassDecal.s\"");
-__asm__(".include \"asm/fn/decalRemoveDecal.s\"");
+#ifdef VERSION_US_1_1
+/* With an int return type $2 stays live at the return, and the compiler no longer fills the delay slot as the
+   program does. */
+void decalRemoveDecal(int idx) {
+    if (idx >= 0) {
+        s_Decals[idx].room = -1;
+    }
+}
+#else
+/* Return type unconfirmed, see decalRemoveFromDrawList. */
+int decalRemoveDecal(int idx) {
+    if (idx < s_MaxNumDecals && idx >= 0) {
+        s_Decals[idx].room = -1;
+        return decalRemoveFromDrawList(&s_Decals[idx]);
+    }
+}
+#endif
 void decalRemoveDecalsFromProp(void *p) {
     int i;
 #ifdef VERSION_US_1_1
