@@ -5,7 +5,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from cc import branch_div, compare_nops, div_nops, ee_compare, ee_sqrt, gp_rel_la, hazards, likely_div, lis_slots, lui_constant, r5900_mult  # noqa: E402
+from cc import branch_div, compare_nops, compare_slots, div_nops, ee_compare, ee_sqrt, gp_rel_la, hazards, likely_div, lis_slots, lui_constant, r5900_mult  # noqa: E402
 from elf import find_rom  # noqa: E402
 from report import active_source  # noqa: E402
 from split import code_words, data_asm, function_asm, vu_words  # noqa: E402
@@ -215,6 +215,19 @@ class MultiVersionHelpers(unittest.TestCase):
     def test_compare_nops_turns_the_compiler_mark_into_a_nop(self):
         self.assertEqual(compare_nops(["\tc.eq.s\t$f0,$f0", "\t#nop", "\tbc1t\t$L3"]),
                          ["\tc.eq.s\t$f0,$f0", "\tnop", "\tbc1t\t$L3"])
+
+    def test_compare_slots_keeps_a_compare_out_of_the_slot_of_a_jump(self):
+        # enemyCheckHealth: the programs have c.le.s, then b with a nop in its slot.
+        lines = ["\tc.le.s\t$f1,$f0", "\tb\t$L87", "\t.p2align 2", "$L78:"]
+        self.assertEqual(compare_slots(lines), ["\tc.le.s\t$f1,$f0", "\t.set\tnoreorder", "\tb\t$L87", "\tnop",
+                                                "\t.set\treorder", "\t.p2align 2", "$L78:"])
+
+    def test_compare_slots_leaves_bc1_and_filled_slots_alone(self):
+        bc1 = ["\tc.le.s\t$f1,$f0", "\t#nop", "\tbc1t\t$L3"]
+        self.assertEqual(compare_slots(bc1), bc1)
+        filled = ["\tc.le.s\t$f1,$f0", "\t.set\tnoreorder", "\t.set\tnomacro", "\tb\t$L4", "\tli\t$2,1",
+                  "\t.set\tmacro", "\t.set\treorder"]
+        self.assertEqual(compare_slots(filled), filled)
 
     def test_likely_div_puts_the_div_s_back_at_the_head_of_the_target(self):
         # DistFromWallSq: the programs have bc1f, a nop in its slot, and the div.s at the target.

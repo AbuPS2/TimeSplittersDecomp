@@ -377,6 +377,33 @@ def lis_slots(body):
     return out
 
 
+def compare_slots(body):
+    """The GNU assembler moves a float compare into the empty delay slot of the jump or branch that follows it. The
+    Sony assembler never does: in all three programs no compare is in a delay slot, and a compare comes just ahead
+    of b with a nop in the slot 7 times in each (enemyCheckHealth, enemy.c, among them). So when the compiler
+    leaves the slot to the assembler and a compare comes just before the jump, the slot gets a nop."""
+    out = []
+    reorder = True
+    n = 0
+    while n < len(body):
+        m = re.match(r"^\.set\s+(no)?reorder$", body[n].strip())
+        if m:
+            reorder = not m.group(1)
+        i = insn(body[n])
+        if reorder and i and re.match(r"^c\.\w+\.s$", i[0]):
+            k = n + 1
+            while k < len(body) and (not body[k].strip() or body[k].strip().startswith("#")):
+                k += 1
+            j = insn(body[k]) if k < len(body) else None
+            if j and BRANCH.match(j[0]) and not j[0].startswith("bc1"):
+                out += body[n:k] + ["\t.set\tnoreorder", body[k], "\tnop", "\t.set\treorder"]
+                n = k + 1
+                continue
+        out.append(body[n])
+        n += 1
+    return out
+
+
 def gp_rel_la(lines):
     """GNU as with -mgp64 expands `la $r, sym` on small externs and local .sdata/.sbss symbols to `daddiu`, while Sony ee-as emits `addiu`."""
     small = set()
@@ -462,7 +489,7 @@ def main():
     # The Sony assembler makes move as daddu rd,rs,zero. The GNU assembler makes or.
     body = [re.sub(r"^(\s*)move\t(\$\w+),(\$\w+)", r"\1daddu\t\2,\3,$0", l) for l in body]
     body = branch_div(likely_div(body))
-    body = lis_slots(div_nops(hazards(label_nops(compare_nops(body)) if "/lib/" in src or src.startswith("lib/") else compare_nops(body))))
+    body = compare_slots(lis_slots(div_nops(hazards(label_nops(compare_nops(body)) if "/lib/" in src or src.startswith("lib/") else compare_nops(body)))))
     body = gp_rel_la(ext + body)[len(ext):]
     body = [ee_compare(ee_sqrt(r5900_mult(re.sub(r"^(\s*)break\t(\d+)$", r"\1break\t0,\2", l)))) for l in body]
     open(s, "w").write("\n".join(ext + body))
