@@ -279,7 +279,18 @@ void enemyAddToDropList(void *prop, int pad) {
         numPickupDrops++;
     }
 }
-__asm__(".include \"asm/fn/enemyAddToPropList.s\"");
+/* The count is read once before the type test and again after closestpad; read only inside the test, it takes
+   another register. */
+void enemyAddToPropList(Enemy *p) {
+    int n = numBases;
+    if (p->type == 201 || p->type == 202) {
+        bases[n].unk4 = (int)p;
+        bases[numBases].unk0 = closestpad(p->pos, 0.0f);
+        if (numBases < 10) {
+            numBases++;
+        }
+    }
+}
 int enemyGetNumBases(void) {
     return numBases;
 }

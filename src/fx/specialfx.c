@@ -35,6 +35,8 @@ extern const SpecialFxVector outdoorsDirection;
 int bgLineTest(int room, SpecialFxVector *start, SpecialFxVector *end, int type,
     float *distance, float *normal, int index, int flags, int arg8, int arg9);
 void specialfxTimeSplitterHandsGfx(int idx);
+void *bgGetWalls(int room);
+float DistFromWallSq(SpecialFxVector *pos, void *wall, int a2, float a3, float a4);
 void specialfxTimeSplitterRadiusGfx(int idx);
 
 __asm__(".include \"asm/data/fx/specialfx.c.0/data.s\"");
@@ -44,7 +46,12 @@ __asm__(".pushsection .rodata,\"a\",@progbits\n.set outdoorsDirection, . + 0x150
 __asm__(".pushsection .rodata,\"a\",@progbits\n.set outdoorsDirection, . + 0x170\n.popsection");
 #endif
 __asm__(".include \"asm/data/fx/specialfx.c.0/rodata.s\"");
+#ifdef VERSION_US_1_1
 __asm__(".include \"asm/data/fx/specialfx.c.0/lit4.s\"");
+#else
+/* The last word, 1.2f, is the constant specialfxCalcDistSqFromWall loads; the compiler emits it there. */
+__asm__(".include \"asm/data/fx/specialfx.c.0/lit4.0000_00fc.s\"");
+#endif
 __asm__(".include \"asm/data/fx/specialfx.c.0/sbss.s\"");
 
 __asm__(".include \"asm/fn/specialfxPreload.s\"");
@@ -151,7 +158,27 @@ int specialfxIsOutdoors(SpecialFxVector *position, int room) {
     return !bgLineTest(room, position, &direction, 1, 0, 0, 0, 4089, 0, 0);
 }
 #ifndef VERSION_US_1_1
-__asm__(".include \"asm/fn/specialfxCalcDistSqFromWall.s\"");
+float specialfxCalcDistSqFromWall(SpecialFxVector *pos, int room) {
+    float best = 4.0f;
+    void **walls = bgGetWalls(room);
+    void **p;
+    void *w;
+    float d;
+    if (walls != 0) {
+        w = *walls;
+        p = walls + 1;
+        while (w) {
+            d = DistFromWallSq(pos, w, 0, 1.2f, 4.0f);
+            if (d < best) {
+                best = d;
+            }
+            w = *p++;
+        }
+    } else {
+        return 0.0f;
+    }
+    return best;
+}
 #endif
 __asm__(".include \"asm/fn/specialfxIsSpace.s\"");
 __asm__(".include \"asm/fn/specialfxGetBestSpawnType.s\"");
