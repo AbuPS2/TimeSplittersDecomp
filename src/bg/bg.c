@@ -304,7 +304,18 @@ void bgCreateRoomProps(void) {
         p->unk88 = 0;
     }
 }
-__asm__(".include \"asm/fn/bgTileSetCreateRoomProps.s\"");
+void bgTileSetCreateRoomProps(void) {
+    int i;
+    ((BgRoomProp **)roomprops)[0] = 0;
+    for (i = 0; i < bgNumRooms; i++) {
+        BgRoomProp *p = propNew(i + 513, 0.0f, 0.0f, 0.0f, 0.0f);
+        ((BgRoomProp **)roomprops)[i + 1] = p;
+        p->room = i + 1;
+        p->unk8c = 0;
+        p->unk88 = 0;
+        p->ob->flags = roomseals[i];
+    }
+}
 __asm__(".include \"asm/fn/bgRestart.s\"");
 __asm__(".include \"asm/fn/bgReset.s\"");
 void bgEnd(void) {

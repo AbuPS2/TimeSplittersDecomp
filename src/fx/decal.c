@@ -51,6 +51,10 @@ extern int s_MovingPropRoom;
 extern int s_MaxNumDecals;
 extern DecalCreateItem s_DecalCreateList[];
 extern Decal *s_pDecalDrawList[];
+#ifdef VERSION_US_1_1
+extern int s_DecalsToGroup;
+extern int s_NextDecal[];
+#endif
 
 /* Return type unconfirmed: decalRemoveDecal ends with a jal to this function and then returns, and this
    compiler makes that sequence only when the call's value is returned; otherwise it makes a tail call. */
@@ -59,6 +63,9 @@ int dlSetZB(int zb);
 void dlSetBlend(int mode);
 void dlSetDitherMatrix(int mode);
 void decalDraw(Decal *d, float alpha);
+void decalRestart(void);
+void *memAlloc(int size, int align);
+extern void *memset(void *s, int c, unsigned int n);
 
 typedef struct {
     int id;
@@ -82,7 +89,15 @@ void decalPreload(void) {
     }
 }
 __asm__(".include \"asm/fn/decalRestart.s\"");
+#ifdef VERSION_US_1_1
+void decalReset(void) {
+    s_Decals = memAlloc(500 * sizeof(Decal), 1);
+    memset(s_Decals, 0, 500 * sizeof(Decal));
+    decalRestart();
+}
+#else
 __asm__(".include \"asm/fn/decalReset.s\"");
+#endif
 void decalEnd(void) {
     if (!restart) {
         s_Decals = 0;
@@ -172,10 +187,58 @@ void decalSetAlphaScale(int idx, float alpha) {
 
 __asm__(".include \"asm/fn/decalTick.s\"");
 __asm__(".include \"asm/fn/decalDraw.s\"");
+#ifdef VERSION_US_1_1
+void decalGfx(int room) {
+    int group = room / 8;
+    int base = group * s_DecalsToGroup;
+    int zb;
+    int i;
+    float alpha;
+    zb = dlSetZB(2);
+    alpha = 1.0f;
+    dlSetBlend(2);
+    dlSetDitherMatrix(2);
+    for (i = 0; i < s_DecalsToGroup; i++) {
+        Decal *d = &s_Decals[base + i];
+        if (d->room >= 0 && d->group == room) {
+            int age = (s_DecalsToGroup + i - s_NextDecal[group]) % s_DecalsToGroup;
+            if (age < 11) {
+                alpha = age / 10.0f;
+            }
+            decalDraw(d, alpha);
+        }
+    }
+    dlSetDitherMatrix(1);
+    dlSetZB(zb);
+}
+#else
 __asm__(".include \"asm/fn/decalGfx.s\"");
+#endif
 
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/fn/decalGfxMoving.s\"");
+void decalGfxMoving(void) {
+    int group = s_MovingPropRoom / 8;
+    int base = group * s_DecalsToGroup;
+    int zb;
+    int i;
+    float alpha;
+    zb = dlSetZB(2);
+    alpha = 1.0f;
+    dlSetBlend(2);
+    dlSetDitherMatrix(2);
+    for (i = 0; i < s_DecalsToGroup; i++) {
+        Decal *d = &s_Decals[base + i];
+        if (d->room >= 0 && d->group == s_MovingPropRoom) {
+            int age = (s_DecalsToGroup + i - s_NextDecal[group]) % s_DecalsToGroup;
+            if (age < 11) {
+                alpha = age / 10.0f;
+            }
+            decalDraw(d, alpha);
+        }
+    }
+    dlSetDitherMatrix(1);
+    dlSetZB(zb);
+}
 #else
 void decalGfxMoving(void) {
     int zb = dlSetZB(2);
