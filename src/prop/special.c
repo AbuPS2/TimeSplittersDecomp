@@ -176,11 +176,8 @@ void vtxlistWaterst(const float source[][4], float destination[][4], int count) 
     }
 }
 __asm__(".purgem nop");
-#ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/prop/special.c.0/lit4.0024_00e8.s\"");
-#else
-__asm__(".include \"asm/data/prop/special.c.0/lit4.0024_00e4.s\"");
-#endif
+/* getSwingDirectionMultiplier emits the pi at 0x54. */
+__asm__(".include \"asm/data/prop/special.c.0/lit4.0024_0054.s\"");
 
 typedef struct {
     unsigned char pad0[20];
@@ -342,13 +339,53 @@ static void mallclockPropTick(SpecialProp *p) {
         soundStartRange(30, &p->x, 0, 8.0f);
     }
 }
-__asm__(".include \"asm/fn/getSwingDirectionMultiplier.s\"");
 typedef struct {
     float x, y, z;
 } SwingVector;
 
 extern const SwingVector swingAxisX, swingAxisY, swingAxisZ;
 float getSwingDirectionMultiplier(const float *direction, SwingVector *axis, SwingVector *angle);
+void matrixRotZXY(float *m, float x, float y, float z);
+void matrixVecRot(float *m, float *v);
+float acosf(float x);
+float sqrtf(float x);
+
+float getSwingDirectionMultiplier(const float *direction, SwingVector *axis, SwingVector *angle) {
+    float m[16];
+    float v[3];
+    float len;
+    float deg;
+    float result = 0.0f;
+
+    len = sqrtf(direction[0] * direction[0] + direction[1] * direction[1] + direction[2] * direction[2]);
+    v[0] = direction[0] / len;
+    v[1] = direction[1] / len;
+    v[2] = direction[2] / len;
+    matrixRotZXY(m, angle->x * 3.1415927f / 180.0f, angle->y * 3.1415927f / 180.0f, angle->z * 3.1415927f / 180.0f);
+    matrixVecRot(m, v);
+    deg = acosf(axis->x * v[0] + axis->y * v[1] + axis->z * v[2]) * 180.0f / 3.1415927f;
+    if (deg < 0.0f) {
+        deg += 360.0f;
+    }
+    if (deg < 90.0f) {
+        result = -((90.0f - deg) / 90.0f);
+    }
+    if (deg >= 90.0f && deg < 180.0f) {
+        result = (deg - 90.0f) / 90.0f;
+    }
+    if (deg >= 180.0f && deg < 270.0f) {
+        result = (90.0f - (deg - 180.0f)) / 90.0f;
+    }
+    if (deg >= 270.0f) {
+        result = -((deg - 270.0f) / 90.0f);
+    }
+    return result;
+}
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/prop/special.c.0/lit4.0058_00e8.s\"");
+#else
+__asm__(".include \"asm/data/prop/special.c.0/lit4.0058_00e4.s\"");
+#endif
 
 void pubsignDamage(SpecialProp *p, float damage, void *source, const float *pos,
         int hitPart, int hitType, const float *direction) {
