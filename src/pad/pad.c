@@ -43,8 +43,9 @@ int sprintf(char *s, const char *fmt, ...);
 void *memAlloc(int size, int align);
 void *memset(void *dst, int val, unsigned int size);
 void preloadAddFile(const char *name, int flag);
-int hr_calcestcost(int from, int to);
-int r_calcestcost(int from, int to);
+float sqrtf(float x);
+float hr_calcestcost(int from, int to);
+float r_calcestcost(int from, int to);
 void generatepad(Pad *p);
 void printpadinfo(Pad *p);
 
@@ -384,9 +385,17 @@ void hr_deleteroute(int *head, int r) {
     hr_routes[r].next = hr_freelist;
     hr_freelist = r;
 }
-__asm__(".include \"asm/fn/hr_calcestcost.s\"");
 
-int hr_calclinkcost(int *link) {
+float hr_calcestcost(int from, int to) {
+    Pad *a = &levelpads[from];
+    Pad *b = &levelpads[to];
+    float dx = b->pos[0] - a->pos[0];
+    float dy = b->pos[1] - a->pos[1];
+    float dz = b->pos[2] - a->pos[2];
+    return sqrtf(dx * dx + dy * dy + dz * dz);
+}
+
+float hr_calclinkcost(int *link) {
     return hr_calcestcost(link[1], link[2]);
 }
 
@@ -436,9 +445,17 @@ void r_deleteroute(int *head, int r) {
     r_routes[r].next = r_freelist;
     r_freelist = r;
 }
-__asm__(".include \"asm/fn/r_calcestcost.s\"");
 
-int r_calclinkcost(int *link) {
+float r_calcestcost(int from, int to) {
+    Pad *a = &levelpads[from];
+    Pad *b = &levelpads[to];
+    float dx = b->pos[0] - a->pos[0];
+    float dy = b->pos[1] - a->pos[1];
+    float dz = b->pos[2] - a->pos[2];
+    return sqrtf(dx * dx + dy * dy + dz * dz);
+}
+
+float r_calclinkcost(int *link) {
     return r_calcestcost(link[1], link[2]);
 }
 
