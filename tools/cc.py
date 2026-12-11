@@ -148,6 +148,43 @@ def div_nops(body):
     return out
 
 
+def lui_constant(text):
+    """True when li.s loads this constant with lui $1 and mtc1: its low 16 bits are zero and it is not zero."""
+    try:
+        bits = struct.unpack("<I", struct.pack("<f", float(text)))[0]
+    except (ValueError, OverflowError):
+        return False
+    return bits != 0 and bits & 0xFFFF == 0
+
+
+def lis_slots(body):
+    """The GNU assembler moves the mtc1 of li.s into the empty delay slot of the jump or branch that follows it.
+    The Sony assembler never does: in all three programs no mtc1 from $1 is in a delay slot. So when the
+    compiler leaves the slot of a branch or jump to the assembler and li.s comes just before it, the slot gets a
+    nop. Constants that li.s loads from .lit4 are left alone."""
+    out = []
+    reorder = True
+    n = 0
+    while n < len(body):
+        s = body[n].strip()
+        m = re.match(r"^\.set\s+(no)?reorder$", s)
+        if m:
+            reorder = not m.group(1)
+        i = insn(body[n])
+        if reorder and i and i[0] == "li.s" and len(i[1]) == 2 and lui_constant(i[1][1]):
+            k = n + 1
+            while k < len(body) and (not body[k].strip() or body[k].strip().startswith("#")):
+                k += 1
+            j = insn(body[k]) if k < len(body) else None
+            if j and j[0] != "break" and BRANCH.match(j[0]):
+                out += body[n:k] + ["\t.set\tnoreorder", body[k], "\tnop", "\t.set\treorder"]
+                n = k + 1
+                continue
+        out.append(body[n])
+        n += 1
+    return out
+
+
 def gp_rel_la(lines):
     """GNU as with -mgp64 expands `la $r, sym` on small externs and local .sdata/.sbss symbols to `daddiu`, while Sony ee-as emits `addiu`."""
     small = set()
@@ -210,7 +247,7 @@ def main():
         body = [re.sub(r'(\.include\s+\\?")asm/', r"\1", l) for l in body]
     # The Sony assembler makes move as daddu rd,rs,zero. The GNU assembler makes or.
     body = [re.sub(r"^(\s*)move\t(\$\w+),(\$\w+)", r"\1daddu\t\2,\3,$0", l) for l in body]
-    body = div_nops(hazards(label_nops(compare_nops(body)) if "/lib/" in src or src.startswith("lib/") else compare_nops(body)))
+    body = lis_slots(div_nops(hazards(label_nops(compare_nops(body)) if "/lib/" in src or src.startswith("lib/") else compare_nops(body))))
     body = gp_rel_la(ext + body)[len(ext):]
     body = [r5900_mult(re.sub(r"^(\s*)break\t(\d+)$", r"\1break\t0,\2", l)) for l in body]
     open(s, "w").write("\n".join(ext + body))
