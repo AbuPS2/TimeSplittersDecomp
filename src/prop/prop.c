@@ -27,6 +27,11 @@ typedef struct {
 } DestructibleData;
 
 typedef struct {
+    unsigned char pad[16];
+    unsigned int flags;
+} GunData;
+
+typedef struct {
     unsigned char pad0[7];
     signed char unk7;
     unsigned char pad8[64];
@@ -65,9 +70,10 @@ typedef struct Prop {
     unsigned char pad24[12];
     float pos[3];
     float fpos[3];
-    unsigned char pad48[4];
+    float pitch;
     float yaw;
-    unsigned char pad50[12];
+    unsigned char pad50[8];
+    float rollOffset;
     float unk5c;
     float roll;
     unsigned char pad64[40];
@@ -83,12 +89,17 @@ typedef struct Prop {
     DoorData *door;
     unsigned char pad164[4];
     PropHandler handlers[4];
-    unsigned char pad198[124];
+    unsigned char pad198[72];
+    int floorList;
+    unsigned char pad1e4[24];
+    float boundsCenter[3];
+    unsigned char pad208[12];
     float health;
+    GunData *gunData;
 #ifdef VERSION_US_1_1
-    unsigned char pad218[40];
+    unsigned char pad21c[36];
 #else
-    unsigned char pad218[56];
+    unsigned char pad21c[52];
 #endif
 } Prop;
 
@@ -209,7 +220,7 @@ __asm__(".pushsection .rodata,\"a\",@progbits\n"
 #else
 __asm__(".pushsection .rodata,\"a\",@progbits\n.set pickupPositionTexture, . + 0x5778\n.popsection");
 #endif
-__asm__(".include \"asm/data/prop/prop.c.0/rodata.s\"");
+__asm__(".include \"asm/data/prop/prop.c.0/rodata.0000_5350.s\"");
 #ifdef VERSION_US_1_1
 __asm__(".include \"asm/data/prop/prop.c.0/lit4.0000_006c.s\"");
 #else
@@ -237,6 +248,18 @@ __asm__(".pushsection .sdata,\"aw\",@progbits\n"
         ".set pickupHeightType8, pickupHeightMode7 + 4\n"
         ".set pickupHeightRaised, pickupHeightMode7 + 8\n"
         ".set pickupHeightDefault, pickupHeightMode7 + 12\n"
+#endif
+#ifdef VERSION_US_1_1
+        ".set autogunDamagePi, pickupHeightMode7 + 52\n"
+#else
+        ".set autogunDamagePi, pickupHeightMode7 + 56\n"
+#endif
+        ".set deergunDamagePi, autogunDamagePi + 4\n"
+        ".set deergunBlastOffset, autogunDamagePi + 8\n"
+#ifdef VERSION_US_1_1
+        ".set noPropFloor, . + 0xe0c\n"
+#else
+        ".set noPropFloor, . + 0xdf4\n"
 #endif
         ".popsection");
 __asm__(".include \"asm/data/prop/prop.c.0/sdata.s\"");
@@ -560,7 +583,35 @@ void remoteGetPivotePos(Prop *p, float *result) {
     result[2] = offset[2] + p->pos[2];
 }
 __asm__(".include \"asm/fn/remotePropNew.s\"");
-__asm__(".include \"asm/fn/doorNewInVolume.s\"");
+typedef struct {
+    int id;
+    unsigned char pad4[4];
+    float pos[3];
+    float dir[3];
+    float pitch;
+    float yaw;
+    unsigned char pad28[4];
+} DoorVolume;
+
+DoorVolume *bgGetVolume(int id);
+Prop *doorNew(int id, float x, float y, float z, int direction);
+Prop *doorNewInVolume(int id, int volumeId, int direction) {
+    DoorVolume *volume = bgGetVolume(volumeId);
+    const double pi = 3.141592653589793;
+    Prop *p;
+
+    p = doorNew(id, volume->pos[0], volume->pos[1], volume->pos[2], direction);
+    p->rollOffset = 0.0f;
+    p->mode = 2;
+    p->pitch = (float)((volume->pitch * 180.0f) / pi);
+    p->yaw = (float)((volume->yaw * 180.0f) / pi);
+    return p;
+}
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/prop/prop.c.0/rodata.5358_5930.s\"");
+#else
+__asm__(".include \"asm/data/prop/prop.c.0/rodata.5358_5860.s\"");
+#endif
 void doorActivate(Prop *p) {
     p->flags |= 1;
 }
@@ -873,7 +924,49 @@ Prop *propGetNum(int id) {
 __asm__(".include \"asm/fn/propLineTestRoom.s\"");
 __asm__(".include \"asm/fn/MoveTestPropWalls.s\"");
 __asm__(".include \"asm/fn/propMoveTestRoom.s\"");
-__asm__(".include \"asm/fn/propFindFloorHeightRoom.s\"");
+extern const float noPropFloor[3];
+float moveFindFloorHeight(int floors, int numFloors, float *position, int *flags);
+
+float propFindFloorHeightRoom(int room, float *position, int *flags, void **floorProp) {
+    float highest = noPropFloor[0];
+    int bestFlags = 0;
+    Prop *bestProp = 0;
+    int currentFlags;
+    int group;
+
+    for (group = 0; group < 2; group++) {
+        Prop **props;
+        int count;
+        int i;
+
+        if (group == 0) {
+            props = s_PropsDoCollisionsCanNotPush;
+            count = s_NumPropsDoCollisionsCanNotPush;
+        } else {
+            props = s_PropsDoCollisionsCanPush;
+            count = s_NumPropsDoCollisionsCanPush;
+        }
+        for (i = 0; i < count; i++) {
+            Prop *p = props[i];
+            if (p != 0 && (p->flags10 & 0x20) && (p->room == room || p->type == 256)
+                    && p->floorList != 0) {
+                float height = moveFindFloorHeight(p->floorList, 0, position, &currentFlags);
+                if (height > highest) {
+                    highest = height;
+                    bestFlags = currentFlags;
+                    bestProp = p;
+                }
+            }
+        }
+    }
+    if (flags != 0) {
+        *flags = bestFlags;
+    }
+    if (floorProp != 0) {
+        *floorProp = bestProp;
+    }
+    return highest;
+}
 __asm__(".include \"asm/fn/propSwipeTest.s\"");
 __asm__(".include \"asm/fn/propDamage.s\"");
 extern const float propKillDamage[];
@@ -1025,14 +1118,121 @@ void allocateOverridePointers(Prop *p) {
 __asm__(".include \"asm/fn/nullOverridePointers.s\"");
 __asm__(".include \"asm/fn/getOverrideChunk.s\"");
 __asm__(".include \"asm/fn/allocateOverrideChunk.s\"");
-__asm__(".include \"asm/fn/drumDamage.s\"");
-__asm__(".include \"asm/fn/crateDamage.s\"");
+void particleNewExplosion(int room, int kind, const float *position, int hitPart,
+        const float *direction, const float *normal, Prop *source, Prop *target);
+void particleNewBurst(int room, int kind, const float *position, int mode, float angle);
+void decalRemoveDecalsFromProp(Prop *p);
+
+void drumDamage(Prop *p, float damage, Prop *source, const float *position, int hitPart,
+        const float *direction, const float *normal) {
+    if (p->health > 1.0f && (p->ob->flags & 4)) {
+        float center[3];
+        center[0] = p->boundsCenter[0] + p->pos[0];
+        center[1] = p->boundsCenter[1] + p->pos[1];
+        center[2] = p->boundsCenter[2] + p->pos[2];
+        particleNewExplosion(0, 0, center, hitPart, direction, normal, source, 0);
+        particleNewBurst(0, 15, center, 0, 0.0f);
+        p->ob->flags = (p->ob->flags & ~4) | 8;
+        decalRemoveDecalsFromProp(p);
+        soundStart((unsigned int)newrnd() % 6 + 98, center);
+    }
+}
+void crateDamage(Prop *p, float damage, Prop *source, const float *position, int hitPart,
+        const float *direction, const float *normal) {
+    if (p->health > 1.0f && (p->ob->flags & 2)) {
+        float center[3];
+        center[0] = p->boundsCenter[0] + p->pos[0];
+        center[1] = p->boundsCenter[1] + p->pos[1];
+        center[2] = p->boundsCenter[2] + p->pos[2];
+        particleNewExplosion(0, 0, center, hitPart, direction, normal, source, 0);
+        particleNewBurst(0, 15, center, 0, 0.0f);
+        p->ob->flags = (p->ob->flags & ~2) | 4;
+        decalRemoveDecalsFromProp(p);
+        soundStart((unsigned int)newrnd() % 6 + 98, center);
+    }
+    if (p->health > 2.0f && (p->ob->flags & 4)) {
+        float center[3];
+        center[0] = p->boundsCenter[0] + p->pos[0];
+        center[1] = p->boundsCenter[1] + p->pos[1];
+        center[2] = p->boundsCenter[2] + p->pos[2];
+        particleNewExplosion(0, 0, center, hitPart, direction, normal, source, 0);
+        particleNewBurst(0, 15, center, 0, 0.0f);
+        p->flags10 &= ~0x20;
+        p->ob->flags = (p->ob->flags & ~4) | 8;
+        decalRemoveDecalsFromProp(p);
+        soundStart((unsigned int)newrnd() % 6 + 98, center);
+    }
+}
 void metalcrateDamage(void) {
 }
 
 __asm__(".include \"asm/fn/baseDamage.s\"");
-__asm__(".include \"asm/fn/autogunDamage.s\"");
-__asm__(".include \"asm/fn/deergunDamage.s\"");
+extern const float autogunDamagePi, deergunDamagePi, deergunBlastOffset;
+void matrixRotZXY(float *matrix, float x, float y, float z);
+void matrixVecMul(float *matrix, float *vector);
+
+void autogunDamage(Prop *p, float damage, Prop *source, const float *position, int hitPart,
+        const float *direction, const float *normal) {
+    if (p->health > 1.0f) {
+        float matrix[16];
+        float center[3];
+        float zero;
+        float zAngle;
+        GunData *data;
+
+        center[0] = 1.0f;
+        center[1] = -0.5f;
+        center[2] = 0.0f;
+        zero = center[2];
+        /* Preserve the reused zero and the rotation argument schedule under ee-gcc. */
+        __asm__ ("" : "+f" (zero));
+        zAngle = zero;
+        __asm__ ("" : "+f" (zAngle) : "m" (center[0]));
+        matrixRotZXY(matrix, zero, p->yaw * autogunDamagePi / 180.0f, zAngle);
+        matrixVecMul(matrix, center);
+        center[0] += p->pos[0];
+        center[1] += p->pos[1];
+        center[2] += p->pos[2];
+        particleNewExplosion(0, 1, center, hitPart, direction, normal, source, 0);
+        particleNewBurst(0, 15, center, 0, zero);
+        data = p->gunData;
+        p->flags10 &= ~0x21;
+        data->flags |= 0x21;
+        decalRemoveDecalsFromProp(p);
+        soundStart((unsigned int)newrnd() % 5 + 98, center);
+    }
+}
+void deergunDamage(Prop *p, float damage, Prop *source, const float *position, int hitPart,
+        const float *direction, const float *normal) {
+    if (p->health > 1.0f) {
+        float matrix[16];
+        float center[3];
+        float zero;
+        float zAngle;
+        GunData *data;
+
+        center[0] = deergunBlastOffset;
+        center[1] = 0.0f;
+        center[2] = 0.0f;
+        zero = center[1];
+        /* Preserve the reused zero and the rotation argument schedule under ee-gcc. */
+        __asm__ ("" : "+f" (zero));
+        zAngle = zero;
+        __asm__ ("" : "+f" (zAngle) : "m" (center[0]));
+        matrixRotZXY(matrix, zero, p->yaw * deergunDamagePi / 180.0f, zAngle);
+        matrixVecMul(matrix, center);
+        center[0] += p->pos[0];
+        center[1] += p->pos[1];
+        center[2] += p->pos[2];
+        particleNewExplosion(0, 0, center, hitPart, direction, normal, source, 0);
+        particleNewBurst(0, 15, center, 0, zero);
+        data = p->gunData;
+        p->flags10 &= ~0x21;
+        data->flags |= 0x21;
+        decalRemoveDecalsFromProp(p);
+        soundStart((unsigned int)newrnd() % 6 + 98, center);
+    }
+}
 void controlActivate(Prop *p) {
     if (!controlPanelActivated) {
         controlPanelActivated = 1;

@@ -93,6 +93,9 @@ __asm__(".pushsection .sdata,\"aw\",@progbits\n"
         ".set outerWheelPhaseScale, motionLiterals + 0xac\n"
         ".set outerWheelHeight, motionLiterals + 0xb0\n"
         ".set outerWheelAmplitude, motionLiterals + 0xb4\n"
+        ".set innerWheelRate, motionLiterals + 0xb8\n"
+        ".set innerWheelAmplitude, motionLiterals + 0xbc\n"
+        ".set innerWheelPhaseScale, motionLiterals + 0xc0\n"
         ".set spaceship3Rate, motionLiterals + 0xf4\n"
         ".set spaceship3PhaseScale, motionLiterals + 0xf8\n"
         ".set bigshipRate, motionLiterals + 0xfc\n"
@@ -174,9 +177,9 @@ void vtxlistWaterst(const float source[][4], float destination[][4], int count) 
 }
 __asm__(".purgem nop");
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/prop/special.c.0/lit4.0024_00bc.s\"");
+__asm__(".include \"asm/data/prop/special.c.0/lit4.0024_00e8.s\"");
 #else
-__asm__(".include \"asm/data/prop/special.c.0/lit4.0024_00b8.s\"");
+__asm__(".include \"asm/data/prop/special.c.0/lit4.0024_00e4.s\"");
 #endif
 
 typedef struct {
@@ -306,7 +309,25 @@ void calculateClockTime(void) {
     clockRadMinutes = minutesDegrees * clockPi / 180.0f;
 }
 
-__asm__(".include \"asm/fn/clockPropTick.s\"");
+void clockPropTick(SpecialProp *p) {
+    if (updateframesi != 0) {
+        calculateClockTime();
+    }
+    sceVu0UnitMatrix(p->ob->mtx);
+    matrixRotX(p->ob->mtx + 16, clockRadHours);
+    matrixRotX(p->ob->mtx + 32, clockRadMinutes);
+    matrixRotX(p->ob->mtx + 48, clockRadSeconds);
+    if (updateframesi != 0) {
+        if (clockMinutes == 0 && clockSeconds == 0) {
+            if (clockChimed == 0) {
+                clockChimed = 1;
+                soundStart(28, &p->x);
+            }
+        } else {
+            clockChimed = 0;
+        }
+    }
+}
 
 static void mallclockPropTick(SpecialProp *p) {
     if (updateframesi != 0) {
@@ -510,28 +531,34 @@ extern const float bigshipRate;
 extern const float bigshipPhaseScale;
 extern const float bigshipAmplitude;
 
+/* The compatibility pass adds a delay after mfc1 that these R5900 casts do not need. */
+__asm__(".macro nop\n.endm");
+
 void outerwheelsPropTick(SpecialProp *p) {
     float phase = (float)gameframe * outerWheelRate * outerWheelPhaseScale;
     float base = p->baseY + outerWheelHeight;
     int index = (int)(phase + 0.5f) & 2047;
     p->y = base + g_SinTable[index] * outerWheelAmplitude;
 }
+extern const float innerWheelRate, innerWheelAmplitude, innerWheelPhaseScale;
+
 void innerwheelsPropTick(SpecialProp *p) {
-    float y = p->baseY;
-    float t = gameframe * 2.5f;
-    float ay = y;
-    float sign = 1.0f;
-    if (y < 0.0f) {
-        ay = -y;
-        sign = -1.0f;
+    float base = p->baseY;
+    float height = base;
+    float direction = 1.0f;
+    float frame = gameframe * 2.5f;
+    float phase;
+    int index;
+
+    if (base < 0.0f) {
+        height = -base;
+        direction = -1.0f;
     }
-    p->y = y + g_SinTable[(int)((ay * 3.5f + t * 0.05f) * 325.94931f + 0.5f) & 2047] * 0.2f * sign;
+    phase = height * 3.5f + frame * innerWheelRate;
+    index = (int)(phase * innerWheelPhaseScale + 0.5f) & 2047;
+    p->y = base + g_SinTable[index] * innerWheelAmplitude * direction;
 }
-#ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/prop/special.c.0/lit4.00c8_00e8.s\"");
-#else
-__asm__(".include \"asm/data/prop/special.c.0/lit4.00c4_00e4.s\"");
-#endif
+__asm__(".purgem nop");
 __asm__(".include \"asm/fn/spaceship1PropTick.s\"");
 void spaceship2PropTick(SpecialProp *p) {
     p->x = p->baseX + g_SinTable[(int)(gameframe * 0.005f * 325.94931f + 0.5f) & 2047] * 3.0f;
@@ -543,6 +570,7 @@ __asm__(".include \"asm/data/prop/special.c.0/lit4.00f8_0140.s\"");
 #else
 __asm__(".include \"asm/data/prop/special.c.0/lit4.00f4_013c.s\"");
 #endif
+__asm__(".macro nop\n.endm");
 void spaceship3PropTick(SpecialProp *p) {
     float phase = (float)gameframe * spaceship3Rate * spaceship3PhaseScale;
     int index = (int)(phase + 0.5f) & 2047;
@@ -554,6 +582,7 @@ void bigshipPropTick(SpecialProp *p) {
     int index = (int)(phase + 0.5f) & 2047;
     p->y = p->baseY + g_SinTable[index] * bigshipAmplitude;
 }
+__asm__(".purgem nop");
 __asm__(".include \"asm/fn/greenthingPropTick.s\"");
 __asm__(".include \"asm/fn/waterfallPropTick.s\"");
 __asm__(".include \"asm/fn/hologramPropTick.s\"");
