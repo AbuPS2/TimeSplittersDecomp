@@ -17,13 +17,6 @@ __asm__(".include \"asm/fn/hittestMoveCircleToLine.s\"");
 
 float hittestMoveCircleToPoint(float x1, float y1, float r, float dx, float dy, float px, float py, float *norm);
 
-/* GNU as uses the MIPS IV sqrt encoding and inserts an mtc1 delay here. */
-__asm__(".macro sqrt.s destination, source\n"
-        ".word 0x460c0004\n"
-        ".endm\n"
-        ".macro mtc1 source, destination\n"
-        ".word 0x44800800\n"
-        ".endm");
 float hittestMoveCircleToCircle(float x, float y, float radius, float dx,
         float dy, float otherX, float otherY, float otherRadius, float *normal) {
     float inverseLength = 1.0f / sqrtf(dx * dx + dy * dy);
@@ -38,7 +31,6 @@ float hittestMoveCircleToCircle(float x, float y, float radius, float dx,
     }
     return distance * inverseLength;
 }
-__asm__(".purgem mtc1\n.purgem sqrt.s");
 
 int hittestBoxBox(float *min1, float *max1, float *min2, float *max2) {
     if (min1[0] > max2[0] || max1[0] < min2[0] ||
