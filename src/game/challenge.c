@@ -59,9 +59,61 @@ int challengeGetScore(void) {
 	return challengescore;
 }
 
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/game/challenge.c.0/rodata.0000_1530.s\"");
+#endif
+
+typedef struct {
+    int played;
+    int score;
+} ChallengeRecord;
+
+typedef struct {
+    unsigned char pad00[1400];
+    ChallengeRecord scores[27];
+} ChallengePlayerScores;
+
+ChallengePlayerScores *statsGetPlayer(int player);
+ChallengeCondition *challengeGetScoreCondition(int index);
+
+int challengeIsBestScore(void) {
+    ChallengePlayerScores *player = statsGetPlayer(0);
+    ChallengeRecord *record = &player->scores[curgameparms.challengenum];
+
+    if (curgameparms.fields48[2] & 0x10000000) {
+        int score = challengeGetScore();
+        int previous;
+        ChallengeCondition *condition;
+        if (!record->played) {
+            return 1;
+        }
+        previous = record->score;
+        condition = challengeGetScoreCondition(curgameparms.challengenum);
+        switch (condition->unk0c) {
+        case 0:
+        case 1:
+            if (score < previous) {
+                return 1;
+            }
+            break;
+        case 2:
+            if (score != previous) {
+                break;
+            }
+            return 1;
+        case 3:
+        case 4:
+            if (previous < score) {
+                return 1;
+            }
+            break;
+        }
+    }
+    return 0;
+}
+
 __asm__(
 	".pushsection .text,\"ax\",@progbits\n"
-	"\t.include \"asm/fn/challengeIsBestScore.s\"\n"
 	"\t.include \"asm/fn/challengeFormatScore.s\"\n"
 	"\t.popsection\n"
 );
@@ -97,15 +149,14 @@ extern char **languages[];
 extern int cur_language;
 
 #if defined(VERSION_US_1_1)
-__asm__(".include \"asm/data/game/challenge.c.0/rodata.0000_15a0.s\"");
+__asm__(".include \"asm/data/game/challenge.c.0/rodata.1544_15a0.s\"");
 #elif defined(VERSION_EU)
-__asm__(".include \"asm/data/game/challenge.c.0/rodata.0000_0030.s\"");
+__asm__(".include \"asm/data/game/challenge.c.0/rodata.0014_0030.s\"");
 #else
 __asm__(
 	".pushsection .rodata,\"a\",@progbits\n"
 	"\t.align 0\n"
-	"\t.word (challengeIsBestScore + 0x90), (challengeIsBestScore + 0x90), (challengeIsBestScore + 0xa4), (challengeIsBestScore + 0xb4)\n"
-	"\t.word (challengeIsBestScore + 0xb4), 0, 0x25207325, 0x2566312e\n"
+	"\t.word 0, 0x25207325, 0x2566312e\n"
 	"\t.word 0x00000025, 0, 0, 0\n"
 	"\t.popsection\n"
 );
@@ -188,9 +239,36 @@ void challengeGetDisplayScore(const char **label, char **value) {
 __asm__(
 	".pushsection .text,\"ax\",@progbits\n"
 	"\t.include \"asm/fn/challengeGetDisplayFailed.s\"\n"
-	"\t.include \"asm/fn/DisplayChallengeDebug.s\"\n"
 	"\t.popsection\n"
 );
+
+/* Preserve the preceding data and let C emit the debug switch table. */
+#if defined(VERSION_US_1_1)
+__asm__(".include \"asm/data/game/challenge.c.0/rodata.15e8_1690.s\"");
+#else
+__asm__(".include \"asm/data/game/challenge.c.0/rodata.0078_00d0.s\"");
+#endif
+
+void DisplayChallengeDebug(void) {
+    ChallengeDef *challenge = challengeGetSetup();
+    ChallengeChr *character;
+
+    GetChallengeTimeLeft();
+    /* Keep the original jump table for all 27 challenge slots. */
+    switch (curgameparms.challengenum) {
+    case 0: case 1: case 2: case 3: case 4: case 5:
+    case 6: case 7: case 8: case 9: case 10: case 11:
+    case 15: case 16: case 17: case 18: case 19: case 20:
+    case 21: case 22: case 23: case 24: case 25: case 26:
+        break;
+    case 12: case 13: case 14:
+        character = challenge->chrset;
+        while (character->chr >= 0) {
+            character++;
+        }
+        break;
+    }
+}
 
 void hudMessage(int player, const char *message);
 int soundStart(int sound, float *position);
@@ -234,9 +312,9 @@ __asm__(
 
 #if defined(VERSION_US_1_1) || defined(VERSION_EU)
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/game/challenge.c.0/rodata.15e8_1760.s\"");
+__asm__(".include \"asm/data/game/challenge.c.0/rodata.16fc_1760.s\"");
 #else
-__asm__(".include \"asm/data/game/challenge.c.0/rodata.0078_0190.s\"");
+__asm__(".include \"asm/data/game/challenge.c.0/rodata.013c_0190.s\"");
 #endif
 __asm__(
 	".include \"asm/data/game/challenge.c.0/data.s\"\n"
@@ -377,28 +455,9 @@ ChallengeDef challengedefs[27] = {
 	{ 0x291, 9, 6, 2, c9c_conditions, 2, -1, 0, 0, 0, 0, 0, chrset9c, -1, 0, 0x292 },
 };
 
+__asm__(".include \"asm/data/game/challenge.c.0/rodata.013c_0190.s\"");
+
 __asm__(
-	".pushsection .rodata,\"a\",@progbits\n"
-	"\t.align 0\n"
-	"\t.word 0, 0\n"
-	"\t.word (challengeGetDisplayFailed + 0xc8), (challengeGetDisplayFailed + 0xc8), (challengeGetDisplayFailed + 0x1bc), (challengeGetDisplayFailed + 0x1bc)\n"
-	"\t.word (challengeGetDisplayFailed + 0x1bc), (challengeGetDisplayFailed + 0x1bc), (challengeGetDisplayFailed + 0x1bc), (challengeGetDisplayFailed + 0x1bc)\n"
-	"\t.word (challengeGetDisplayFailed + 0xc8), (challengeGetDisplayFailed + 0xc8), (challengeGetDisplayFailed + 0xc8), (challengeGetDisplayFailed + 0xc8)\n"
-	"\t.word (challengeGetDisplayFailed + 0xdc), (challengeGetDisplayFailed + 0xdc), (challengeGetDisplayFailed + 0xdc), (challengeGetDisplayFailed + 0xc8)\n"
-	"\t.word (challengeGetDisplayFailed + 0x1bc), (challengeGetDisplayFailed + 0xc8), 0, 0\n"
-	"\t.word (DisplayChallengeDebug + 0x74), (DisplayChallengeDebug + 0x74), (DisplayChallengeDebug + 0x74), (DisplayChallengeDebug + 0x74)\n"
-	"\t.word (DisplayChallengeDebug + 0x74), (DisplayChallengeDebug + 0x74), (DisplayChallengeDebug + 0x74), (DisplayChallengeDebug + 0x74)\n"
-	"\t.word (DisplayChallengeDebug + 0x74), (DisplayChallengeDebug + 0x74), (DisplayChallengeDebug + 0x74), (DisplayChallengeDebug + 0x74)\n"
-	"\t.word (DisplayChallengeDebug + 0x48), (DisplayChallengeDebug + 0x48), (DisplayChallengeDebug + 0x48), (DisplayChallengeDebug + 0x74)\n"
-	"\t.word (DisplayChallengeDebug + 0x74), (DisplayChallengeDebug + 0x74), (DisplayChallengeDebug + 0x74), (DisplayChallengeDebug + 0x74)\n"
-	"\t.word (DisplayChallengeDebug + 0x74), (DisplayChallengeDebug + 0x74), (DisplayChallengeDebug + 0x74), (DisplayChallengeDebug + 0x74)\n"
-	"\t.word (DisplayChallengeDebug + 0x74), (DisplayChallengeDebug + 0x74), (DisplayChallengeDebug + 0x74), 0\n"
-	"\t.word (challengeTick + 0x7c), (challengeTick + 0x84), (challengeTick + 0xa8), (challengeTick + 0x10c)\n"
-	"\t.word (challengeTick + 0xcc), (challengeTick + 0xec), (challengeTick + 0x134), (challengeTick + 0x158)\n"
-	"\t.word (challengeTick + 0x184), 0, 0, 0\n"
-	"\t.word (challengeTick + 0x1bc), (challengeTick + 0x1c8), (challengeTick + 0x1d4), (challengeTick + 0x1e4)\n"
-	"\t.word (challengeTick + 0x1f0), 0, 0, 0\n"
-	"\t.popsection\n"
 	".pushsection .sdata,\"aw\",@progbits\n"
 	"\t.align 0\n"
 	"\t.word 0x25206425, 0x00000073, 0x00006425, 0x00000000\n"

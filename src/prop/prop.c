@@ -45,6 +45,10 @@ typedef struct {
 } PropObModel;
 
 typedef struct {
+    void *chunks[6];
+} PropOverride;
+
+typedef struct {
     PropObModel *model;
     void *mtx;
     unsigned char pad8[240];
@@ -93,7 +97,9 @@ typedef struct Prop {
     int floorList;
     unsigned char pad1e4[24];
     float boundsCenter[3];
-    unsigned char pad208[12];
+    unsigned char pad208[4];
+    float boundsHalfHeight;
+    float boundsHalfWidth;
     float health;
     GunData *gunData;
 #ifdef VERSION_US_1_1
@@ -136,6 +142,7 @@ typedef struct {
 
 extern int curgameparms[];
 extern int restart;
+extern int lvlevelnum;
 extern int lvnumplayers;
 extern int num_props;
 extern int num_deleted_props;
@@ -256,6 +263,7 @@ __asm__(".pushsection .sdata,\"aw\",@progbits\n"
 #endif
         ".set deergunDamagePi, autogunDamagePi + 4\n"
         ".set deergunBlastOffset, autogunDamagePi + 8\n"
+        ".set roomSearchMargin, pivotPi + 28\n"
 #ifdef VERSION_US_1_1
         ".set noPropFloor, . + 0xe0c\n"
 #else
@@ -316,7 +324,19 @@ void propGetOriginalFloors(int propNum, PropFloor ***floors, int **parts) {
     *floors = originalFloors;
 }
 
-__asm__(".include \"asm/fn/propDump.s\"");
+void propDump(const Prop *props, int count) {
+    if (count > 0) {
+        do {
+            register int type __asm__("$2") = props->type;
+            if (type != 128) {
+                type = type < 129;
+            }
+            /* Keep the type classification from the original debug scan. */
+            __asm__ volatile ("" : "+r" (type));
+            props++;
+        } while (--count != 0);
+    }
+}
 extern int max_props, numdoors, numcars, numremotes, numpickups;
 extern int lastreactionframenum;
 extern unsigned char tmpPickupData[2400];
@@ -355,7 +375,55 @@ void propRestart(void) {
     lastreactionframenum = 0;
     propRestartWallMem();
 }
-__asm__(".include \"asm/fn/propReset.s\"");
+extern unsigned char headrelocated[80];
+
+void propReset(void) {
+    register unsigned int initialized __asm__("$3");
+    register unsigned char *gfx __asm__("$2");
+    PropOrigBounds *bounds;
+    unsigned int relocated;
+    register int i __asm__("$4");
+
+    max_props = lvlevelnum == 102 ? 20 : 300;
+    levelprops = memAlloc(max_props * sizeof(*levelprops), 1);
+    leveldoors = memAlloc(608, 1);
+    levelcars = memAlloc(560, 1);
+    levelremotes = memAlloc(3504, 1);
+    levelchrremotes = memAlloc(2704, 1);
+    levelheads = memAlloc(1680, 1);
+    levelpickups = memAlloc(14400, 1);
+    gfx = memAlloc(4800, 1);
+    /* Preserve the original relocation and store order under ee-gcc. */
+    __asm__ ("lui %0,%%hi(proptable)" : "=r" (initialized), "+r" (gfx));
+    levelgfxpointers = gfx;
+    __asm__ ("addiu %0,%0,%%lo(proptable)\n\tli %1,%3"
+            : "+r" (initialized), "=r" (i) : "m" (levelgfxpointers), "i" (713 - 1));
+    initialized += 20;
+    __asm__ ("" : "+r" (initialized), "+r" (i));
+    do {
+        *(void **)(initialized - 16) = 0;
+        i--;
+        *(int *)initialized = 0;
+        initialized += sizeof(*proptable);
+    } while (i >= 0);
+    bounds = PropWallsFloors;
+    for (i = 712; i >= 0; i--, bounds++) {
+        bounds->walls = 0;
+        bounds->floors = 0;
+    }
+    propResetWallMem();
+    propRestart();
+    relocated = (unsigned int)headrelocated;
+    __asm__ ("" : "+r" (relocated));
+    relocated += sizeof(headrelocated) - 1;
+    i = sizeof(headrelocated) - 1;
+    __asm__ ("" : "+r" (relocated), "+r" (i));
+    do {
+        *(unsigned char *)relocated = 0;
+        i--;
+        relocated--;
+    } while (i >= 0);
+}
 void propEnd(void) {
     if (!restart) {
         levelprops = 0;
@@ -619,7 +687,61 @@ __asm__(".include \"asm/fn/doorNew.s\"");
 struct Prop *gunNew(void) {
     return propNew();
 }
-__asm__(".include \"asm/fn/propCalcRooms.s\"");
+extern const float roomSearchMargin;
+int moveFindRoom(float *position, float horizontalMargin, float verticalMargin);
+int bgRoomBBIntersection(float *bounds, int *rooms, int max);
+
+void propCalcRooms(Prop *p) {
+    float bounds[6];
+    float position[3];
+    register int intersect __asm__("$4");
+
+    if (p->flags10 & 0x40000000) {
+        return;
+    }
+    if ((unsigned int)lvlevelnum - 102 < 2u) {
+        p->rooms[0] = 0;
+        p->numRooms = 0;
+        return;
+    }
+    if (p->type == 2) {
+        p->numRooms = 1;
+        p->rooms[0] = p->id - 512;
+        return;
+    }
+    if (p->type == 256 || p->type == 4) {
+        intersect = 1;
+    } else {
+        int room;
+        register int one __asm__("$3");
+        position[0] = p->pos[0] + p->boundsCenter[0];
+        position[1] = p->pos[1] + p->boundsCenter[1];
+        position[2] = p->pos[2] + p->boundsCenter[2];
+        room = moveFindRoom(position, roomSearchMargin, roomSearchMargin);
+        one = 1;
+        __asm__ ("" : "+r" (one) : "r" (room));
+        p->rooms[0] = room;
+        intersect = one;
+        __asm__ ("" : "+r" (one) : "r" (intersect));
+        p->numRooms = one;
+        __asm__ ("" : "+r" (intersect) : "m" (p->numRooms));
+        if (room != 0) {
+            intersect = 0;
+        }
+    }
+    if (intersect) {
+        float x = p->pos[0] + p->boundsCenter[0];
+        float y = p->pos[1] + p->boundsCenter[1];
+        float z = p->pos[2] + p->boundsCenter[2];
+        bounds[0] = x - p->boundsHalfWidth;
+        bounds[1] = y - p->boundsHalfHeight;
+        bounds[2] = z - p->boundsHalfWidth;
+        bounds[3] = x + p->boundsHalfWidth;
+        bounds[4] = y + p->boundsHalfHeight;
+        bounds[5] = z + p->boundsHalfWidth;
+        p->numRooms = bgRoomBBIntersection(bounds, p->rooms, 10);
+    }
+}
 void propSetRoom(Prop *p) {
     int i;
     int bestRoom;
@@ -1107,7 +1229,63 @@ void propMakeVisible(Prop *p) {
     }
 }
 __asm__(".include \"asm/fn/animMtxTick.s\"");
-__asm__(".include \"asm/fn/propMovingPropInRange.s\"");
+extern int bgNumRooms;
+int bgLineTest(int room, const float *origin, const float *direction, int type,
+        float *distance, float *normal, int index, int flags, int arg8, int arg9);
+
+int propMovingPropInRange(const float origin[3], int room, float radius) {
+    register int i __asm__("$17") = bgNumRooms;
+    register const float *position __asm__("$16") = origin;
+    float radiusSquared = radius * radius;
+
+    if (i < num_props) {
+        register int stride __asm__("$2") = sizeof(*levelprops);
+        register float heightOffset __asm__("$f21") = 1.0f;
+        register int offset __asm__("$18");
+        register unsigned int removedMask __asm__("$22");
+        register int doorType __asm__("$21");
+        register int objectType __asm__("$20");
+
+        __asm__ ("" : "+r" (stride));
+        offset = i * stride;
+        /* Keep the initial loop offset ahead of the constant loads under ee-gcc. */
+        __asm__ ("lui %0,%3\n\tli %1,%4\n\tli %2,%5"
+                : "=r" (removedMask), "=r" (doorType), "=r" (objectType)
+                : "i" (0x80000000u >> 16), "i" (8), "i" (256), "r" (offset));
+        __asm__ ("" : "+f" (heightOffset), "+r" (removedMask), "+r" (doorType),
+                "+r" (objectType), "+r" (offset));
+        do {
+            Prop *p = (Prop *)((unsigned char *)levelprops + offset);
+            float delta[3];
+            if (p->flags10 & removedMask) {
+                goto next;
+            }
+            if (p->type == doorType) {
+                int flags = *(const int *)((const unsigned char *)p->door + 2716);
+                if ((flags & 0x2010) == 0 && flags != 0) {
+                    goto testRange;
+                }
+            }
+            if (p->type == objectType) {
+testRange:
+                {
+                    float y = position[1];
+                    float z = position[2];
+                    delta[0] = p->pos[0] - position[0];
+                    delta[1] = p->pos[1] + heightOffset - y;
+                    delta[2] = p->pos[2] - z;
+                    if (delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2] < radiusSquared
+                            && bgLineTest(room, position, delta, 0, 0, 0, 0, -3, 0, 0) == 0) {
+                        return 1;
+                    }
+                }
+            }
+next:
+            offset += sizeof(*levelprops);
+        } while (++i < num_props);
+    }
+    return 0;
+}
 void allocateOverridePointers(Prop *p) {
     PropOb *ob = p->ob;
     int n = numgfxpointers;
@@ -1115,7 +1293,34 @@ void allocateOverridePointers(Prop *p) {
     numgfxpointers = n + ob->model->numparts * 2;
     nullOverridePointers(p);
 }
-__asm__(".include \"asm/fn/nullOverridePointers.s\"");
+void nullOverridePointers(Prop *p) {
+    register volatile PropOb *ob __asm__("$6") = p->ob;
+
+    if (ob->model->numparts * 2 > 0) {
+        register int i __asm__("$5") = 0;
+        register int offset __asm__("$7") = 0;
+        do {
+            register PropObModel *model __asm__("$2") = ob->model;
+            register PropOverride *entry __asm__("$3");
+            register int limit __asm__("$4");
+            i++;
+            entry = (PropOverride *)((unsigned int)offset + (unsigned int)ob->overridePtrs);
+            __asm__ ("" : "+r" (entry));
+            limit = model->numparts * 2;
+            entry->chunks[0] = 0;
+            __asm__ ("" : "+r" (offset) : "m" (entry->chunks[1]));
+            entry->chunks[1] = 0;
+            offset += sizeof(*entry);
+            entry->chunks[2] = 0;
+            entry->chunks[3] = 0;
+            entry->chunks[4] = 0;
+            entry->chunks[5] = 0;
+            if (i >= limit) {
+                break;
+            }
+        } while (1);
+    }
+}
 __asm__(".include \"asm/fn/getOverrideChunk.s\"");
 __asm__(".include \"asm/fn/allocateOverrideChunk.s\"");
 void particleNewExplosion(int room, int kind, const float *position, int hitPart,

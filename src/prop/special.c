@@ -10,7 +10,9 @@ typedef struct {
 } SpecialOb;
 
 typedef struct {
-    unsigned char pad0[12];
+    unsigned char pad0[4];
+    int id;
+    unsigned char pad8[4];
     int room;
     unsigned int flags;
     unsigned char pad14[12];
@@ -61,7 +63,7 @@ __asm__(".pushsection .rodata,\"a\",@progbits\n"
         ".set bannerDamageAngle, . + 0x458\n"
         ".set swingAxisZ, . + 0x468\n"
         ".popsection");
-__asm__(".include \"asm/data/prop/special.c.0/rodata.s\"");
+__asm__(".include \"asm/data/prop/special.c.0/rodata.0000_04b0.s\"");
 __asm__(".include \"asm/data/prop/special.c.0/lit4.0000_0010.s\"");
 
 /* Anchor the existing literals to .sdata so GNU as emits GP-relative loads. */
@@ -89,6 +91,13 @@ __asm__(".pushsection .sdata,\"aw\",@progbits\n"
 #else
         ".set motionLiterals, specialLiterals\n"
 #endif
+        ".set lanternDamping, motionLiterals + 0x80\n"
+        ".set lanternPi, motionLiterals + 0x84\n"
+        ".set lanternWind, specialLiterals + 0x80\n"
+        ".set chandelierWind, motionLiterals + 0x88\n"
+        ".set chandelierStiffness, motionLiterals + 0x8c\n"
+        ".set chandelierDamping, motionLiterals + 0x90\n"
+        ".set chandelierPi, motionLiterals + 0x94\n"
         ".set outerWheelRate, motionLiterals + 0xa8\n"
         ".set outerWheelPhaseScale, motionLiterals + 0xac\n"
         ".set outerWheelHeight, motionLiterals + 0xb0\n"
@@ -511,8 +520,81 @@ void bannerPropTick(SpecialProp *p) {
     }
     matrixRotX(p->ob->mtx, ((float *)p->data)[2] * bannerPi / 180.0f);
 }
-__asm__(".include \"asm/fn/lanternPropTick.s\"");
-__asm__(".include \"asm/fn/chandelierPropTick.s\"");
+extern const volatile float lanternDamping;
+extern const float lanternPi, lanternWind;
+void weatherGetWindAtPosition(float *position, int room, float wind[3]);
+void matrixRotZXY(float *matrix, float x, float y, float z);
+
+void lanternPropTick(SpecialProp *p) {
+    float wind[3];
+    float *data = (float *)p->data;
+    register int frame __asm__("$18") = 0;
+    float windScale;
+    const float *angles;
+
+    __asm__ ("" : "+r" (frame));
+    weatherGetWindAtPosition(&p->x, p->room, wind);
+#ifdef VERSION_US_1_1
+    windScale = lanternWind;
+#else
+    windScale = 0.25f;
+#endif
+    data[5] += wind[0] * windScale * updateframesf;
+    data[6] += wind[1] * windScale * updateframesf;
+    data[7] += wind[2] * windScale * updateframesf;
+    if (updateframesi > 0) {
+        register float stiffness __asm__("$f22") = 3.0f;
+        register float damping __asm__("$f21") = lanternDamping;
+        register float limit __asm__("$f20") = 80.0f;
+        register int moreFrames __asm__("$2");
+
+        __asm__ ("" : "+f" (stiffness), "+f" (damping), "+f" (limit));
+        do {
+            swingProp(p, 0, stiffness, damping, limit);
+            swingProp(p, 2, stiffness, damping, limit);
+            moreFrames = ++frame < updateframesi;
+            __asm__ ("" : "+r" (moreFrames));
+        } while (moreFrames);
+    }
+    angles = (const float *)p->data;
+    matrixRotZXY(p->ob->mtx, angles[2] * lanternPi / 180.0f, 0.0f,
+            angles[4] * lanternPi / 180.0f);
+}
+extern const float chandelierWind, chandelierStiffness, chandelierDamping, chandelierPi;
+
+void chandelierPropTick(SpecialProp *p) {
+    float wind[3];
+    float *data = (float *)p->data;
+    float windScale;
+    float frameDelta;
+    register int frame __asm__("$18") = 0;
+    const float *angles;
+
+    __asm__ ("" : "+r" (frame));
+    weatherGetWindAtPosition(&p->x, p->room, wind);
+    windScale = chandelierWind;
+    frameDelta = updateframesf;
+    data[5] += wind[0] * windScale * frameDelta;
+    data[6] += wind[1] * windScale * frameDelta;
+    data[7] += wind[2] * windScale * frameDelta;
+    if (updateframesi > 0) {
+        register float stiffness __asm__("$f22") = chandelierStiffness;
+        register float damping __asm__("$f21") = chandelierDamping;
+        register float limit __asm__("$f20") = 80.0f;
+        register int moreFrames __asm__("$2");
+
+        __asm__ ("" : "+f" (stiffness), "+f" (damping), "+f" (limit));
+        do {
+            swingProp(p, 0, stiffness, damping, limit);
+            swingProp(p, 2, stiffness, damping, limit);
+            moreFrames = ++frame < updateframesi;
+            __asm__ ("" : "+r" (moreFrames));
+        } while (moreFrames);
+    }
+    angles = (const float *)p->data;
+    matrixRotZXY(p->ob->mtx, angles[2] * chandelierPi / 180.0f, 0.0f,
+            angles[4] * chandelierPi / 180.0f);
+}
 __asm__(".include \"asm/fn/swingProp.s\"");
 void polePropTick(SpecialProp *p) {
     p->ry += updateframesf * 1.5f;
@@ -590,7 +672,7 @@ __asm__(".include \"asm/fn/laserPropTick.s\"");
 __asm__(".include \"asm/fn/liftPropTick.s\"");
 __asm__(".include \"asm/fn/planetspawnPropTick.s\"");
 
-void planetspawn2PropTick(void) {
+void planetspawn2PropTick(SpecialProp *p) {
 }
 
 void rotatespawnPropTick(SpecialProp *p) {
@@ -670,4 +752,144 @@ void tombtorchPropTick(SpecialProp *p) {
     }
     p->ry += 0.5f;
 }
-__asm__(".include \"asm/fn/specialPropTick.s\"");
+void electricityPropTick(SpecialProp *p);
+void spaceship1PropTick(SpecialProp *p);
+void hologramPropTick(SpecialProp *p);
+void laserPropTick(SpecialProp *p);
+void liftPropTick(SpecialProp *p);
+
+void greenthingPropTick(SpecialProp *p);
+void waterfallPropTick(SpecialProp *p, int mode);
+void reflectionsPropTick(SpecialProp *p);
+void streamersPropTick(SpecialProp *p);
+void planetspawnPropTick(SpecialProp *p);
+void specialPropTick(SpecialProp *p) {
+    switch (p->id) {
+    case 246:
+        scannerPropTick(p);
+        break;
+    case 247:
+        clockPropTick(p);
+        break;
+    case 271:
+        mallclockPropTick(p);
+        break;
+    case 248:
+        pubsignPropTick(p);
+        break;
+    case 250:
+        gongPropTick(p);
+        break;
+    case 249:
+        boatsignPropTick(p);
+        break;
+    case 251:
+        fanPropTick(p);
+        break;
+    case 252:
+        fanshadowPropTick(p);
+        break;
+    case 253:
+        fanscifiPropTick(p);
+        break;
+    case 289:
+        mallfan1PropTick(p);
+        break;
+    case 290:
+        mallfan2PropTick(p);
+        break;
+    case 273:
+        fanChinesePropTick(p);
+        break;
+    case 254:
+        bannerPropTick(p);
+        break;
+    case 256:
+        lanternPropTick(p);
+        break;
+    case 270:
+        chandelierPropTick(p);
+        break;
+    case 255:
+        streamersPropTick(p);
+        break;
+    case 319:
+        reflectionsPropTick(p);
+        break;
+    case 259:
+        outerwheelsPropTick(p);
+        break;
+    case 260:
+    case 261:
+    case 262:
+    case 263:
+        innerwheelsPropTick(p);
+        break;
+    case 264:
+        polePropTick(p);
+        break;
+    case 258:
+        electricityPropTick(p);
+        break;
+    case 265:
+        spaceship1PropTick(p);
+        break;
+    case 266:
+        spaceship2PropTick(p);
+        break;
+    case 267:
+        spaceship3PropTick(p);
+        break;
+    case 268:
+        greenthingPropTick(p);
+        break;
+    case 269:
+        bigshipPropTick(p);
+        break;
+    case 276:
+        waterfallPropTick(p, 0);
+        break;
+    case 277:
+        waterfallPropTick(p, 1);
+        break;
+    case 274:
+        hologramPropTick(p);
+        break;
+    case 275:
+        laserPropTick(p);
+        break;
+    case 278:
+        liftPropTick(p);
+        break;
+    case 294:
+        planetspawnPropTick(p);
+        break;
+    case 295:
+        planetspawn2PropTick(p);
+        break;
+    case 296:
+    case 297:
+    case 298:
+    case 299:
+        rotatespawnPropTick(p);
+        break;
+    case 300:
+    case 301:
+    case 302:
+    case 303:
+        blastspawnPropTick(p);
+        break;
+    case 304:
+    case 305:
+    case 306:
+    case 307:
+        ringspawnPropTick(p);
+        break;
+    case 308:
+        splitterdomePropTick(p);
+        break;
+    case 283:
+        tombtorchPropTick(p);
+        break;
+    }
+}

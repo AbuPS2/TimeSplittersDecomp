@@ -482,7 +482,54 @@ void dlTextureRectangle(int x1, int y1, int x2, int y2, int u1, int v1, int u2, 
     dlSetZB(prev);
 }
 
-__asm__(".include \"asm/fn/dlTextureRectangleFloat.s\"");
+void dlTextureRectangleFloat(float x1, float y1, float x2, float y2,
+                             int u1, int v1, int u2, int v2, int col) {
+    u32 *p = (u32 *)memdbAlloc(80);
+    int prev = dlSetZB(0);
+#ifdef VERSION_EU
+    int yOffset = 30720;
+#else
+    int yOffset = 30976;
+#endif
+
+    ((u8 *)gfxtag)[3] = 48;
+    gfxtag->next = (u32)texrect_begin;
+    gfxtag->qwc = 2;
+    gfxtag++;
+
+    ((u8 *)gfxtag)[3] = 48;
+    *p = (u32)col >> 24;
+    gfxtag->next = (u32)p;
+    p++;
+    *p++ = (col >> 16) & 0xff;
+    *p++ = (col >> 8) & 0xff;
+    *p++ = col & 0xff;
+    *p++ = u1 + 8;
+    *p++ = v1 + 8;
+    *p++ = 0;
+    *p++ = 0;
+    gfxtag->qwc = 5;
+    *p++ = (int)(x1 * 16.0f) + 27648;
+    gfxtag++;
+    *p++ = (int)(y1 * 16.0f) + yOffset;
+    *p++ = -1;
+    *p++ = 0;
+    *p++ = u2 + 8;
+    *p++ = v2 + 8;
+    *p++ = 0;
+    *p++ = 0;
+    *p++ = (int)(x2 * 16.0f) + 27648;
+    *p++ = (int)(y2 * 16.0f) + yOffset;
+    p[0] = -1;
+    p[1] = 0;
+
+    ((u8 *)gfxtag)[3] = 48;
+    gfxtag->next = (u32)texrect_end;
+    gfxtag->qwc = 1;
+    gfxtag++;
+
+    dlSetZB(prev);
+}
 
 void dlPushDmaTag(DmaTag *tag) {
     pushgfxtag = gfxtag;
