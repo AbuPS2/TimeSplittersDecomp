@@ -151,6 +151,66 @@ def likely_div(body):
         n += 1
     return out
 
+def branch_div(body):
+    """The compiler can fill the delay slot of a plain conditional branch with a div.s or sqrt.s from ahead of it.
+    The programs never have one there: in each of them 18 or 19 plain branches follow a div.s or sqrt.s directly,
+    with an instruction from elsewhere in the slot. Such a branch keeps the div.s ahead of it, and its slot takes
+    what the compiler puts there when the div.s cannot go: the nearest earlier instruction that can move below the
+    div.s and the branch (slot_filler); failing that, the instruction that both the code after the branch and its
+    target start with, which leaves both places; failing that, a nop. The compiler does take such a shared
+    instruction (an l.s that both arms start with) into the slot of a bne that nothing ahead can fill, and
+    enemyCheckHealth (enemy.c) has the div.s, then the bne with the l.s of both arms in its slot, in all three
+    programs. When other code also reaches the target, the target keeps its copy and the branch goes past it."""
+    out = list(body)
+    n = 2
+    while n + 3 < len(out):
+        i = insn(out[n])
+        d = insn(out[n + 1])
+        if not (i and BRANCH.match(i[0]) and i[0] not in ("b", "j", "jr", "jal", "jalr") and not LIKELY.match(i[0])
+                and d and d[0] in ("div.s", "sqrt.s")
+                and [l.strip() for l in out[n - 2:n] + out[n + 2:n + 4]] == WRAP):
+            n += 1
+            continue
+        label = i[1][-1]
+        branch, div, slot = out[n], out[n + 1], "\tnop"
+        drop, add = [], {}
+        k = slot_filler(out[:n - 2], d, i)
+        if k >= 0:
+            slot = out[k]
+            drop.append(k)
+        elif label + ":" in out:
+            f = n + 4
+            while f < len(out) and (not out[f].strip() or out[f].strip().startswith("#")):
+                f += 1
+            start = out.index(label + ":")
+            t = start + 1
+            while t < len(out) and (not out[t].strip() or out[t].strip().startswith("#")):
+                t += 1
+            head = insn(out[f]) if f < len(out) else None
+            if (head and t < len(out) and out[t].strip() == out[f].strip() and not BRANCH.match(head[0])
+                    and not (head[0] == "li.s" and lui_constant(head[1][1]))
+                    and head[0] not in ("la", "dla", "li", "dli")
+                    and not (effects(head)[0] & {o for o in i[1] if o.startswith("$")})):
+                slot = out[f]
+                drop.append(f)
+                others = any(x != n and re.search(r"[\s,]%s$" % re.escape(label), l) for x, l in enumerate(out))
+                if others or not ends_in_jump(out, start):
+                    add[t + 1] = label + "_slot:"
+                    branch = branch[:branch.rindex(label)] + label + "_slot"
+                else:
+                    drop.append(t)
+        edits = {x: [] for x in drop}
+        for x, l in add.items():
+            edits[x - 1] = edits.get(x - 1, [out[x - 1]]) + [l]
+        edits[n - 2] = [div, out[n - 2]]
+        edits[n] = [branch]
+        edits[n + 1] = [slot]
+        before = sum(len(v) - 1 for x, v in edits.items() if x < n)
+        out = [y for x, l in enumerate(out) for y in edits.get(x, [l])]
+        n += before + 4
+    return out
+
+
 def compare_nops(body):
     """The compiler marks the delay after a float compare with a #nop comment. The Sony assembler makes it a nop.
     When a label stands between the compare and the bc1 that reads it, the compiler writes no #nop, and the Sony
@@ -401,7 +461,7 @@ def main():
         body = [re.sub(r'(\.include\s+\\?")asm/', r"\1", l) for l in body]
     # The Sony assembler makes move as daddu rd,rs,zero. The GNU assembler makes or.
     body = [re.sub(r"^(\s*)move\t(\$\w+),(\$\w+)", r"\1daddu\t\2,\3,$0", l) for l in body]
-    body = likely_div(body)
+    body = branch_div(likely_div(body))
     body = lis_slots(div_nops(hazards(label_nops(compare_nops(body)) if "/lib/" in src or src.startswith("lib/") else compare_nops(body))))
     body = gp_rel_la(ext + body)[len(ext):]
     body = [ee_compare(ee_sqrt(r5900_mult(re.sub(r"^(\s*)break\t(\d+)$", r"\1break\t0,\2", l)))) for l in body]

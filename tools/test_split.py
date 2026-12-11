@@ -5,7 +5,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from cc import compare_nops, div_nops, ee_compare, ee_sqrt, gp_rel_la, hazards, likely_div, lis_slots, lui_constant, r5900_mult  # noqa: E402
+from cc import branch_div, compare_nops, div_nops, ee_compare, ee_sqrt, gp_rel_la, hazards, likely_div, lis_slots, lui_constant, r5900_mult  # noqa: E402
 from elf import find_rom  # noqa: E402
 from report import active_source  # noqa: E402
 from split import code_words, data_asm, function_asm, vu_words  # noqa: E402
@@ -269,6 +269,50 @@ class MultiVersionHelpers(unittest.TestCase):
         plain = ["\tj\t$31", "\t.set\tnoreorder", "\t.set\tnomacro", "\tbc1f\t$L5", "\tdiv.s\t$f3,$f3,$f12",
                  "\t.set\tmacro", "\t.set\treorder", "\tj\t$31", "$L5:", "\tli\t$2,1"]
         self.assertEqual(likely_div(plain), plain)
+
+    def test_branch_div_puts_the_instruction_both_arms_start_with_in_the_slot(self):
+        # enemyCheckHealth: the programs have the div.s, then bne with the l.s of both arms in its slot.
+        lines = ["\tlw\t$2,0($3)", "\t#nop", "\t.set\tnoreorder", "\t.set\tnomacro", "\tbne\t$2,$4,$L78",
+                 "\tdiv.s\t$f2,$f0,$f1", "\t.set\tmacro", "\t.set\treorder", "", "\tl.s\t$f1,520($19)",
+                 "\tc.le.s\t$f1,$f0", "\tb\t$L87", "\t.p2align 2", "$L78:", "\tl.s\t$f1,520($19)",
+                 "\tc.le.s\t$f0,$f1", "$L87:"]
+        self.assertEqual(branch_div(lines),
+                         ["\tlw\t$2,0($3)", "\t#nop", "\tdiv.s\t$f2,$f0,$f1", "\t.set\tnoreorder", "\t.set\tnomacro",
+                          "\tbne\t$2,$4,$L78", "\tl.s\t$f1,520($19)", "\t.set\tmacro", "\t.set\treorder", "",
+                          "\tc.le.s\t$f1,$f0", "\tb\t$L87", "\t.p2align 2", "$L78:", "\tc.le.s\t$f0,$f1", "$L87:"])
+
+    def test_branch_div_keeps_the_target_copy_when_code_runs_into_it(self):
+        lines = ["\t.set\tnoreorder", "\t.set\tnomacro", "\tbeq\t$2,$0,$L5", "\tsqrt.s\t$f0,$f12",
+                 "\t.set\tmacro", "\t.set\treorder", "\tlw\t$3,0($4)", "\taddu\t$2,$2,1", "$L5:",
+                 "\tlw\t$3,0($4)", "\tj\t$31"]
+        self.assertEqual(branch_div(lines),
+                         ["\tsqrt.s\t$f0,$f12", "\t.set\tnoreorder", "\t.set\tnomacro", "\tbeq\t$2,$0,$L5_slot",
+                          "\tlw\t$3,0($4)", "\t.set\tmacro", "\t.set\treorder", "\taddu\t$2,$2,1", "$L5:",
+                          "\tlw\t$3,0($4)", "$L5_slot:", "\tj\t$31"])
+
+    def test_branch_div_fills_the_slot_from_ahead_first(self):
+        lines = ["\tlw\t$5,4($6)", "\tlw\t$2,0($3)", "\t.set\tnoreorder", "\t.set\tnomacro",
+                 "\tbne\t$2,$4,$L3", "\tdiv.s\t$f2,$f0,$f1", "\t.set\tmacro", "\t.set\treorder",
+                 "\tli\t$2,1", "$L3:", "\tj\t$31"]
+        self.assertEqual(branch_div(lines),
+                         ["\tlw\t$2,0($3)", "\tdiv.s\t$f2,$f0,$f1", "\t.set\tnoreorder", "\t.set\tnomacro",
+                          "\tbne\t$2,$4,$L3", "\tlw\t$5,4($6)", "\t.set\tmacro", "\t.set\treorder",
+                          "\tli\t$2,1", "$L3:", "\tj\t$31"])
+
+    def test_branch_div_leaves_a_nop_when_nothing_can_fill_the_slot(self):
+        lines = ["$L2:", "\t.set\tnoreorder", "\t.set\tnomacro", "\tbnez\t$2,$L3", "\tdiv.s\t$f2,$f0,$f1",
+                 "\t.set\tmacro", "\t.set\treorder", "\tli\t$2,1", "$L3:", "\tj\t$31"]
+        self.assertEqual(branch_div(lines),
+                         ["$L2:", "\tdiv.s\t$f2,$f0,$f1", "\t.set\tnoreorder", "\t.set\tnomacro", "\tbnez\t$2,$L3",
+                          "\tnop", "\t.set\tmacro", "\t.set\treorder", "\tli\t$2,1", "$L3:", "\tj\t$31"])
+
+    def test_branch_div_leaves_likely_branches_and_jumps_to_others(self):
+        likely = ["\tj\t$31", "\t.set\tnoreorder", "\t.set\tnomacro", "\tbc1fl\t$L5", "\tdiv.s\t$f3,$f3,$f12",
+                  "\t.set\tmacro", "\t.set\treorder", "\tj\t$31", "$L5:", "\tli\t$2,1"]
+        self.assertEqual(branch_div(likely), likely)
+        call = ["\tj\t$31", "\t.set\tnoreorder", "\t.set\tnomacro", "\tjal\tfoo", "\tdiv.s\t$f3,$f3,$f12",
+                "\t.set\tmacro", "\t.set\treorder", "\tj\t$31"]
+        self.assertEqual(branch_div(call), call)
 
     def test_ee_compare_uses_the_mips4_names_of_the_r5900_words(self):
         self.assertEqual(ee_compare("\tc.lt.s\t$f0,$f1"), "\tc.olt.s\t$f0,$f1")
