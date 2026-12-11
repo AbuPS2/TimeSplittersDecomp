@@ -17,6 +17,7 @@ typedef struct {
 
 extern int numBases;
 extern EnemyBase bases[];
+extern int currentbase;
 extern int numEscorts;
 extern void *escort[];
 typedef struct {
@@ -47,11 +48,14 @@ typedef struct {
     int unka84;
     unsigned char pada88[8];
     unsigned int unka90;
-    unsigned char pada94[8];
+    int unka94;
+    unsigned char pada98[4];
     int unka9c;
     int unkaa0;
     int unkaa4;
-    unsigned char padaa8[60];
+    unsigned char padaa8[44];
+    int unkad4;
+    unsigned char padad8[12];
     int unkae4;
     unsigned char padaec[100];
     int unkb4c;
@@ -64,7 +68,7 @@ typedef struct {
 
 typedef struct {
     unsigned char pad0[384];
-    int unk180;
+    void *unk180; /* a pointer: checkCoopTarget loads it ahead of an int store */
     unsigned char pad184[880 - 388];
     float camptimer;
     unsigned char pad374[24];
@@ -81,7 +85,8 @@ typedef struct {
 typedef struct {
     int unk0;
     int type;
-    unsigned char pad8[8];
+    int unk8;
+    unsigned char padc[4];
     unsigned int flags10;
     unsigned char pad14[28];
     float pos[3];
@@ -96,6 +101,7 @@ extern EnemyPlayer *players;
 extern EnemyPad *levelpads;
 extern int numactivechars;
 extern int lvnumplayers;
+extern int lvlevelnum;
 extern int totactivespawnedchars;
 extern int curgameparms[];
 extern int story_state1;
@@ -192,7 +198,29 @@ __asm__(".include \"asm/fn/enemyGunUpdate.s\"");
 __asm__(".include \"asm/fn/enemyDetonateMines.s\"");
 __asm__(".include \"asm/fn/trackTarget.s\"");
 __asm__(".include \"asm/fn/enemyDefend.s\"");
-__asm__(".include \"asm/fn/enemyCycleThroughTargets.s\"");
+/* Returns the next target prop as an int, as chr->unkae4 holds it (type unconfirmed). */
+int enemyCycleThroughTargets(Enemy *e) {
+    EnemyChr *chr = e->chr;
+    int n = numactivechars + lvnumplayers;
+    int start, i;
+    if (chr->unkae4 && ((Enemy *)chr->unkae4)->chr->idx != n - 1) {
+        i = ((Enemy *)chr->unkae4)->chr->idx + 1;
+        start = ((Enemy *)chr->unkae4)->chr->idx;
+    } else {
+        i = 0;
+        start = n - 1;
+    }
+    while (1) {
+        if (chrinfo[i].team != chr->team && !(chrinfo[i].unka9c & 0x10)) return (int)chrinfo[i].prop;
+        if (i == n - 1 && start != i) {
+            i = 0;
+        } else {
+            if (i == start) break;
+            i++;
+        }
+    }
+    return 0;
+}
 __asm__(".include \"asm/fn/enemyChooseDefendPad.s\"");
 int enemyOnPad(Enemy *e, int pad) {
     int i;
@@ -205,7 +233,29 @@ int enemyOnPad(Enemy *e, int pad) {
     return 0;
 }
 __asm__(".include \"asm/fn/enemyReselectTarget.s\"");
-__asm__(".include \"asm/fn/enemyGetTargetPad.s\"");
+int enemyGetTargetPad(Enemy *e) {
+    EnemyChr *chr = e->chr;
+    Enemy *target;
+    int pad = -1;
+    if (curgameparms[18] == 1 && chr->unk1e4) return chr->nextpad;
+    target = (Enemy *)chr->unkae4;
+    switch (target->unk8) {
+    case 64: /* For prop types 64 and 256 the pointer at 352 is not a chr: words 9 and 25 hold a pad (struct unconfirmed). */
+        if (!chr->unk1e4) pad = ((int *)target->chr)[9];
+        else pad = chr->nextpad;
+        break;
+    case 1:
+        if (curgameparms[18] == 6) pad = bases[currentbase].unk0;
+        break;
+    case 8:
+        pad = target->chr->pad;
+        break;
+    case 256:
+        pad = ((int *)target->chr)[25];
+        break;
+    }
+    return pad;
+}
 int selectDrop(Enemy *e) {
     EnemyChr *chr = e->chr;
     int i;
@@ -337,7 +387,7 @@ void enemyFromSleepToAwake(Enemy *e) {
         chr->unkae4 = (int)chrinfo[0].prop;
         chr->unkaa0 = prev;
     } else {
-        int target = suggestTarget(e, players->unk180, 0);
+        int target = suggestTarget(e, (int)players->unk180, 0);
         e->flags10 &= ~0x80U;
         chr->unkae4 = target;
         if (chr->unkaa4 & 0x0069c000) {
@@ -539,6 +589,34 @@ EnemySpawn *enemyGetPadProp(int pad) {
     }
     return 0;
 }
-__asm__(".include \"asm/fn/checkCoopTarget.s\"");
+int checkCoopTarget(Enemy *e) {
+    EnemyChr *chr = e->chr;
+    int target;
+    if (curgameparms[18] == 7 || (curgameparms[18] == 6 && lvlevelnum == 8)) {
+        target = chr->unkae4;
+        if (target && ((Enemy *)target)->unk8 == 8 && chr->unkad4 == 0
+#ifndef VERSION_US_1_1
+            && (chr->unka90 & 0x4000)
+#endif
+        ) {
+            if (((Enemy *)target)->chr->idx == 0) {
+                if (chrinfo[1].unka94 != 32) {
+#ifndef VERSION_US_1_1
+                    chr->unka90 &= ~0x4000;
+#endif
+                    return (int)players[1].unk180;
+                }
+            } else {
+                if (chrinfo[0].unka94 != 32) {
+#ifndef VERSION_US_1_1
+                    chr->unka90 &= ~0x4000;
+#endif
+                    return (int)players[0].unk180;
+                }
+            }
+        }
+    }
+    return chr->unkae4;
+}
 
 __asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");

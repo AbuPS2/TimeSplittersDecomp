@@ -123,7 +123,28 @@ __asm__(
 __asm__(".include \"asm/data/mapmaker/mm_main.c.0/rodata.s\"");
 __asm__(".include \"asm/data/mapmaker/mm_main.c.0/lit4.s\"");
 
-__asm__(".include \"asm/fn/mmCheckObject.s\"");
+MmObj *mmCheckObject(int x, int z) {
+    MmObj *obj;
+    MmTileDef *def;
+    int dx, dz;
+    u32 w, h;
+    for (obj = mapobjects; obj; obj = obj->next) {
+        if (obj->unk0 != 1) continue;
+        def = obj->defs[obj->dir];
+        if ((u32)(editlevel - obj->level) >= def->numlevels) continue;
+        w = def->w << 21;
+        h = def->h << 21;
+        dx = x - obj->x;
+        if ((u32)dx < w) {
+            dz = z - obj->z;
+            if ((u32)dz < h) {
+                if (def->cells[(dz >> 21) * def->w + (dx >> 21)]) break;
+            }
+        }
+    }
+    return obj;
+}
+
 __asm__(".include \"asm/fn/mmCellBits.s\"");
 __asm__(".include \"asm/fn/mmObjectUnderCursor.s\"");
 __asm__(".include \"asm/fn/mmCheckPlacement.s\"");
