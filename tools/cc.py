@@ -231,9 +231,12 @@ def gp_rel_la(lines):
 def r5900_mult(line):
     """The three operand mult, multu, mult1 and multu1 and the pipe 1 div1, divu1, mflo1, mfhi1, mtlo1 and mthi1 of the R5900 need its architecture in the GNU assembler.
     Only that line is assembled for it, so no nop follows mtc1 and mflo. The Sony assembler writes break N in
-    the second code field."""
+    the second code field.
+    The compiler writes div and divu as div $0,rs,rt. For mips4 the GNU assembler puts nops between mflo or mfhi
+    and a div that comes within two instructions. The R5900 needs none, and the programs never have a nop there
+    (54 mflo or mfhi to div or mult pairs in us-2.0, 54 in eu), so these are assembled for it too."""
     if re.match(r"^\s*(mult|multu)1?\t\$\w+,\$\w+,\$\w+$", line) or re.match(
-            r"^\s*(div|divu)1\t|^\s*(mflo|mfhi|mtlo|mthi)1\t|^\s*c\.\w+\.s\t", line):
+            r"^\s*(div|divu)1\t|^\s*(div|divu)\t\$0,|^\s*(mflo|mfhi|mtlo|mthi)1\t|^\s*c\.\w+\.s\t", line):
         return "\t.set\tpush\n\t.set\tarch=r5900\n%s\n\t.set\tpop" % line
     return line
 

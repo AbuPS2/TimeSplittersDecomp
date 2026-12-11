@@ -139,6 +139,12 @@ class MultiVersionHelpers(unittest.TestCase):
         self.assertIn(".set\tarch=r5900", r5900_mult("\tmultu1\t$sp,$4,$ra"))
         self.assertEqual(r5900_mult("\tmult\t$4,$3"), "\tmult\t$4,$3")
 
+    def test_r5900_mult_wraps_three_operand_div(self):
+        self.assertIn(".set\tarch=r5900", r5900_mult("\tdiv\t$0,$3,$10"))
+        self.assertIn(".set\tarch=r5900", r5900_mult("\tdivu\t$0,$2,$7"))
+        self.assertEqual(r5900_mult("\tdiv.s\t$f0,$f2,$f4"), "\tdiv.s\t$f0,$f2,$f4")
+        self.assertEqual(r5900_mult("\tdiv\t$2,$3,$4"), "\tdiv\t$2,$3,$4")
+
     def test_gp_rel_la_rewrites_small_extern_to_addiu(self):
         lines = ["\t.extern foo, 4", "\t.section .sdata", "bar:", "\t.text", "\tla\t$4,foo", "\tla\t$6,bar", "\tla\t$5,big"]
         self.assertEqual(
