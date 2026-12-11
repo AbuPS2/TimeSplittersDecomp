@@ -68,9 +68,11 @@ void creditsTextReset(void);
 void creditsRestartTunnel(void);
 void creditsTextTick(void);
 #else
+typedef struct { int unk0; int unk4; int unk8; int type; short id; short pad12; float wait; float time; } LocalizedCreditsTextEntry;
+extern LocalizedCreditsTextEntry creditsText[];
 extern const char **languages[];
 extern int cur_language;
-CreditsTextEntry creditsText[183] __attribute__((section(".data"))) = {
+CreditsTextEntry creditsTextData[183] __asm__("creditsText") __attribute__((section(".data"))) = {
 	{0x00000000, 0x00000000, 0x00000000, 0x00000004, 0x00000000, 0.0f, 0.0f},
 	{0x00000004, 0x80808080, 0x00000080, 0x00000002, 0x000001f2, 0.0f, 0.0f},
 	{0x0000003c, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0.0f, 0.0f},
@@ -399,19 +401,23 @@ void creditsTick(void)
 	creditsTextTick();
 }
 
-#ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/fx/credits.c.0/lit4.0004_0030.s\"");
-__asm__(".include \"asm/fn/creditsGfx.s\"");
-#else
 void creditsGfx(void)
 {
+#ifdef VERSION_US_1_1
+	extern int blur __asm__("blur.123");
+#else
 	static int blur = 88;
+#endif
 	dlSetClip(window.x0, window.y0, window.x1, window.y1);
 	creditsBgGfx();
 	creditsTextGfx();
 	ipMotionBlur(blur);
 	if (creditstime < 1.9f) {
+#ifdef VERSION_US_1_1
+		dlSetBlend(2);
+#else
 		dlSetBlend(1);
+#endif
 #ifdef VERSION_EU
 		dlFillRectangle(0, 0, 640, 256, 127);
 #else
@@ -420,6 +426,9 @@ void creditsGfx(void)
 	}
 }
 
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/fx/credits.c.0/lit4.0008_0030.s\"");
+#else
 int creditsTextIndex __attribute__((section(".sdata"))) = 0;
 int creditsPageSize __attribute__((section(".sdata"))) = 0;
 float creditsStartPos __attribute__((section(".sdata"))) = 0.0f;
@@ -546,12 +555,14 @@ void creditsTextReset(void)
 }
 __asm__(".include \"asm/fn/creditsTextTick.s\"");
 __asm__(".include \"asm/fn/creditsCalcTextWave.s\"");
-#ifdef VERSION_US_1_1
 void creditsTextGfx(void)
 {
 	int x;
 	int y;
 	int i;
+#ifndef VERSION_US_1_1
+	const char **language;
+#endif
 	dlSetDitherMatrix(0);
 	if (creditspagetime < creditswaittime) {
 		return;
@@ -565,7 +576,12 @@ void creditsTextGfx(void)
 			int tx;
 			const char *str;
 			textSelect(creditsText[i].unk0);
+#ifdef VERSION_US_1_1
 			str = (const char *)creditsText[i].id;
+#else
+			language = languages[cur_language];
+			str = language[creditsText[i].id];
+#endif
 			switch (creditsText[i].type) {
 			case 1:
 				tx = 64;
@@ -587,9 +603,6 @@ void creditsTextGfx(void)
 		i++;
 	}
 }
-#else
-__asm__(".include \"asm/fn/creditsTextGfx.s\"");
-#endif
 
 #ifndef VERSION_US_1_1
 #ifdef VERSION_EU

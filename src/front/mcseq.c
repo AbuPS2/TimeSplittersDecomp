@@ -48,7 +48,7 @@ extern unsigned int mcseq_flags;
 extern int mcseq_msgflags;
 extern int mcseq_windowopened;
 extern char *mcseq_title;
-extern int mcseq_titleact;
+extern char *mcseq_titleact;
 extern char *mcseq_msg;
 extern char *mcseq_msg2;
 extern int mcseq_pollcount;
@@ -155,12 +155,57 @@ __asm__(
 	"\t.popsection\n"
 );
 
-__asm__(
-	".pushsection .text,\"ax\",@progbits\n"
-	"\t.include \"asm/fn/mcseqLoad.s\"\n"
-	"\t.include \"asm/fn/mcseqSave.s\"\n"
-	"\t.popsection\n"
-);
+void mcseqLoad(int user, char *title, char *activeTitle, const char *filename,
+	       void *buffer, int length, int seek)
+{
+	mcseq_user = user;
+	mcseq_extras = 0;
+	mcseq_controller = 0;
+	mcseq_action = 0;
+	strcpy(mcseq_filename, filename);
+	mcseq_buffer = buffer;
+	mcseq_length = length;
+	mcseq_flags &= 6;
+	mcseq_seek = seek;
+	mcseq_state = 4;
+	if (title) {
+		mcseq_title = title;
+		if (activeTitle) {
+			title = activeTitle;
+		}
+		mcseq_titleact = title;
+		if (!*(unsigned char *)&mcseq_windowopened) {
+			mcseqWindowOpen();
+			frontPageSet(front->numpages, &mcseq_page);
+		}
+	}
+}
+
+void mcseqSave(int user, char *title, char *activeTitle, const char *filename,
+	       void *buffer, int length, int seek)
+{
+	mcseq_user = user;
+	mcseq_action = 1;
+	mcseq_extras = 0;
+	mcseq_controller = 0;
+	strcpy(mcseq_filename, filename);
+	mcseq_buffer = buffer;
+	mcseq_length = length;
+	mcseq_flags &= 6;
+	mcseq_seek = seek;
+	mcseq_state = 4;
+	if (title) {
+		mcseq_title = title;
+		if (activeTitle) {
+			title = activeTitle;
+		}
+		mcseq_titleact = title;
+		if (!*(unsigned char *)&mcseq_windowopened) {
+			mcseqWindowOpen();
+			frontPageSet(front->numpages, &mcseq_page);
+		}
+	}
+}
 
 void mcseqController(int c) {
 	mcseq_controller = c;
