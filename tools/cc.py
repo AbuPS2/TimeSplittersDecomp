@@ -35,10 +35,10 @@ def reads(i, reg):
 
 
 def hazards(body):
-    """The Sony assembler puts nops where an instruction reads a register at once after a coprocessor load or a
-    move from the coprocessor: one after mfc1. Loads with lwc1, li.s and l.s get none. The GNU assembler for mips4
-    puts none. When the delay slot of j or jr reads the loaded register, the Sony assembler moves it ahead of the
-    jump and leaves a nop in the slot."""
+    """The Sony assembler puts a nop between mfc1 and a branch or jump that reads the moved register at once. Any
+    other instruction reads it with no nop between. Loads with lwc1, li.s and l.s get none. The GNU assembler for
+    mips4 puts none. When the delay slot of j or jr reads the loaded register, the Sony assembler moves it ahead of
+    the jump and leaves a nop in the slot."""
     out = list(body)
     n = len(out) - 1
     while n >= 0:
@@ -57,7 +57,7 @@ def hazards(body):
             if idx:
                 k1 = insn(out[idx[0]])
                 k2 = insn(out[idx[1]]) if len(idx) > 1 else None
-                if reads(k1, reg):
+                if BRANCH.match(k1[0]) and reads(k1, reg):
                     out[idx[0]:idx[0]] = ["\tnop"] * want
                 elif k2 and BRANCH.match(k1[0]) and k1[0] in ("j", "jr") and reads(k2, reg):
                     d, br = out[idx[1]], out[idx[0]]
@@ -99,12 +99,18 @@ def compare_nops(body):
 
 
 def div_nops(body):
-    """A move to or from the coprocessor in a delay slot goes ahead of the jump with a nop in the slot.
+    """A move to or from the coprocessor in a delay slot goes ahead of the jump with a nop in the slot. That holds
+    only in .set noreorder, where the compiler fills the slot itself. After a branch in .set reorder the move is the
+    next instruction, not the slot, and the Sony assembler leaves it after the branch with a nop in the slot.
     The Sony assembler puts two nops before every div.s and sqrt.s. When one fills the delay slot of a call,
     it moves it ahead of the call behind the two nops and the instruction before the call takes the slot."""
     out = []
+    reorder = True
     n = 0
     while n < len(body):
+        m = re.match(r"^\.set\s+(no)?reorder$", body[n].strip())
+        if m:
+            reorder = not m.group(1)
         i = insn(body[n])
         if i and i[0] in ("jal", "jalr", "j", "jr") and n + 1 < len(body):
             d = insn(body[n + 1])
@@ -124,7 +130,7 @@ def div_nops(body):
                 out += ["\tnop", "\tnop", body[n + 1], body[n], prev]
                 n += 2
                 continue
-        if i and BRANCH.match(i[0]) and n + 1 < len(body):
+        if not reorder and i and BRANCH.match(i[0]) and n + 1 < len(body):
             d = insn(body[n + 1])
             if d and d[0] in ("mtc1", "mfc1"):
                 out += [body[n + 1], body[n], "\tnop"]

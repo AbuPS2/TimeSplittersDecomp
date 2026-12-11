@@ -5,7 +5,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from cc import div_nops, gp_rel_la, lis_slots, lui_constant, r5900_mult  # noqa: E402
+from cc import div_nops, gp_rel_la, hazards, lis_slots, lui_constant, r5900_mult  # noqa: E402
 from elf import find_rom  # noqa: E402
 from report import active_source  # noqa: E402
 from split import code_words, data_asm, function_asm, vu_words  # noqa: E402
@@ -151,9 +151,33 @@ class MultiVersionHelpers(unittest.TestCase):
         lines = ["\tmfc1\t$4,$f0", "\tjal\tfoo"]
         self.assertEqual(div_nops(lines), ["\tmfc1\t$4,$f0", "\t.set\tnoreorder", "\tjal\tfoo", "\tnop", "\t.set\treorder"])
 
+    def test_div_nops_moves_mtc1_out_of_a_noreorder_branch_slot(self):
+        lines = ["\t.set\tnoreorder", "\tbeq\t$3,$0,$L9", "\tmtc1\t$2,$f0", "\t.set\treorder"]
+        self.assertEqual(div_nops(lines), ["\t.set\tnoreorder", "\tmtc1\t$2,$f0", "\tbeq\t$3,$0,$L9", "\tnop",
+                                           "\t.set\treorder"])
+
+    def test_div_nops_leaves_mtc1_after_a_reorder_branch(self):
+        lines = ["\t.set\treorder", "\tbeq\t$3,$0,$L9", "\tmtc1\t$2,$f0", "\tcvt.s.w\t$f0,$f0"]
+        self.assertEqual(div_nops(lines), lines)
+
     def test_div_nops_pads_sqrt_s_with_two_nops(self):
         lines = ["\tadd.s\t$f0,$f1,$f2", "\tsqrt.s\t$f0,$f0"]
         self.assertEqual(div_nops(lines), ["\tadd.s\t$f0,$f1,$f2", "\tnop", "\tnop", "\tsqrt.s\t$f0,$f0"])
+
+
+class Hazards(unittest.TestCase):
+    def test_puts_nop_between_mfc1_and_branch_that_reads_it(self):
+        lines = ["\tmfc1\t$2,$f0", "\tbne\t$18,$2,$L5"]
+        self.assertEqual(hazards(lines), ["\tmfc1\t$2,$f0", "\tnop", "\tbne\t$18,$2,$L5"])
+
+    def test_leaves_mfc1_before_other_readers_alone(self):
+        for reader in ("\tandi\t$2,$2,0x7ff", "\tsw\t$2,252($16)", "\tmult\t$2,$2,$20"):
+            lines = ["\tmfc1\t$2,$f0", reader]
+            self.assertEqual(hazards(lines), lines)
+
+    def test_leaves_mfc1_before_branch_that_does_not_read_it_alone(self):
+        lines = ["\tmfc1\t$2,$f0", "\tbne\t$3,$0,$L5"]
+        self.assertEqual(hazards(lines), lines)
 
 
 class LiSSlots(unittest.TestCase):

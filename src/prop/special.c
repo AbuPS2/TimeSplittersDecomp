@@ -53,9 +53,9 @@ void propDelete(SpecialProp *p);
 __asm__(".include \"asm/data/prop/special.c.0/data.s\"");
 __asm__(".include \"asm/data/prop/special.c.0/rodata.s\"");
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/prop/special.c.0/lit4.0000_00e8.s\"");
+__asm__(".include \"asm/data/prop/special.c.0/lit4.0000_00bc.s\"");
 #else
-__asm__(".include \"asm/data/prop/special.c.0/lit4.0000_00e4.s\"");
+__asm__(".include \"asm/data/prop/special.c.0/lit4.0000_00b8.s\"");
 #endif
 
 /* Anchor the existing literals to .sdata so GNU as emits GP-relative loads. */
@@ -239,17 +239,28 @@ extern const float bigshipRate;
 extern const float bigshipPhaseScale;
 extern const float bigshipAmplitude;
 
-/* The compatibility pass adds a delay after mfc1 that these R5900 casts do not need. */
-__asm__(".macro nop\n.endm");
-
 void outerwheelsPropTick(SpecialProp *p) {
     float phase = (float)gameframe * outerWheelRate * outerWheelPhaseScale;
     float base = p->baseY + outerWheelHeight;
     int index = (int)(phase + 0.5f) & 2047;
     p->y = base + g_SinTable[index] * outerWheelAmplitude;
 }
-__asm__(".purgem nop");
-__asm__(".include \"asm/fn/innerwheelsPropTick.s\"");
+void innerwheelsPropTick(SpecialProp *p) {
+    float y = p->baseY;
+    float t = gameframe * 2.5f;
+    float ay = y;
+    float sign = 1.0f;
+    if (y < 0.0f) {
+        ay = -y;
+        sign = -1.0f;
+    }
+    p->y = y + g_SinTable[(int)((ay * 3.5f + t * 0.05f) * 325.94931f + 0.5f) & 2047] * 0.2f * sign;
+}
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/prop/special.c.0/lit4.00c8_00e8.s\"");
+#else
+__asm__(".include \"asm/data/prop/special.c.0/lit4.00c4_00e4.s\"");
+#endif
 __asm__(".include \"asm/fn/spaceship1PropTick.s\"");
 void spaceship2PropTick(SpecialProp *p) {
     p->x = p->baseX + g_SinTable[(int)(gameframe * 0.005f * 325.94931f + 0.5f) & 2047] * 3.0f;
@@ -261,7 +272,6 @@ __asm__(".include \"asm/data/prop/special.c.0/lit4.00f8_0144.s\"");
 #else
 __asm__(".include \"asm/data/prop/special.c.0/lit4.00f4_0140.s\"");
 #endif
-__asm__(".macro nop\n.endm");
 void spaceship3PropTick(SpecialProp *p) {
     float phase = (float)gameframe * spaceship3Rate * spaceship3PhaseScale;
     int index = (int)(phase + 0.5f) & 2047;
@@ -273,7 +283,6 @@ void bigshipPropTick(SpecialProp *p) {
     int index = (int)(phase + 0.5f) & 2047;
     p->y = p->baseY + g_SinTable[index] * bigshipAmplitude;
 }
-__asm__(".purgem nop");
 __asm__(".include \"asm/fn/greenthingPropTick.s\"");
 __asm__(".include \"asm/fn/waterfallPropTick.s\"");
 __asm__(".include \"asm/fn/hologramPropTick.s\"");
