@@ -89,9 +89,7 @@ int *lvGetLevelChrTypeNums(int level) {
 }
 
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/lv/lvsetup.c.0/rodata.0270_0460.s\"");
-#else
-__asm__(".include \"asm/data/lv/lvsetup.c.0/rodata.0200_03b0.s\"");
+__asm__(".include \"asm/data/lv/lvsetup.c.0/rodata.0270_02b0.s\"");
 #endif
 __asm__(".include \"asm/fn/lvGetChrTypeNumFromSetup.s\"");
 __asm__(".include \"asm/fn/lvGetGunComboNums.s\"");
@@ -107,7 +105,114 @@ int lvIsValidGunCombo(int combo, int a1) {
     return 0;
 }
 
-__asm__(".include \"asm/fn/lvGetARCADESetup.s\"");
+extern unsigned char setup_industrial_arcade[];
+extern unsigned char setup_village_arcade[];
+extern unsigned char setup_mansion_arcade[];
+extern unsigned char setup_planet_arcade[];
+extern unsigned char setup_compound_arcade[];
+extern unsigned char setup_streets_arcade[];
+extern unsigned char setup_future_arcade[];
+extern unsigned char setup_site_dm[];
+extern unsigned char setup_scifi_arcade[];
+extern unsigned char setup_bank_arcade[];
+extern unsigned char setup_graveyard_arcade[];
+extern unsigned char setup_spaceship_arcade[];
+extern unsigned char setup_mall_arcade[];
+extern unsigned char setup_chinese_arcade[];
+extern unsigned char setup_lab_arcade[];
+extern unsigned char setup_docks_arcade[];
+extern unsigned char setup_ron_ls[];
+extern unsigned char setup_tomb_arcade[];
+extern unsigned char setup_launch_arcade[];
+extern unsigned char setup_tech_arcade[];
+extern unsigned char setup_tileset[];
+
+void *lvGetARCADESetup(int level) {
+    void *setup = 0;
+
+    switch (level) {
+    case 1:
+        setup = setup_prison;
+        break;
+    case 5:
+        setup = setup_industrial_arcade;
+        break;
+    case 2:
+        setup = setup_village_arcade;
+        break;
+    case 8:
+        setup = setup_mansion_arcade;
+        break;
+    case 9:
+        setup = setup_planet_arcade;
+        break;
+    case 10:
+        setup = setup_compound_arcade;
+        break;
+    case 11:
+        setup = setup_streets_arcade;
+        break;
+    case 12:
+        setup = setup_future_arcade;
+        break;
+    case 13:
+        setup = setup_site_dm;
+        break;
+    case 14:
+        setup = setup_scifi_arcade;
+        break;
+    case 15:
+        setup = setup_bank_arcade;
+        break;
+    case 16:
+        setup = setup_graveyard_arcade;
+        break;
+    case 17:
+        setup = setup_spaceship_arcade;
+        break;
+    case 18:
+        setup = setup_mall_arcade;
+        break;
+    case 21:
+        setup = setup_chinese_arcade;
+        break;
+    case 22:
+        setup = setup_lab_arcade;
+        break;
+    case 24:
+        setup = setup_docks_arcade;
+        break;
+    case 25:
+        setup = setup_ron_ls;
+        break;
+    case 26:
+        setup = setup_tomb_arcade;
+        break;
+    case 27:
+        setup = setup_launch_arcade;
+        break;
+    case 28:
+        setup = setup_tech_arcade;
+        break;
+    case 100:
+        setup = setup_tileset;
+        break;
+    case 101:
+    case 102:
+    case 103:
+    case 104:
+    case 105:
+        break;
+    }
+    return setup;
+}
+
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/lv/lvsetup.c.0/rodata.0454_0460.s\"");
+#else
+__asm__(".include \"asm/data/lv/lvsetup.c.0/rodata.03a4_03b0.s\"");
+#endif
+
 extern unsigned char setup_industrial_1up[];
 extern unsigned char setup_village_1up[];
 extern unsigned char setup_mansion_1up[];

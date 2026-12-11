@@ -808,9 +808,98 @@ void bgPortalCalcOutCode(BgClipVertex *v) {
         v->code |= 2;
     }
 }
-__asm__(".include \"asm/fn/bgPortalPlaneClip.s\"");
+
+typedef struct {
+    BgClipVertex *vertices[20];
+    int count;
+} BgClipPolygon;
+
+extern BgClipVertex *tpd;
+extern int freepointindex;
+
+void bgPortalPlaneClip(const BgClipPolygon *input, BgClipPolygon *output,
+                       int axis, int mask, float axisScale, float wScale) {
+    int i;
+
+    if (input->count > 0) {
+        output->count = 0;
+        i = 0;
+        if (i < input->count) {
+            unsigned int axisOffset = axis * sizeof(float);
+            do {
+                BgClipVertex *first = input->vertices[i];
+                BgClipVertex *second = input->vertices[i + 1];
+
+                if ((first->code & mask) != (second->code & mask)) {
+                    float firstSide = axisScale * *(float *)((unsigned int)first + axisOffset) + first->w * wScale;
+                    float secondSide = axisScale * *(float *)((unsigned int)second + axisOffset) + second->w * wScale;
+                    BgClipVertex *crossing = &tpd[freepointindex++];
+                    float part;
+
+                    output->vertices[output->count++] = crossing;
+                    part = firstSide / (firstSide - secondSide);
+                    crossing->x = first->x + part * (second->x - first->x);
+                    crossing->y = first->y + part * (second->y - first->y);
+                    crossing->z = first->z + part * (second->z - first->z);
+                    crossing->w = first->w + part * (second->w - first->w);
+                    bgPortalCalcOutCode(crossing);
+                }
+                if (!(second->code & mask)) {
+                    output->vertices[output->count++] = second;
+                }
+            } while (++i < input->count);
+        }
+        output->vertices[output->count] = output->vertices[0];
+    }
+}
+
 __asm__(".include \"asm/fn/bgPortalCalcPos.s\"");
-__asm__(".include \"asm/fn/bgPortalTick.s\"");
+
+typedef float BgPortalMatrix[4][4];
+
+typedef struct {
+    unsigned char pad00[896];
+    int viewRoom;
+    int fallbackRoom;
+    unsigned char pad388[856];
+    BgPortalMatrix *viewMatrix;
+    BgPortalMatrix *projectionMatrix;
+} BgPortalView;
+
+void sceVu0MulMatrix(BgPortalMatrix out, const BgPortalMatrix first, const BgPortalMatrix second);
+void bgPortalCalcRoomDepth(int room, int depth);
+void bgRoomCalcClip(int room);
+void bgPortalCalcPos(int room, BgPortalMatrix matrix);
+
+void bgPortalTick(void) {
+    BgPortalMatrix matrix;
+    BgPortalView *view = (BgPortalView *)currentplayer;
+    int startRoom = view->viewRoom;
+    int clear;
+    int depth;
+
+    if (startRoom == 0) {
+        startRoom = view->fallbackRoom;
+    }
+    sceVu0MulMatrix(matrix, *view->viewMatrix, *view->projectionMatrix);
+    bgPortalCalcInit();
+    bgPortalCalcBackFace(startRoom);
+    for (clear = 0; clear < bgNumRooms; clear++) {
+        ((int *)roomstack)[clear + 1] = 0;
+    }
+    bgPortalCalcRoomDepth(startRoom, 0);
+
+    for (depth = 0; depth <= maxlevel[*currentplayer]; depth++) {
+        int room;
+        for (room = 1; room < bgNumRooms + 1; room++) {
+            if (roomdata[*currentplayer][room].level == depth) {
+                bgRoomCalcClip(room);
+                bgPortalCalcPos(room, matrix);
+            }
+        }
+    }
+}
+
 void bgPortalGfx(void) {
 }
 
@@ -842,7 +931,72 @@ __asm__(".include \"asm/fn/bgGlassGfxRoom.s\"");
 __asm__(".include \"asm/fn/bgPortalCrossed.s\"");
 __asm__(".include \"asm/fn/bgLineTest.s\"");
 __asm__(".include \"asm/fn/bgHittestDistGlass.s\"");
-__asm__(".include \"asm/fn/bgSmashGlass.s\"");
+
+typedef struct {
+    float position[3];
+    unsigned char pad0c[28];
+} BgSmashVertex;
+
+typedef struct {
+    float hp;
+    int texture;
+    int material;
+    int pad0c;
+    BgSmashVertex vertices[4];
+    unsigned char padb0[16];
+    unsigned int flags;
+} BgSmashPane;
+
+unsigned int newrnd(void);
+int soundStart(int sound, float *position);
+void particleNewGlass(int mode, unsigned int flags, int texture, int material,
+                      const BgSmashVertex *first, const BgSmashVertex *second,
+                      const BgSmashVertex *third, const BgSmashVertex *fourth,
+                      const float uv[2], const float direction[3], int room,
+                      const float normal[3], float intensity);
+
+void bgSmashGlass(BgSmashPane *pane, const float position[3], const float normal[3],
+                  const float direction[3], int room, float intensity) {
+    int sound = newrnd() & 3;
+    BgSmashVertex *corner = &pane->vertices[0];
+    float edgeA[3];
+    float edgeB[3];
+    float offset[3];
+    float uv[2];
+
+    edgeA[0] = pane->vertices[0].position[0] - pane->vertices[1].position[0];
+    edgeA[1] = pane->vertices[0].position[1] - pane->vertices[1].position[1];
+    edgeA[2] = pane->vertices[0].position[2] - pane->vertices[1].position[2];
+    edgeB[0] = pane->vertices[2].position[0] - pane->vertices[1].position[0];
+    edgeB[1] = pane->vertices[2].position[1] - pane->vertices[1].position[1];
+    edgeB[2] = pane->vertices[2].position[2] - pane->vertices[1].position[2];
+    offset[0] = position[0] - pane->vertices[1].position[0];
+    offset[1] = position[1] - pane->vertices[1].position[1];
+    offset[2] = position[2] - pane->vertices[1].position[2];
+    uv[0] = (edgeA[0] * offset[0] + edgeA[1] * offset[1] + edgeA[2] * offset[2]) /
+            (edgeA[0] * edgeA[0] + edgeA[1] * edgeA[1] + edgeA[2] * edgeA[2]);
+    uv[1] = (edgeB[0] * offset[0] + edgeB[1] * offset[1] + edgeB[2] * offset[2]) /
+            (edgeB[0] * edgeB[0] + edgeB[1] * edgeB[1] + edgeB[2] * edgeB[2]);
+    particleNewGlass(0, pane->flags, ((int (*)[4])leveltextures)[pane->texture][0], pane->material,
+                     &pane->vertices[1], corner, &pane->vertices[2], &pane->vertices[3],
+                     uv, direction, room, normal, intensity);
+    pane->hp = -60.0f;
+    switch (sound) {
+    case 0:
+        soundStart(201, corner->position);
+        break;
+    case 1:
+        soundStart(202, corner->position);
+        break;
+    case 2:
+        soundStart(203, corner->position);
+        break;
+    case 3:
+        soundStart(204, corner->position);
+        break;
+    }
+}
+
 __asm__(".include \"asm/fn/bgGlassSwipeTestRoom.s\"");
 __asm__(".include \"asm/fn/bgGlassMoveTestRoom.s\"");
 __asm__(".include \"asm/fn/bgGlassLineTestRoom.s\"");

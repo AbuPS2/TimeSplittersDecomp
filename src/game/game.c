@@ -256,9 +256,9 @@ int gameModeDisplayRank(void) {
 }
 
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/game/game.c.0/rodata.018c_02f0.s\"");
+__asm__(".include \"asm/data/game/game.c.0/rodata.018c_0190.s\"");
 #else
-__asm__(".include \"asm/data/game/game.c.0/rodata.007c_0140.s\"");
+__asm__(".include \"asm/data/game/game.c.0/rodata.007c_0080.s\"");
 #endif
 
 int UnlockCombo(void) {
@@ -270,7 +270,89 @@ int UnlockCombo2(void) {
 }
 
 __asm__(".include \"asm/fn/gameStatusUpdated.s\"");
-__asm__(".include \"asm/fn/gameEndLevelSound.s\"");
+void musicSetVol(int volume, int immediate);
+int soundDelayStartEx(int sound, float *position, int volume, int delay);
+int soundStart(int sound, float *position);
+
+void gameEndLevelSound(void) {
+    int sound = -1;
+
+    if (curgameparms.gametype == 7 || (curgameparms.flags & 0x20) ||
+        curgameparms.gametype == 4 || curgameparms.gametype == 6) {
+        switch (lvlevelnum) {
+        case 23:
+            sound = (curgameparms.flags & 0x10000000) ? 77 : 78;
+            break;
+        case 21:
+            sound = (curgameparms.flags & 0x10000000) ? 73 : 74;
+            break;
+        case 14:
+            sound = (curgameparms.flags & 0x10000000) ? 63 : 64;
+            break;
+        case 2:
+            sound = (curgameparms.flags & 0x10000000) ? 47 : 48;
+            break;
+        case 5:
+            sound = (curgameparms.flags & 0x10000000) ? 49 : 50;
+            break;
+        case 9:
+            sound = (curgameparms.flags & 0x10000000) ? 53 : 54;
+            break;
+        case 8:
+            sound = (curgameparms.flags & 0x10000000) ? 51 : 52;
+            break;
+        case 24:
+            sound = (curgameparms.flags & 0x10000000) ? 79 : 80;
+            break;
+        case 27:
+            sound = (curgameparms.flags & 0x10000000) ? 85 : 86;
+            break;
+        case 26:
+            sound = (curgameparms.flags & 0x10000000) ? 83 : 84;
+            break;
+        case 16:
+            sound = (curgameparms.flags & 0x10000000) ? 67 : 68;
+            break;
+        case 13:
+            sound = (curgameparms.flags & 0x10000000) ? 61 : 62;
+            break;
+        case 11:
+            sound = (curgameparms.flags & 0x10000000) ? 57 : 58;
+            break;
+        case 22:
+            sound = (curgameparms.flags & 0x10000000) ? 75 : 76;
+            break;
+        case 15:
+            sound = (curgameparms.flags & 0x10000000) ? 65 : 66;
+            break;
+        case 17:
+            sound = (curgameparms.flags & 0x10000000) ? 69 : 70;
+            break;
+        case 18:
+            sound = (curgameparms.flags & 0x10000000) ? 71 : 72;
+            break;
+        case 10:
+            sound = (curgameparms.flags & 0x10000000) ? 55 : 56;
+            break;
+        case 12:
+            sound = (curgameparms.flags & 0x10000000) ? 59 : 60;
+            break;
+        }
+    }
+    if (sound >= 0) {
+        musicSetVol(0, 1);
+        soundDelayStartEx(sound, 0, 5, 0);
+    } else {
+        soundStart(222, 0);
+    }
+}
+
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/game/game.c.0/rodata.01f8_02f0.s\"");
+#else
+__asm__(".include \"asm/data/game/game.c.0/rodata.00e8_0140.s\"");
+#endif
+
 
 void gameLevelRestart(void) {
     restart = 1;
