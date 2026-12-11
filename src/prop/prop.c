@@ -66,11 +66,12 @@ typedef struct Prop {
     float pos[3];
     float fpos[3];
     unsigned char pad48[20];
-    int unk5c;
+    float unk5c;
     float roll;
     unsigned char pad64[40];
     int mode;
-    unsigned char pad90[44];
+    int rooms[10];
+    int numRooms;
     struct Prop *attached;
     int attachUnk1;
     int attachUnk2;
@@ -172,6 +173,8 @@ void nullOverridePointers(Prop *p);
 void sceVu0UnitMatrix(float *m);
 int soundStart(int sound, float *pos);
 void propSetRoom(Prop *p);
+int bgRoomGetLevel(int room);
+int isroomvisible(int room);
 void *memAlloc(int size, int align);
 int propNumBallelsNotBlownUp(void);
 int isRoomVisibleByAnyPlayer(int room);
@@ -182,6 +185,12 @@ void specialfxNewSpawn(int type, float *pos, int rnd, int a3, Prop *p);
 extern int viewbg;
 extern Prop *p_roomprops[213][100];
 extern int p_numroomprops[214];
+extern Prop *s_PropsDoCollisionsCanPush[300];
+extern Prop *s_PropsDoCollisionsCanNotPush[300];
+extern int s_NumPropsDoCollisionsCanPush;
+extern int s_NumPropsDoCollisionsCanNotPush;
+extern int s_NumDeletedPropsDoCollisionsCanPush;
+extern int s_NumDeletedPropsDoCollisionsCanNotPush;
 
 __asm__(".include \"asm/data/prop/prop.c.0/data.s\"");
 #ifdef VERSION_US_1_1
@@ -363,7 +372,27 @@ int propGetNewExtref(void) {
     return best + 1;
 }
 __asm__(".include \"asm/fn/propDelete.s\"");
-__asm__(".include \"asm/fn/propRemovePropFromCollisionList.s\"");
+void propRemovePropFromCollisionList(Prop *p) {
+    int i;
+
+    if (propDoCollisionsCanPush(p->id)) {
+        for (i = 0; i < s_NumPropsDoCollisionsCanPush; i++) {
+            if (s_PropsDoCollisionsCanPush[i] == p) {
+                s_PropsDoCollisionsCanPush[i] = 0;
+                s_NumDeletedPropsDoCollisionsCanPush++;
+                break;
+            }
+        }
+    } else if (propDoCollisionsCanNotPush(p->id)) {
+        for (i = 0; i < s_NumPropsDoCollisionsCanNotPush; i++) {
+            if (s_PropsDoCollisionsCanNotPush[i] == p) {
+                s_PropsDoCollisionsCanNotPush[i] = 0;
+                s_NumDeletedPropsDoCollisionsCanNotPush++;
+                break;
+            }
+        }
+    }
+}
 int remoteGetPivoteOffset(Prop *p) {
     PropObModel *m = p->ob->model;
     PropPart *part = (PropPart *)m - m->numparts;
@@ -386,7 +415,32 @@ struct Prop *gunNew(void) {
     return propNew();
 }
 __asm__(".include \"asm/fn/propCalcRooms.s\"");
-__asm__(".include \"asm/fn/propSetRoom.s\"");
+void propSetRoom(Prop *p) {
+    int i;
+    int bestRoom;
+    int bestLevel;
+
+    if (p->flags10 & 0x40000000) {
+        return;
+    }
+    if (p->numRooms < 2) {
+        p->room = p->rooms[0];
+        return;
+    }
+    bestRoom = 0;
+    bestLevel = 999;
+    for (i = 0; i < p->numRooms; i++) {
+        int room = p->rooms[i];
+        int level = bgRoomGetLevel(room);
+        if (level < bestLevel && level >= 0 && isroomvisible(room)) {
+            bestLevel = level;
+            bestRoom = room;
+        }
+    }
+    if (bestRoom > 0) {
+        p->room = bestRoom;
+    }
+}
 __asm__(".include \"asm/fn/propUpdate.s\"");
 void propUpdateRooms(void) {
     int i;
@@ -491,7 +545,15 @@ void propSetAttached(Prop *p, Prop *parent, int a2, int a3) {
     p->attached = parent;
     p->room = parent->chr->room;
 }
-__asm__(".include \"asm/fn/propSetMtxRoll.s\"");
+void propSetMtxRoll(Prop *p, PropOb *ob, const float pos[3], float roll, float yaw) {
+    p->roll = roll;
+    p->unk5c = 0.0f;
+    p->fpos[0] = pos[0];
+    p->mode = 4;
+    p->ob->model->unk4 = 1;
+    p->fpos[1] = pos[1];
+    p->fpos[2] = pos[2];
+}
 Prop *propGetNext(Prop *p, int type) {
     int wraps = 0;
     Prop *end = &levelprops[num_props - 1];
