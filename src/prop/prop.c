@@ -22,6 +22,11 @@ typedef struct {
 } DoorData;
 
 typedef struct {
+    unsigned char pad[12];
+    int damageState;
+} DestructibleData;
+
+typedef struct {
     unsigned char pad0[7];
     signed char unk7;
     unsigned char pad8[64];
@@ -58,7 +63,7 @@ typedef struct Prop {
     unsigned int flags;
     PropOb *ob;
     unsigned char pad24[12];
-    int pos[3];
+    float pos[3];
     float fpos[3];
     unsigned char pad48[20];
     int unk5c;
@@ -132,8 +137,14 @@ extern int tmpPickupDataUsed[];
 extern int corpseDataUsed[];
 extern int controlPanelActivated;
 extern int s_PropWallMem[];
+typedef struct PropWall PropWall;
+typedef struct PropFloor PropFloor;
+
 typedef struct {
-    int w0, w1, f0, f1;
+    PropWall **walls;
+    int *wallParts;
+    PropFloor **floors;
+    int *floorParts;
 } PropOrigBounds;
 
 extern PropDef proptable[];
@@ -155,9 +166,11 @@ extern int pickuppos_texnum;
 void propRestartWallMem(void);
 void preloadAddOb(int obnum, int arg);
 void propDelete(Prop *p);
+void propDamage(Prop *p, float damage, Prop *source, const float *pos, int hitPart,
+                int hitType, const float *hitDirection, int damageType, int flags);
 void nullOverridePointers(Prop *p);
 void sceVu0UnitMatrix(float *m);
-void soundStart(int sound, int *pos);
+int soundStart(int sound, float *pos);
 void propSetRoom(Prop *p);
 void *memAlloc(int size, int align);
 int propNumBallelsNotBlownUp(void);
@@ -178,6 +191,11 @@ __asm__(".pushsection .rodata,\"a\",@progbits\n.set pickupPositionTexture, . + 0
 #endif
 __asm__(".include \"asm/data/prop/prop.c.0/rodata.s\"");
 __asm__(".include \"asm/data/prop/prop.c.0/lit4.s\"");
+#ifdef VERSION_US_1_1
+__asm__(".pushsection .sdata,\"aw\",@progbits\n.set propKillDamage, . + 0xe10\n.popsection");
+#else
+__asm__(".pushsection .sdata,\"aw\",@progbits\n.set propKillDamage, . + 0xe00\n.popsection");
+#endif
 __asm__(".include \"asm/data/prop/prop.c.0/sdata.s\"");
 __asm__(".include \"asm/data/prop/prop.c.0/sbss.s\"");
 __asm__(".include \"asm/data/prop/prop.c.0/bss.s\"");
@@ -218,8 +236,19 @@ void *propAllocWallMem(int size) {
         }
     }
 }
-__asm__(".include \"asm/fn/propGetOriginalWalls.s\"");
-__asm__(".include \"asm/fn/propGetOriginalFloors.s\"");
+void propGetOriginalWalls(int propNum, PropWall ***walls, int **parts) {
+    PropWall **originalWalls = PropWallsFloors[propNum].walls;
+    int *originalParts = PropWallsFloors[propNum].wallParts;
+    *walls = originalWalls;
+    *parts = originalParts;
+}
+
+void propGetOriginalFloors(int propNum, PropFloor ***floors, int **parts) {
+    PropFloor **originalFloors = PropWallsFloors[propNum].floors;
+    int *originalParts = PropWallsFloors[propNum].floorParts;
+    *parts = originalParts;
+    *floors = originalFloors;
+}
 
 __asm__(".include \"asm/fn/propDump.s\"");
 __asm__(".include \"asm/fn/propRestart.s\"");
@@ -503,7 +532,14 @@ __asm__(".include \"asm/fn/propMoveTestRoom.s\"");
 __asm__(".include \"asm/fn/propFindFloorHeightRoom.s\"");
 __asm__(".include \"asm/fn/propSwipeTest.s\"");
 __asm__(".include \"asm/fn/propDamage.s\"");
-__asm__(".include \"asm/fn/propKill.s\"");
+extern const float propKillDamage[];
+
+void propKill(Prop *p) {
+    if (p->type == 8) {
+        ((DestructibleData *)p->door)->damageState = 0;
+        propDamage(p, propKillDamage[0], 0, p->pos, -1, 0, 0, 0, 2);
+    }
+}
 int propInPropList(Prop *p) {
     int i;
     for (i = 0; i < num_props; i++) {
