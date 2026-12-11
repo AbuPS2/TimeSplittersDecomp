@@ -1,15 +1,22 @@
 /* TimeSplitters (USA) v2.00, fx/particle.c. */
 
+/* list indexes usedpgroups and usedpgroupSizes; handle is the owner's pointer to the group, which particleFree clears;
+ * link chains groups that are freed together. These field names describe their use and are not from the debug info. */
 typedef struct ParticleList {
-    unsigned char pad0[8];
+    int list;
+    unsigned char pad4[4];
     unsigned int flags;
-    unsigned char padc[16];
+    unsigned char padc[8];
+    struct ParticleList **handle;
+    unsigned char pad18[4];
     float x, y, z;
     unsigned char pad28[4];
     int rate;
     int viewmask;
     float fade;
-    unsigned char pad38[12];
+    unsigned char pad38[4];
+    struct ParticleList *link;
+    struct ParticleList *prev;
     struct ParticleList *next;
 } ParticleList;
 
@@ -23,6 +30,7 @@ typedef struct {
 extern ParticleTex particletextures[];
 extern ParticleList *freepgroups;
 extern ParticleList *usedpgroups[];
+extern int usedpgroupSizes[];
 void preloadAddTexName(char *name, int flag);
 
 typedef struct {
@@ -46,6 +54,7 @@ float particleGetScale(void);
 int ilinkGetNumLocalPlayers(void);
 void *memAlloc(int size, int align);
 void particleRestart(void);
+void enemyRemoveFromExplosionList(ParticleList *p);
 void explosionDamage(int arg4, float *pos, int arg6, float *v936, float *v948, int arg9, float radius);
 
 __asm__(".include \"asm/data/fx/particle.c.0/data.s\"");
@@ -102,7 +111,36 @@ void particleprintsizes(void) {
     }
 }
 #endif
-__asm__(".include \"asm/fn/particleFree.s\"");
+void particleFree(ParticleList *p) {
+    if (p == 0 || p->list == -1) {
+        return;
+    }
+    if (p->list == 12) {
+        enemyRemoveFromExplosionList(p);
+    }
+    if (p->handle != 0) {
+        *p->handle = 0;
+    }
+    p->handle = 0;
+    if (p->next != 0) {
+        p->next->prev = p->prev;
+    }
+    if (p->prev != 0) {
+        p->prev->next = p->next;
+    }
+    if (p->prev == 0) {
+        usedpgroups[p->list] = p->next;
+    }
+    usedpgroupSizes[p->list]--;
+    p->prev = 0;
+    p->next = freepgroups;
+    if (freepgroups != 0) {
+        freepgroups->prev = p;
+    }
+    freepgroups = p;
+    p->list = -1;
+    particleFree(p->link);
+}
 ParticleList *getlastinusedlist(int idx) {
     ParticleList *p = usedpgroups[idx];
     if (p != 0) {

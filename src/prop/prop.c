@@ -70,7 +70,8 @@ typedef struct Prop {
     float roll;
     unsigned char pad64[40];
     int mode;
-    unsigned char pad90[44];
+    int rooms[10];
+    int numrooms;
     struct Prop *attached;
     int attachUnk1;
     int attachUnk2;
@@ -172,6 +173,8 @@ void nullOverridePointers(Prop *p);
 void sceVu0UnitMatrix(float *m);
 int soundStart(int sound, float *pos);
 void propSetRoom(Prop *p);
+int bgRoomGetLevel(int room);
+int isroomvisible(int room);
 void *memAlloc(int size, int align);
 int propNumBallelsNotBlownUp(void);
 int isRoomVisibleByAnyPlayer(int room);
@@ -386,7 +389,31 @@ struct Prop *gunNew(void) {
     return propNew();
 }
 __asm__(".include \"asm/fn/propCalcRooms.s\"");
-__asm__(".include \"asm/fn/propSetRoom.s\"");
+void propSetRoom(Prop *p) {
+    int i;
+    int best;
+    int bestroom;
+    if (p->flags10 & 0x40000000) {
+        return;
+    }
+    best = 999;
+    if (p->numrooms < 2) {
+        p->room = p->rooms[0];
+        return;
+    }
+    bestroom = 0;
+    for (i = 0; i < p->numrooms; i++) {
+        int room = p->rooms[i];
+        int level = bgRoomGetLevel(room);
+        if (level < best && level >= 0 && isroomvisible(room)) {
+            best = level;
+            bestroom = room;
+        }
+    }
+    if (bestroom > 0) {
+        p->room = bestroom;
+    }
+}
 __asm__(".include \"asm/fn/propUpdate.s\"");
 void propUpdateRooms(void) {
     int i;

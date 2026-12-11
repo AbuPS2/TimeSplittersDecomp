@@ -120,7 +120,50 @@ __asm__(".include \"asm/fn/chrNew.s\"");
 __asm__(".include \"asm/fn/chrRespawn.s\"");
 __asm__(".include \"asm/fn/chrGetChrHeadPropUse.s\"");
 __asm__(".include \"asm/fn/chrGetChrHeadProp.s\"");
-__asm__(".include \"asm/fn/chrSelectTeam.s\"");
+typedef struct {
+    int pad0;
+    int colour;
+} ChrTeamData;
+extern ChrTeamData teamdata[];
+extern int charcolours[];
+/* The character's player slot, its colour and its team, which counts from 1 (teamdata - 1 is indexed by it). */
+typedef struct {
+    int id;
+    u8 pad4[16];
+    int colour;
+    int team;
+} ChrTeam;
+void chrSelectTeam(ChrTeam *chr) {
+    int id = chr->id;
+    if (lvlevelnum == 25) {
+        chr->team = 5;
+        chr->colour = teamdata[4].colour;
+        return;
+    }
+    switch (curgameparms[18]) {
+    case 7:
+        chr->team = 5;
+        chr->colour = teamdata[4].colour;
+        break;
+    case 6:
+        chr->team = 5;
+        chr->colour = teamdata[4].colour;
+        break;
+    case 1:
+    case 2:
+    case 3:
+    case 4:
+    case 5:
+        if (curgameparms[20] & 1) {
+            chr->team = ((u8 *)curgameparms)[id + 35];
+            chr->colour = (teamdata - 1)[chr->team].colour;
+        } else {
+            chr->team = id + 1;
+            chr->colour = charcolours[id % 14];
+        }
+        break;
+    }
+}
 __asm__(".include \"asm/fn/chrPreload.s\"");
 
 void chrResetAmmo(u8 *chr) {

@@ -59,7 +59,9 @@ typedef struct {
     int unkae4;
     unsigned char padaec[100];
     int unkb4c;
-    unsigned char padb50[124];
+    unsigned char padb50[12];
+    int unkb5c;
+    unsigned char padb60[108];
     EnemyProp *prop;
     unsigned char padbd0[8];
     EnemyGroup *group;
@@ -117,6 +119,8 @@ void specialfxFreeSpawn(int *p);
 void chrClearGuns(EnemyChr *chr);
 void enemySetMoveMode(Enemy *e, int mode);
 void enemyFromSleepToAwake(Enemy *e);
+int suggestTarget(Enemy *e, int a1, int a2);
+void enemyInformOthers(Enemy *e);
 int closestpad(float *pos, float f);
 int findpadslinked2pad(int pad, int *out, int max);
 int closestpadinlist(float *pos, int n, int *pads);
@@ -295,7 +299,32 @@ float checkInFrontOfDir(float *a, float *b, float dot) {
 __asm__(".include \"asm/fn/checkAimingFront.s\"");
 __asm__(".include \"asm/fn/checkSide.s\"");
 __asm__(".include \"asm/fn/enemyDie.s\"");
-__asm__(".include \"asm/fn/enemyInformHit.s\"");
+void enemyInformHit(Enemy *e, Enemy *attacker) {
+    EnemyChr *chr = e->chr;
+    if (chr->unk8 != 0) {
+        return;
+    }
+    if (curgameparms[18] == 4 && e == escort[0]) {
+        return;
+    }
+    if (chr->unka9c == 8 || chr->unka9c == 0x80 || chr->unka9c == 0x10000 || chr->unka9c == 0x20000) {
+        if (chr->team != attacker->chr->team) {
+            Enemy *target = (Enemy *)suggestTarget(e, (int)attacker, 3);
+            EnemyChr *tchr = target->chr;
+            int prev;
+            chr->unk698 = 0;
+            chr->unka84 = 0;
+            chr->nextpad = tchr->pad;
+            prev = chr->unka9c;
+            chr->unka9c = 8;
+            chr->unkaa0 = prev;
+            chr->unkae4 = (int)target;
+            chr->unkb4c = 0;
+            chr->unkb5c = 0;
+        }
+    }
+    enemyInformOthers(e);
+}
 __asm__(".include \"asm/fn/robotAI.s\"");
 __asm__(".include \"asm/fn/drawLine.s\"");
 void enemyAddToWeaponList(void *prop, int pad) {
@@ -378,7 +407,6 @@ void enemySleep(Enemy *e) {
         enemyFromSleepToAwake(e);
     }
 }
-int suggestTarget(Enemy *e, int a1, int a2);
 void enemyFromSleepToAwake(Enemy *e) {
     EnemyChr *chr = e->chr;
     if ((curgameparms[20] & 0x20) && curgameparms[17] == 24) {
