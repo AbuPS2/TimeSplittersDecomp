@@ -38,9 +38,7 @@ extern void dlSelectTextureKick(int tex);
 extern void dlTextureRectangle(int x1, int y1, int x2, int y2, int u1, int v1, int u2, int v2, int rgba);
 extern TextTexBuf *thistexbuf;
 void textSize(int *w, int *h, const char *s);
-#ifdef VERSION_US_1_1
 void textPrint(int *px, int *py, const char *s, int col);
-#endif
 int GetXOffset(const char *s);
 
 extern char h09font[];
@@ -319,7 +317,6 @@ __asm__(".include \"asm/fn/GetXOffset.s\"");
 
 extern int dlSetDitherMatrix(int mode);
 
-#ifdef VERSION_US_1_1
 void textOutline(int x, int y, const char *s, unsigned int fg, unsigned int outline) {
 	int tx = x;
 	int ty = y;
@@ -344,9 +341,6 @@ void textOutline(int x, int y, const char *s, unsigned int fg, unsigned int outl
 	dlSetDitherMatrix(old);
 	fontflags &= ~8;
 }
-#else
-__asm__(".include \"asm/fn/textOutline.s\"");
-#endif
 
 __asm__(
 	"\t.pushsection .text,\"ax\",@progbits\n"

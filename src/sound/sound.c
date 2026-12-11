@@ -71,7 +71,7 @@ int soundStartLoopRange(int snd, float *pos, float dist);
 
 __asm__(".include \"asm/data/sound/sound.c.0/rodata.s\"");
 
-u8 soundsplayed_buf[400] __attribute__((section(".bss")));
+int soundsplayed_buf[100] __attribute__((section(".bss")));
 SoundBuffer soundbuffers[5] __attribute__((section(".bss")));
 LoopSound loopsounds[6] __attribute__((section(".bss")));
 DelaySound delaysounds[10] __attribute__((section(".bss")));
@@ -127,7 +127,55 @@ void soundCreateBuffer(int idx, u32 start, u32 end) {
     soundResetBuffer(idx);
 }
 
-__asm__(".include \"asm/fn/soundRestart.s\"");
+typedef struct {
+	u32 core;
+	u32 mode;
+	short depthLeft;
+	short depthRight;
+	u32 delay;
+	u32 feedback;
+} SoundEffectAttr;
+
+void soundAddPreLoad(int snd);
+
+void soundRestart(void)
+{
+	int i;
+	DelaySound *delayed = delaysounds;
+	SoundEffectAttr effect;
+
+	for (i = 0; i < 10; i++, delayed++) {
+		delayed->active = 0;
+		delayed->delay = 0;
+	}
+	transinprogress = 0;
+	numloopsounds = 0;
+	for (i = 0; i < 2; i++) {
+		sceSdRemote(1, 0x8030, i | 0x1600, 0xffffff);
+		sceSdRemote(1, 0x8050, i | 0x1d00, i ? 0x1fffff : 0x1dffff);
+		sceSdRemote(1, 0x8070, i | 2, 1);
+		sceSdRemote(1, 0x8010, i | 0xb80, 0);
+		sceSdRemote(1, 0x8010, i | 0xc80, 0);
+		sceSdRemote(1, 0x8010, i | 0x980, 0x3fff);
+		sceSdRemote(1, 0x8010, i | 0xa80, 0x3fff);
+		effect.depthLeft = 0;
+		effect.depthRight = 0;
+		effect.mode = 0x105;
+		sceSdRemote(1, 0x8130, i, &effect);
+	}
+	for (i = 0; i < 1215; i++) {
+		u16 flags = ((SoundEntry *)sounds)[i].flags;
+		if (flags & 0x10) {
+			if (flags & 8) {
+				if ((flags >> 8) == lvlevelnum) {
+					soundAddPreLoad(i);
+				}
+			}
+		}
+	}
+	lastannounce = -1;
+	announcecountdown = -1;
+}
 void soundReset(void) {
     int i;
     if (lvlevelnum == 102) {
@@ -261,7 +309,58 @@ void getNextChannel(int *pc, int *pv) {
     }
 }
 
-__asm__(".include \"asm/fn/soundStartRange.s\"");
+extern int gv_playsound[];
+extern int tickframenum;
+extern void soundCalcVol(SoundEntry *entry, float *pos, int *left, int *right, float dist, int range);
+
+int soundStartRange(int snd, float *pos, int range, float dist)
+{
+	SoundEntry *entry = &((SoundEntry *)sounds)[snd];
+	int core;
+	int voice;
+	int left;
+	int right;
+	int i;
+
+	if (!gv_playsound[0]) {
+		return -1;
+	}
+	if (tickframenum != s_lastsoundframenum) {
+		s_lastsoundframenum = tickframenum;
+		s_numsounds = 0;
+	} else {
+		for (i = 0; i < s_numsounds; i++) {
+			if (soundsplayed_buf[i] == snd) {
+				return -1;
+			}
+		}
+	}
+	if (s_numsounds < 100) {
+		soundsplayed_buf[s_numsounds++] = snd;
+	}
+	if (!entry->unk18) {
+		return -1;
+	}
+	if (sound_voice >= 0) {
+		core = sound_core;
+		voice = sound_voice;
+	} else {
+		getNextChannel(&core, &voice);
+	}
+
+	soundCalcVol(entry, pos, &left, &right, dist, range);
+	soundBatchAdd(1, core | (voice << 1), left);
+	soundBatchAdd(1, core | (voice << 1) | 0x100, right);
+	soundBatchAdd(1, core | (voice << 1) | 0x200, entry->pad8[5]);
+	soundBatchAdd(1, core | (voice << 1) | 0x300,
+				  ((((entry->pad8[0] & 0x7f) << 8) | (entry->pad8[3] & 0xf)) | 0x8000)
+				  | ((entry->pad8[1] & 0xf) << 4));
+	soundBatchAdd(1, core | (voice << 1) | 0x400,
+				  ((entry->pad8[2] & 0x7f) << 6) | ((entry->pad8[4] & 0x1f) | 0xc020));
+	soundBatchAdd(3, core | (voice << 1) | 0x2040, entry->unk18);
+	soundBatchAdd(2, core | 0x1500, 1U << voice);
+	return core | (voice << 1);
+}
 
 int soundDelayStartEx(int snd, float *pos, int vol, int delay) {
     int i;

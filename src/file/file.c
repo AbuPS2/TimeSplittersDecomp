@@ -79,7 +79,31 @@ int fileGetSector(const char *name)
 	return 0;
 }
 
-__asm__(".include \"asm/fn/fileSize.s\"");
+int fileSize(const char *name)
+{
+	int fd;
+	int size;
+
+	if (numpackfiles) {
+		PackEntry *entry = packfileSeek(name);
+		if (entry) {
+			return entry->inflated ? entry->size + 256 : entry->size;
+		}
+	}
+	if (displayallfileops) {
+		pause();
+	}
+	fd = sceOpen(name, 1);
+	if (fd >= 0) {
+		size = sceLseek(fd, 0, 2);
+		if (displayallfileops) {
+			pause();
+		}
+		sceClose(fd);
+		return size;
+	}
+	return -1;
+}
 
 void *fileLoad(const char *name, int flags, int *psize)
 {
