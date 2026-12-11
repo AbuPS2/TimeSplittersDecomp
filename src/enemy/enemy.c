@@ -194,7 +194,16 @@ __asm__(".include \"asm/fn/trackTarget.s\"");
 __asm__(".include \"asm/fn/enemyDefend.s\"");
 __asm__(".include \"asm/fn/enemyCycleThroughTargets.s\"");
 __asm__(".include \"asm/fn/enemyChooseDefendPad.s\"");
-__asm__(".include \"asm/fn/enemyOnPad.s\"");
+int enemyOnPad(Enemy *e, int pad) {
+    int i;
+    EnemyChr *c = e->chr;
+    for (i = 0; i < numactivechars; i++) {
+        if (i != c->idx && chrinfo[i].nextpad == pad) {
+            return i;
+        }
+    }
+    return 0;
+}
 __asm__(".include \"asm/fn/enemyReselectTarget.s\"");
 __asm__(".include \"asm/fn/enemyGetTargetPad.s\"");
 int selectDrop(Enemy *e) {

@@ -104,7 +104,13 @@ int bulletTypeExplosive(int type) {
     return 0;
 }
 
-__asm__(".include \"asm/fn/addhead.s\"");
+void addhead(int idx, int group) {
+    Bullet *b = &bullets[idx];
+    bullets[bullethead[group]].prev = idx;
+    b->next = bullethead[group];
+    b->prev = -1;
+    bullethead[group] = idx;
+}
 
 void addtail(int idx, int group) {
     Bullet *b = &bullets[idx];
