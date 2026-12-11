@@ -66,7 +66,7 @@ int curpad __attribute__((section(".sdata"))) = 0;
 int curpadnum __attribute__((section(".sdata"))) = -1;
 int lastpadnum __attribute__((section(".sdata"))) = -1;
 int curhall __attribute__((section(".sdata"))) = 0;
-__asm__(".include \"asm/data/pad/pad.c.0/sdata.003c_0058.s\"");
+__asm__(".include \"asm/data/pad/pad.c.0/sdata.003c_004c.s\"");
 /* Defined after closestpadinlist: the FLT_MAX constants of closestpad and closestpadinlist come first in .sdata. */
 extern int numpads;
 extern int numlinks;
@@ -322,7 +322,27 @@ void linkDisable(int idx) {
     levellinks[idx].flags &= 0xfffffffe;
 }
 
-__asm__(".include \"asm/fn/findTwinPlugPad.s\"");
+
+int findTwinPlugPad(float *pos, int flags, int hall) {
+    int i;
+    int best = -1;
+    float bestdist = 3.4028235e38f;
+    for (i = 0; i < numpads; i++) {
+        if ((levelpads[i].flags & flags) && levelpads[i].hall != hall) {
+            float dx = levelpads[i].pos[0] - pos[0];
+            float dy = levelpads[i].pos[1] - pos[1];
+            float dz = levelpads[i].pos[2] - pos[2];
+            float dist = sqrtf(dx * dx + dy * dy + dz * dz);
+            if (dist < bestdist && dist < 3.5f) {
+                bestdist = dist;
+                best = i;
+            }
+        }
+    }
+    return best;
+}
+
+__asm__(".include \"asm/data/pad/pad.c.0/sdata.0050_0058.s\"");
 __asm__(".include \"asm/fn/padLinkTileSetPads.s\"");
 __asm__(".include \"asm/fn/padAddTilePads.s\"");
 __asm__(".include \"asm/fn/padLoad.s\"");
