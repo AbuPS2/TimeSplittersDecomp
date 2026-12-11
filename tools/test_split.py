@@ -170,6 +170,34 @@ class MultiVersionHelpers(unittest.TestCase):
         lines = ["\tadd.s\t$f0,$f1,$f2", "\tsqrt.s\t$f0,$f0"]
         self.assertEqual(div_nops(lines), ["\tadd.s\t$f0,$f1,$f2", "\tnop", "\tnop", "\tsqrt.s\t$f0,$f0"])
 
+    def test_div_nops_fills_a_call_slot_with_an_instruction_that_can_move(self):
+        # checkInFrontOfPad: the store may alias the load after it, and the loads and mul.s feed the div.s.
+        lines = ["\tdaddu\t$4,$16,$0", "\ts.s\t$f2,4($sp)", "\tl.s\t$f12,24($2)", "\tmul.s\t$f12,$f12,$f4",
+                 "\t.set\tnoreorder", "\tjal\tmatrixRotY", "\tdiv.s\t$f12,$f12,$f5", "\t.set\treorder"]
+        self.assertEqual(div_nops(lines), ["\ts.s\t$f2,4($sp)", "\tl.s\t$f12,24($2)", "\tmul.s\t$f12,$f12,$f4",
+                                           "\t.set\tnoreorder", "\tnop", "\tnop", "\tdiv.s\t$f12,$f12,$f5",
+                                           "\tjal\tmatrixRotY", "\tdaddu\t$4,$16,$0", "\t.set\treorder"])
+
+    def test_div_nops_moves_a_store_into_a_call_slot_when_nothing_loads_after_it(self):
+        lines = ["\ts.s\t$f1,4($sp)", "\tmul.s\t$f12,$f12,$f4", "\t.set\tnoreorder", "\tjal\tfoo",
+                 "\tdiv.s\t$f12,$f12,$f5", "\t.set\treorder"]
+        self.assertEqual(div_nops(lines), ["\tmul.s\t$f12,$f12,$f4", "\t.set\tnoreorder", "\tnop", "\tnop",
+                                           "\tdiv.s\t$f12,$f12,$f5", "\tjal\tfoo", "\ts.s\t$f1,4($sp)",
+                                           "\t.set\treorder"])
+
+    def test_div_nops_does_not_move_an_instruction_past_a_reader(self):
+        lines = ["\tdaddu\t$4,$16,$0", "\tlwc1\t$f4,0($6)", "\tmul.s\t$f12,$f12,$f4", "\t.set\tnoreorder",
+                 "\tjal\tfoo", "\tdiv.s\t$f12,$f12,$f5", "\t.set\treorder"]
+        self.assertEqual(div_nops(lines), ["\tlwc1\t$f4,0($6)", "\tmul.s\t$f12,$f12,$f4", "\t.set\tnoreorder",
+                                           "\tnop", "\tnop", "\tdiv.s\t$f12,$f12,$f5", "\tjal\tfoo",
+                                           "\tdaddu\t$4,$16,$0", "\t.set\treorder"])
+
+    def test_div_nops_leaves_the_call_slot_empty_at_a_label(self):
+        lines = ["$L5:", "\tmul.s\t$f12,$f12,$f4", "\t.set\tnoreorder", "\tjal\tfoo", "\tdiv.s\t$f12,$f12,$f5",
+                 "\t.set\treorder"]
+        self.assertEqual(div_nops(lines), ["$L5:", "\tmul.s\t$f12,$f12,$f4", "\t.set\tnoreorder", "\tnop", "\tnop",
+                                           "\tdiv.s\t$f12,$f12,$f5", "\tjal\tfoo", "\tnop", "\t.set\treorder"])
+
     def test_ee_sqrt_puts_the_operand_in_ft(self):
         # The programs' words: sqrt.s $f0,$f12 is 0x460c0004 and sqrt.s $f3,$f12 is 0x460c00c4.
         self.assertEqual(ee_sqrt("\tsqrt.s\t$f0,$f12"), "\t.word\t0x460c0004")

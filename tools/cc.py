@@ -112,12 +112,69 @@ def compare_nops(body):
     return out
 
 
+MEM_LOAD = re.compile(r"^(l[bhwdq]|l[bhw]u|lw[lr]|ld[lr]|lwc1|ldc1|l\.s|l\.d)$")
+MEM_STORE = re.compile(r"^(s[bhwdq]|sw[lr]|sd[lr]|swc1|sdc1|s\.s|s\.d)$")
+
+
+def effects(i):
+    """The registers an instruction writes and reads, and whether it loads or stores memory."""
+    op, ops = i
+
+    def regs(words):
+        return {w for o in words for w in re.split(r"[(),\s]+", o) if w.startswith("$")}
+
+    if MEM_STORE.match(op):
+        return set(), regs(ops), "store"
+    if MEM_LOAD.match(op):
+        return {ops[0]}, regs(ops[1:]), "load"
+    if op in ("mtc1", "dmtc1", "ctc1"):
+        return {ops[1]}, {ops[0]}, None
+    if op == "li.s":
+        return ({ops[0], "$1"}, set(), None) if lui_constant(ops[1]) else ({ops[0]}, set(), "load")
+    if re.match(r"^c\.\w+\.s$", op):
+        return {"fcc"}, regs(ops), None
+    if re.match(r"^(mult|multu|div|divu)1?$", op):
+        return (regs(ops[:1]) | {"hi", "lo"}) - {"$0"}, regs(ops[1:]), None
+    if re.match(r"^(mflo|mfhi)1?$", op):
+        return regs(ops), {op[2:4]}, None
+    if op in ("jal", "jalr"):
+        return {"$31"}, regs(ops), None
+    if op in ("j", "jr"):
+        return set(), regs(ops), None
+    return regs(ops[:1]), regs(ops[1:]), None
+
+
+def slot_filler(out, d, jump):
+    """Index in out of the instruction the Sony assembler moves into the delay slot of jump when it takes div.s or
+    sqrt.s d out of it, or -1 for none. It takes the nearest one before the jump that can move below every
+    instruction it passes, d and the jump included: it writes no register they read or write and reads none they
+    write, and no store passes a load or a store, nor a load a store. A macro of more than one word never moves.
+    So a store to the stack stays ahead of a later load through a pointer: in checkInFrontOfPad and
+    checkAimingFront (enemy.c, all three programs) the slot of jal matrixRotY holds the daddu $4 from far
+    back, not the store just ahead of the load of the angle. Checking only the registers of d took the store."""
+    passed = [effects(d), effects(jump)]
+    k = len(out) - 1
+    while k >= 0:
+        c = insn(out[k])
+        if out[k].strip().endswith(":") or (c and BRANCH.match(c[0])):
+            return -1
+        if c and c[0] != "nop":
+            w, r, m = effects(c)
+            single = not (c[0] == "li.s" and lui_constant(c[1][1])) and c[0] not in ("la", "dla", "li", "dli")
+            if single and all(not (w & (pw | pr)) and not (r & pw) and not (m and pm and "store" in (m, pm))
+                              for pw, pr, pm in passed):
+                return k
+            passed.append((w, r, m))
+        k -= 1
+    return -1
+
+
 def div_nops(body):
     """A move to or from the coprocessor in a delay slot goes ahead of the jump with a nop in the slot. That holds
     only in .set noreorder, where the compiler fills the slot itself. After a branch in .set reorder the move is the
     next instruction, not the slot, and the Sony assembler leaves it after the branch with a nop in the slot.
     The Sony assembler puts two nops before every div.s and sqrt.s. When one fills the delay slot of a call,
-    it moves it ahead of the call behind the two nops and the instruction before the call takes the slot."""
+    it moves it ahead of the call behind the two nops and an earlier instruction takes the slot (slot_filler)."""
     out = []
     reorder = True
     n = 0
@@ -129,15 +186,7 @@ def div_nops(body):
         if i and i[0] in ("jal", "jalr", "j", "jr") and n + 1 < len(body):
             d = insn(body[n + 1])
             if d and d[0] in ("div.s", "sqrt.s"):
-                k = len(out) - 1
-                while k >= 0:
-                    c = insn(out[k])
-                    if out[k].strip().endswith(":") or (c and BRANCH.match(c[0])):
-                        k = -1
-                    elif c and c[1][0] not in d[1][1:]:
-                        break
-                    else:
-                        k -= 1
+                k = slot_filler(out, d, i)
                 prev = out[k] if k >= 0 else "\tnop"
                 if prev != "\tnop":
                     del out[k]
