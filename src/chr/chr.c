@@ -94,7 +94,13 @@ void updateTeamFlags(ChrTeamProp *prop, ChrFlagProp *bagprop, int pickedUp);
 void propDrop(void *prop, ChrGunClear *chr, void *hand);
 
 __asm__(".include \"asm/data/chr/chr.c.0/data.s\"");
-__asm__(".include \"asm/data/chr/chr.c.0/rodata.s\"");
+#if defined(VERSION_US_1_1)
+__asm__(".include \"asm/data/chr/chr.c.0/rodata.0000_05c0.s\"");
+#elif defined(VERSION_EU)
+__asm__(".include \"asm/data/chr/chr.c.0/rodata.0000_0160.s\"");
+#else
+__asm__(".include \"asm/data/chr/chr.c.0/rodata.0000_0140.s\"");
+#endif
 __asm__(".include \"asm/data/chr/chr.c.0/lit4.s\"");
 __asm__(".include \"asm/data/chr/chr.c.0/sdata.s\"");
 
@@ -135,7 +141,47 @@ __asm__(".include \"asm/fn/chrSwipeTestChr.s\"");
 __asm__(".include \"asm/fn/chrNew.s\"");
 __asm__(".include \"asm/fn/chrRespawn.s\"");
 __asm__(".include \"asm/fn/chrGetChrHeadPropUse.s\"");
-__asm__(".include \"asm/fn/chrGetChrHeadProp.s\"");
+extern unsigned int allowedcheats;
+extern unsigned int selectedcheats;
+extern unsigned int unlockedcheats;
+int chrGetChrHeadPropUse(int body, int head);
+
+int chrGetChrHeadProp(int body, int head) {
+    int prop;
+
+    if ((allowedcheats & selectedcheats & unlockedcheats & 0x4000) != 0) {
+        prop = chrGetChrHeadPropUse(body, head);
+    } else {
+        switch (head) {
+        case 40:
+        case 41:
+        case 42:
+        case 43:
+        case 44:
+        case 45:
+        case 46:
+        case 47:
+        case 48:
+        case 49:
+        case 60:
+        case 61:
+        case 64:
+            prop = chrGetChrHeadPropUse(body, head);
+            break;
+        default:
+            prop = -1;
+            break;
+        }
+    }
+    return prop;
+}
+#if defined(VERSION_US_1_1)
+__asm__(".include \"asm/data/chr/chr.c.0/rodata.0624_0630.s\"");
+#elif defined(VERSION_EU)
+__asm__(".include \"asm/data/chr/chr.c.0/rodata.01c4_01d0.s\"");
+#else
+__asm__(".include \"asm/data/chr/chr.c.0/rodata.01a4_01b0.s\"");
+#endif
 __asm__(".include \"asm/fn/chrSelectTeam.s\"");
 __asm__(".include \"asm/fn/chrPreload.s\"");
 
@@ -246,7 +292,46 @@ int chrCountLosses(int *c) {
     }
     return sum;
 }
-__asm__(".include \"asm/fn/teamGetScore.s\"");
+typedef struct {
+    unsigned char pad0[24];
+    int team;
+    unsigned char pad1C[220];
+    int score;
+    unsigned char padFC[4372];
+} ChrScoreEntry;
+
+int teamGetScore(int team) {
+    int score = 0;
+    int i;
+
+    for (i = 0; i < lvnumplayers + numactivechars; i++) {
+        ChrScoreEntry *entries = (ChrScoreEntry *)chrinfo;
+
+        if (entries[i].team == team) {
+            switch (curgameparms[18]) {
+            case 3:
+                score += chrCountKills(&((ChrLossEntry *)entries)[i]);
+                break;
+            case 1:
+            case 2:
+            case 4:
+            case 5:
+            case 6:
+            case 7:
+                score += entries[i].score;
+                break;
+            }
+        }
+    }
+    return score;
+}
+#if defined(VERSION_US_1_1)
+__asm__(".include \"asm/data/chr/chr.c.0/rodata.064c_0670.s\"");
+#elif defined(VERSION_EU)
+__asm__(".include \"asm/data/chr/chr.c.0/rodata.01ec_0210.s\"");
+#else
+__asm__(".include \"asm/data/chr/chr.c.0/rodata.01cc_01f0.s\"");
+#endif
 __asm__(".include \"asm/fn/chrGetScore.s\"");
 float chrGetScale(int type) {
     return chrs[type].scale;

@@ -12,7 +12,8 @@ typedef struct {
 typedef struct {
     unsigned char pad0[12];
     int room;
-    unsigned char pad10[16];
+    unsigned int flags;
+    unsigned char pad14[12];
     SpecialOb *ob;
     float baseX;
     float baseY;
@@ -57,14 +58,11 @@ __asm__(".include \"asm/data/prop/special.c.0/data.s\"");
 __asm__(".pushsection .rodata,\"a\",@progbits\n"
         ".set swingAxisX, . + 0x438\n"
         ".set swingAxisY, . + 0x448\n"
+        ".set bannerDamageAngle, . + 0x458\n"
         ".set swingAxisZ, . + 0x468\n"
         ".popsection");
 __asm__(".include \"asm/data/prop/special.c.0/rodata.s\"");
-#ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/prop/special.c.0/lit4.0000_00bc.s\"");
-#else
-__asm__(".include \"asm/data/prop/special.c.0/lit4.0000_00b8.s\"");
-#endif
+__asm__(".include \"asm/data/prop/special.c.0/lit4.0000_0010.s\"");
 
 /* Anchor the existing literals to .sdata so GNU as emits GP-relative loads. */
 __asm__(".pushsection .sdata,\"aw\",@progbits\n"
@@ -81,6 +79,10 @@ __asm__(".pushsection .sdata,\"aw\",@progbits\n"
         ".set boatSignPi, specialLiterals + 0x64\n"
         ".set gongDamping, specialLiterals + 0x68\n"
         ".set gongPi, specialLiterals + 0x6c\n"
+        ".set bannerReverseWind, specialLiterals + 0x70\n"
+        ".set bannerWind, specialLiterals + 0x74\n"
+        ".set bannerDamping, specialLiterals + 0x78\n"
+        ".set bannerPi, specialLiterals + 0x7c\n"
         ".set clockPi, specialLiterals + 0x50\n"
 #ifdef VERSION_US_1_1
         ".set motionLiterals, specialLiterals + 4\n"
@@ -139,8 +141,95 @@ void specialPropDelete(SpecialProp *p) {
 }
 __asm__(".include \"asm/fn/vtxlistWaterxyzPre.s\"");
 __asm__(".include \"asm/fn/vtxlistWaterxyz.s\"");
-__asm__(".include \"asm/fn/vtxlistWaterst.s\"");
-__asm__(".include \"asm/fn/waterPropNew.s\"");
+extern float waterOffsets, waterOffsett;
+/* The compatibility pass adds a delay after mfc1 that this cast does not need. */
+__asm__(".macro nop\n.endm");
+void vtxlistWaterst(const float source[][4], float destination[][4], int count) {
+    float phase = (float)gameframe * 0.022f * 325.94931f;
+    float s = waterOffsets + g_SinTable[(int)(phase + 0.5f) & 2047] * 0.06f;
+    float nextS;
+    float nextT;
+
+    if (count > 0) {
+        float weight = 1.0f;
+        do {
+            (*destination)[0] = (*source)[0] + s;
+            (*destination)[1] = (*source)[1] + waterOffsett;
+            (*destination)[2] = weight;
+            (*destination)[3] = weight;
+            source++;
+            destination++;
+        } while (--count != 0);
+    }
+    nextS = waterOffsets - updateframesf * 0.001f;
+    nextT = waterOffsett - updateframesf * 0.0016f;
+    waterOffsets = nextS;
+    waterOffsett = nextT;
+    if (nextS <= -1.0f) {
+        waterOffsets = nextS + 1.0f;
+    }
+    if (nextT <= -1.0f) {
+        waterOffsett = nextT + 1.0f;
+    }
+}
+__asm__(".purgem nop");
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/prop/special.c.0/lit4.0024_00bc.s\"");
+#else
+__asm__(".include \"asm/data/prop/special.c.0/lit4.0024_00b8.s\"");
+#endif
+
+typedef struct {
+    unsigned char pad0[20];
+    int texture;
+} WaterPreloadTexture;
+
+typedef struct {
+    int texture;
+    int flags;
+    int width;
+    int height;
+} WaterTextureInfo;
+
+extern WaterTextureInfo watertexinfo[16];
+SpecialProp *propNew(int id, float x, float y, float z, float angle);
+void allocateOverridePointers(SpecialProp *p);
+WaterPreloadTexture *preloadGetTexName(const char *name);
+void vtxlistWaterxyzPre(int index, SpecialProp *p);
+
+SpecialProp *waterPropNew(int id, float x, float y, float z, float angle) {
+    SpecialProp *p = propNew(id, x, y, z, angle);
+    char **name;
+    WaterTextureInfo *info;
+    int remaining;
+
+    p->flags |= 0x40000000;
+    switch (id) {
+    case 315:
+        p->room = 209;
+        break;
+    case 316:
+        p->room = 209;
+        break;
+    case 317:
+        p->room = 210;
+        break;
+    }
+    allocateOverridePointers(p);
+    waterOffsets = 0.0f;
+    waterOffsett = 0.0f;
+    name = watertexnames;
+    info = watertexinfo;
+    for (remaining = 0; remaining < 16; remaining++) {
+        info[remaining].texture = preloadGetTexName(name[remaining])->texture;
+        info[remaining].flags = 0;
+        info[remaining].width = 0;
+        info[remaining].height = 0;
+    }
+    vtxlistWaterxyzPre(0, p);
+    vtxlistWaterxyzPre(1, p);
+    return p;
+}
 __asm__(".include \"asm/fn/waterPropTick.s\"");
 __asm__(".include \"asm/fn/streamersPropTick.s\"");
 __asm__(".include \"asm/fn/reflectionsPropTick.s\"");
@@ -275,7 +364,26 @@ void gongDamage(SpecialProp *p, float damage, void *source, const float *pos,
     soundStart(14, &p->x);
 }
 
-__asm__(".include \"asm/fn/bannerDamage.s\"");
+extern const SwingVector bannerDamageAngle;
+
+void bannerDamage(SpecialProp *p, float damage, void *source, const float *pos,
+        int hitPart, int hitType, const float *direction) {
+    float *data = (float *)p->data;
+    SwingVector axis = swingAxisY;
+    SwingVector angle = bannerDamageAngle;
+    float directionMultiplier = getSwingDirectionMultiplier(direction, &axis, &angle);
+    /* Preserve the float register assignment under ee-gcc. */
+    register float current __asm__ ("$f12") = data[5];
+    register float impulse __asm__ ("$f0");
+
+    if (p->ry >= 180.0f) {
+        impulse = current + (-directionMultiplier * damage * 18.0f);
+        data[5] = impulse;
+        return;
+    }
+    impulse = current + (directionMultiplier * damage * 18.0f);
+    data[5] = impulse;
+}
 
 void lanternDamage(SpecialProp *p, float damage, void *source, const float *pos,
         int hitPart, int hitType, const float *direction) {
@@ -355,7 +463,33 @@ void gongPropTick(SpecialProp *p) {
     data = (float *)p->data;
     matrixRotX(p->ob->mtx + 16, data[2] * gongPi / 180.0f);
 }
-__asm__(".include \"asm/fn/bannerPropTick.s\"");
+extern const float bannerReverseWind, bannerWind, bannerDamping, bannerPi;
+
+void bannerPropTick(SpecialProp *p) {
+    float *data = (float *)p->data;
+#ifdef VERSION_US_1_1
+    SwingVector axis = swingAxisX;
+    float stiffness = 3.0f;
+#else
+    SwingVector axis = swingAxisY;
+    float stiffness = 2.0f;
+#endif
+    float wind = weatherCalcWindStrengthInDir(&p->x, p->room, &axis.x);
+    float current = data[5];
+    float impulse;
+    int frame;
+
+    if (p->ry >= 180.0f) {
+        impulse = -wind * bannerReverseWind * updateframesf;
+    } else {
+        impulse = wind * bannerWind * updateframesf;
+    }
+    data[5] = current + impulse;
+    for (frame = 0; frame < updateframesi; frame++) {
+        swingProp(p, 0, stiffness, bannerDamping, 70.0f);
+    }
+    matrixRotX(p->ob->mtx, ((float *)p->data)[2] * bannerPi / 180.0f);
+}
 __asm__(".include \"asm/fn/lanternPropTick.s\"");
 __asm__(".include \"asm/fn/chandelierPropTick.s\"");
 __asm__(".include \"asm/fn/swingProp.s\"");
@@ -405,9 +539,9 @@ void spaceship2PropTick(SpecialProp *p) {
     p->z = p->baseZ + g_SinTable[(int)(gameframe * 0.01f * 325.94931f + 0.5f) & 2047] * 10.0f;
 }
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/prop/special.c.0/lit4.00f8_0144.s\"");
+__asm__(".include \"asm/data/prop/special.c.0/lit4.00f8_0140.s\"");
 #else
-__asm__(".include \"asm/data/prop/special.c.0/lit4.00f4_0140.s\"");
+__asm__(".include \"asm/data/prop/special.c.0/lit4.00f4_013c.s\"");
 #endif
 void spaceship3PropTick(SpecialProp *p) {
     float phase = (float)gameframe * spaceship3Rate * spaceship3PhaseScale;
@@ -468,5 +602,43 @@ void splitterdomePropTick(SpecialProp *p) {
     }
     p->ry -= updateframesf * 2.0f;
 }
-__asm__(".include \"asm/fn/tombtorchPropTick.s\"");
+typedef struct {
+    unsigned char pad0[52];
+    const float (*vertices)[4];
+    unsigned char pad38[24];
+} SpecialModelPart;
+
+void allocateOverrideChunk(SpecialProp *p, int part, int stream, int buffer);
+float (*getOverrideChunk(SpecialProp *p, int part, int stream, int buffer, int *count))[4];
+void tombtorchPropTick(SpecialProp *p) {
+    float *data = (float *)p->data;
+    SpecialObModel *model = p->ob->model;
+    const SpecialModelPart *part = (const SpecialModelPart *)model - model->numparts + 1;
+    float (*destination)[4];
+    int count;
+    float nextScroll;
+
+    allocateOverrideChunk(p, 1, 1, 2);
+    destination = getOverrideChunk(p, 1, 1, 2, &count);
+    if (destination != 0) {
+        const float (*source)[4] = part->vertices;
+        int remaining = count;
+        if (remaining > 0) {
+            do {
+                (*destination)[0] = (*source)[0];
+                (*destination)[1] = (*source)[1] + data[10];
+                (*destination)[2] = (*source)[2];
+                (*destination)[3] = (*source)[3];
+                source++;
+                destination++;
+            } while (--remaining != 0);
+        }
+    }
+    nextScroll = data[10] - updateframesf * 0.06f;
+    data[10] = nextScroll;
+    if (nextScroll < 0.0f) {
+        data[10] = nextScroll + 1.0f;
+    }
+    p->ry += 0.5f;
+}
 __asm__(".include \"asm/fn/specialPropTick.s\"");

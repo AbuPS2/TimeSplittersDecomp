@@ -288,9 +288,7 @@ __asm__(
     "igmPauseText:\n"
     "\t.popsection\n"
 );
-__asm__(".include \"asm/data/menu/ingame.c.0/rodata.04a8_09b0.s\"");
-#else
-__asm__(".include \"asm/data/menu/ingame.c.0/rodata.0020_0120.s\"");
+__asm__(".include \"asm/data/menu/ingame.c.0/rodata.04a8_0750.s\"");
 #endif
 #ifndef VERSION_US_1_1
 __asm__(".include \"asm/fn/customcontrols_makemenu.s\"");
@@ -459,7 +457,71 @@ void pause_pageTick(void) {
 }
 
 __asm__(".include \"asm/fn/drawStoryCompleted.s\"");
-__asm__(".include \"asm/fn/StoryGetBriefing.s\"");
+extern int lvlevelnum;
+#ifdef VERSION_US_1_1
+__asm__(".set igmBriefingAnkh, igmPauseText + 0x50");
+extern const char igmBriefingAnkh[];
+__asm__(".set igmBriefingGangFiles, igmPauseText + 0x88");
+extern const char igmBriefingGangFiles[];
+__asm__(".set igmBriefingCyborgPlans, igmPauseText + 0xc8");
+extern const char igmBriefingCyborgPlans[];
+__asm__(".set igmBriefingCursedArtifact, igmPauseText + 0x108");
+extern const char igmBriefingCursedArtifact[];
+__asm__(".set igmBriefingJewels, igmPauseText + 0x148");
+extern const char igmBriefingJewels[];
+__asm__(".set igmBriefingCyberbrain, igmPauseText + 0x190");
+extern const char igmBriefingCyberbrain[];
+__asm__(".set igmBriefingRemains, igmPauseText + 0x1d8");
+extern const char igmBriefingRemains[];
+__asm__(".set igmBriefingRansom, igmPauseText + 0x228");
+extern const char igmBriefingRansom[];
+__asm__(".set igmBriefingDutyFree, igmPauseText + 0x270");
+extern const char igmBriefingDutyFree[];
+#define STORY_BRIEFING(index, english) (english)
+#else
+#define STORY_BRIEFING(index, english) (languages[cur_language][index])
+#endif
+
+const char *StoryGetBriefing(void) {
+    const char *briefing = 0;
+
+    switch (lvlevelnum) {
+    case 23:
+        briefing = STORY_BRIEFING(1122, igmBriefingAnkh);
+        break;
+    case 21:
+        briefing = STORY_BRIEFING(1123, igmBriefingGangFiles);
+        break;
+    case 14:
+        briefing = STORY_BRIEFING(1124, igmBriefingCyborgPlans);
+        break;
+    case 2:
+        briefing = STORY_BRIEFING(1125, igmBriefingCursedArtifact);
+        break;
+    case 5:
+        briefing = STORY_BRIEFING(1126, igmBriefingJewels);
+        break;
+    case 9:
+        briefing = STORY_BRIEFING(1127, igmBriefingCyberbrain);
+        break;
+    case 8:
+        briefing = STORY_BRIEFING(1128, igmBriefingRemains);
+        break;
+    case 24:
+        briefing = STORY_BRIEFING(1129, igmBriefingRansom);
+        break;
+    case 27:
+        briefing = STORY_BRIEFING(1130, igmBriefingDutyFree);
+        break;
+    }
+    return briefing;
+}
+#undef STORY_BRIEFING
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/menu/ingame.c.0/rodata.07b8_09b0.s\"");
+#else
+__asm__(".include \"asm/data/menu/ingame.c.0/rodata.0088_0120.s\"");
+#endif
 __asm__(".include \"asm/fn/drawStoryNotCompleted.s\"");
 void story_pageGfx(void) {
     if ((curgameparms.flags & 0x10000000) && ((IgmPlayer *)currentplayer)->state != 4) {

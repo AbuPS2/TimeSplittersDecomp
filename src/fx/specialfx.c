@@ -15,7 +15,8 @@ typedef struct {
     float pos[3];
     float dir[3];
     float vel[3];
-    unsigned char pad30[8];
+    float time;
+    unsigned char pad34[4];
     SpecialFxProp *props[4];
     void *particles[2];
     unsigned char pad50[12];
@@ -31,6 +32,21 @@ extern const char tsElectricTexture[];
 extern const char tsBlastTexture[];
 void propAddPreLoad(int type);
 void preloadAddTexName(const char *name, int flags);
+typedef struct {
+    int type;
+    unsigned char pad[28];
+} SpawnFxGroup;
+
+typedef struct {
+    unsigned char pad[20];
+    int texnum;
+} SpecialFxTexture;
+
+extern SpawnFxGroup spawngroups[];
+extern int tselecnum;
+extern int tsblastnum;
+SpecialFxTexture *preloadGetTexName(const char *name);
+void *memset(void *dest, int value, unsigned int size);
 typedef struct {
     float x, y, z;
 } SpecialFxVector;
@@ -52,10 +68,10 @@ __asm__(".pushsection .rodata,\"a\",@progbits\n.set outdoorsDirection, . + 0x170
 __asm__(".pushsection .rodata,\"a\",@progbits\n.set tsElectricTexture, .\n.set tsBlastTexture, . + 0x20\n.popsection");
 __asm__(".include \"asm/data/fx/specialfx.c.0/rodata.s\"");
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/fx/specialfx.c.0/lit4.s\"");
+__asm__(".include \"asm/data/fx/specialfx.c.0/lit4.0000_00ac.s\"");
 #else
 /* The last word, 1.2f, is the constant specialfxCalcDistSqFromWall loads; the compiler emits it there. */
-__asm__(".include \"asm/data/fx/specialfx.c.0/lit4.0000_00fc.s\"");
+__asm__(".include \"asm/data/fx/specialfx.c.0/lit4.0000_00b0.s\"");
 #endif
 __asm__(".include \"asm/data/fx/specialfx.c.0/sbss.s\"");
 
@@ -77,7 +93,21 @@ void specialfxPreload(void) {
     preloadAddTexName(tsElectricTexture, 0);
     preloadAddTexName(tsBlastTexture, 0);
 }
-__asm__(".include \"asm/fn/specialfxRestart.s\"");
+void specialfxRestart(void) {
+    int i;
+    memset(fxgroups, 0, 56 * sizeof(*fxgroups));
+    for (i = 55; i >= 0; i--) {
+        fxgroups[i].type = -1;
+    }
+    __asm__ volatile(".set push\n.set noreorder\n.set pop");
+    memset(spawngroups, 0, 14 * sizeof(*spawngroups));
+    for (i = 13; i >= 0; i--) {
+        spawngroups[i].type = -1;
+    }
+    __asm__ volatile(".set push\n.set noreorder\n.set pop");
+    tselecnum = preloadGetTexName(tsElectricTexture)->texnum;
+    tsblastnum = preloadGetTexName(tsBlastTexture)->texnum;
+}
 void specialfxReset(void) {
     specialfxRestart();
 }
@@ -154,7 +184,21 @@ __asm__(".include \"asm/fn/spawnfxTick.s\"");
 __asm__(".include \"asm/fn/specialfxBlastShardTick.s\"");
 __asm__(".include \"asm/fn/specialfxOccasionalRocketSmokeTick.s\"");
 __asm__(".include \"asm/fn/specialfxPlanetSpawnTick.s\"");
-__asm__(".include \"asm/fn/specialfxPlanetSpawnGlowTick.s\"");
+void specialfxPlanetSpawnGlowTick(int idx) {
+    SpecialFxProp *p = fxgroups[idx].props[0];
+    if (p && fxgroups[idx].time > 1.7f) {
+        specialPropDelete(p);
+        fxgroups[idx].props[0] = 0;
+    }
+    if (fxgroups[idx].time > 4.0f) {
+        specialfxFree(idx);
+    }
+}
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/fx/specialfx.c.0/lit4.00b0_00f0.s\"");
+#else
+__asm__(".include \"asm/data/fx/specialfx.c.0/lit4.00b4_00fc.s\"");
+#endif
 __asm__(".include \"asm/fn/specialfxRotateSpawnTick.s\"");
 __asm__(".include \"asm/fn/specialfxBlastSpawnTick.s\"");
 __asm__(".include \"asm/fn/specialfxRingSpawnTick.s\"");

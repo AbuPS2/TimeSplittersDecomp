@@ -257,11 +257,31 @@ void menuEnd(void) {
 	joyClearAll(currentplayer->joynum);
 }
 
-__asm__(
-	".pushsection .text,\"ax\",@progbits\n"
-	"\t.include \"asm/fn/menuTick.s\"\n"
-	"\t.popsection\n"
-);
+void menuTick(void) {
+	if (curmenu != 0) {
+		if (joyNewBut(currentplayer->joynum) & 0x1000) {
+			focusprev();
+		}
+		if (joyNewBut(currentplayer->joynum) & 0x4000) {
+			focusnext();
+		}
+		if (joyNewBut(currentplayer->joynum) & 0x40) {
+			MenuItem *item = curmenu->focus;
+			unsigned char flags = item->flags;
+
+			if (flags & 4) {
+				((void (*)(MenuItem *))item->func)(item);
+			} else if (flags & 0x40) {
+				menuStart((Menu *)item->func);
+			} else if (flags & 0x80) {
+				menuEnd();
+			}
+		}
+		if (joyNewBut(currentplayer->joynum) & 0x800) {
+			menuEnd();
+		}
+	}
+}
 
 void menuitemGfx(MenuItem *it) {
 	int pos[2];

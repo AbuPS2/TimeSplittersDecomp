@@ -87,7 +87,10 @@ typedef struct {
 } GunPlayer;
 
 typedef struct {
-    unsigned char pad0[384];
+    int index;
+    unsigned char pad4[256];
+    float viewFov;
+    unsigned char pad108[120];
     GunProp *prop;
 } GunCurrentPlayer;
 
@@ -415,7 +418,39 @@ void chrgunTick(void) {
         enemyGunUpdate(chrinfo[i].gun);
     }
 }
-__asm__(".include \"asm/fn/gunGfx.s\"");
+int dlSetBlend(int mode);
+int dlSetZB(int mode);
+int dlSetDitherMatrix(int mode);
+void propGfxRoom(int room, int pass);
+
+void gunGfx(void) {
+    int depthMode;
+    int dither;
+
+    if (currentplayer->viewFov < 13.5f) {
+        return;
+    }
+#ifdef VERSION_US_1_1
+    dlSetBlend(1);
+#else
+    dlSetBlend(0);
+#endif
+    depthMode = dlSetZB(1);
+    dither = dlSetDitherMatrix(1);
+    propGfxRoom(currentplayer->index + 201, 0);
+    dlSetZB(3);
+    propGfxRoom(currentplayer->index + 201, 0);
+#ifdef VERSION_US_1_1
+    dlSetBlend(2);
+#else
+    dlSetBlend(1);
+#endif
+    dlSetZB(2);
+    dlSetDitherMatrix(2);
+    propGfxRoom(currentplayer->index + 201, 1);
+    dlSetZB(depthMode);
+    dlSetDitherMatrix(dither);
+}
 void gunEnd(void) {
 }
 

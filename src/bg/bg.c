@@ -237,7 +237,58 @@ void bgGlassTransform(BgGlassList *g, void *m) {
         matrixVecMul(m, (float *)g->items[i]);
     }
 }
-__asm__(".include \"asm/fn/bgRoombbTransform.s\"");
+typedef struct {
+    int pad;
+    float x;
+    float y;
+    float z;
+    int rotation;
+} BgRoomTransform;
+
+void bgRoombbTransform(float *bounds, const BgRoomTransform *tile) {
+    float original[6];
+
+    original[0] = bounds[0];
+    original[2] = bounds[2];
+    original[3] = bounds[3];
+    original[5] = bounds[5];
+
+    switch (tile->rotation) {
+    case 0:
+        bounds[0] = original[0] + tile->x;
+        bounds[1] += tile->y;
+        bounds[2] = original[2] + tile->z;
+        bounds[3] = original[3] + tile->x;
+        bounds[4] += tile->y;
+        bounds[5] = original[5] + tile->z;
+        break;
+    case 1:
+        bounds[0] = -original[5] + tile->x;
+        bounds[1] += tile->y;
+        bounds[2] = original[0] + tile->z;
+        bounds[3] = -original[2] + tile->x;
+        bounds[4] += tile->y;
+        bounds[5] = original[3] + tile->z;
+        break;
+    case 2:
+        bounds[0] = -original[3] + tile->x;
+        bounds[1] += tile->y;
+        bounds[2] = -original[5] + tile->z;
+        bounds[3] = -original[0] + tile->x;
+        bounds[4] += tile->y;
+        bounds[5] = -original[2] + tile->z;
+        break;
+    case 3:
+        bounds[0] = original[2] + tile->x;
+        bounds[1] += tile->y;
+        bounds[2] = -original[3] + tile->z;
+        bounds[3] = original[5] + tile->x;
+        bounds[4] += tile->y;
+        bounds[5] = -original[0] + tile->z;
+        break;
+    }
+}
+
 void bgPortalTransform(BgPortal *p, void *m) {
     int i;
     for (i = 0; i < p->numverts; i++) {
@@ -746,6 +797,60 @@ int bgAllGlassBroken(void) {
     return bgAmountGlassLeft() == 0;
 }
 
-__asm__(".include \"asm/fn/bgTick.s\"");
+typedef struct {
+    unsigned char pad00[72];
+    int gametype;
+    int pad4c;
+    unsigned int flags;
+} BgGameParms;
+
+extern BgGameParms curgameparms;
+extern float updateframesf;
+void decalRemoveDecal(int decal);
+void decalSetAlphaScale(int decal, float alpha);
+
+void bgTick(void) {
+#ifdef VERSION_EU
+    float elapsed = updateframesf / 50.0f;
+#else
+    float elapsed = updateframesf / 60.0f;
+#endif
+    int room;
+
+    for (room = 0; room < bgNumRooms; room++) {
+        BgGlass **glass = levelrooms[room + 1].glass;
+        int i;
+
+        if (!glass) {
+            continue;
+        }
+        for (i = 0; glass[i]; i++) {
+            BgRoomGlassState *state = (BgRoomGlassState *)glass[i];
+            float hp = state->hp;
+            if (hp < 0.0f) {
+                float age = hp + 60.0f;
+                int mark;
+                if (age < 0.5f ||
+                    (curgameparms.gametype != 7 && !(curgameparms.flags & 0x40))) {
+                    state->hp = hp + elapsed;
+                    if (state->hp > 0.0f) {
+                        state->hp = 0.0f;
+                    }
+                }
+                for (mark = 0; mark < 4; mark++) {
+                    int decal = ((BgRoomGlassState *)glass[i])->marks[mark];
+                    if (decal != -1) {
+                        if (age >= 0.5f) {
+                            decalRemoveDecal(decal);
+                            ((BgRoomGlassState *)glass[i])->marks[mark] = -1;
+                        } else {
+                            decalSetAlphaScale(decal, 1.0f - (age + age));
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
 
 __asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");

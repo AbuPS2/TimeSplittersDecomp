@@ -28,9 +28,13 @@ typedef struct {
 } LastStandInfo;
 
 typedef struct {
-    u8 pad0[248];
+    u8 pad0[16];
+    char *name;
+    u8 pad14[228];
     int alive;
-    u8 padfc[4624 - 252];
+    u8 padfc[232];
+    int hasBag;
+    u8 pad1e8[4136];
 } ChrInfo;
 
 typedef struct {
@@ -89,7 +93,11 @@ void lvEnd(void);
 void musicEnd(void);
 
 __asm__(".include \"asm/data/game/game.c.0/data.s\"");
-__asm__(".include \"asm/data/game/game.c.0/rodata.s\"");
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/game/game.c.0/rodata.0000_0120.s\"");
+#else
+__asm__(".include \"asm/data/game/game.c.0/rodata.0000_0010.s\"");
+#endif
 __asm__(".include \"asm/data/game/game.c.0/lit4.s\"");
 __asm__(".include \"asm/data/game/game.c.0/sdata.s\"");
 
@@ -138,7 +146,7 @@ __asm__(".set teamNames, teamdata - 8");
 #ifdef VERSION_US_1_1
 extern char teamNameFirst[];
 extern char teamNameSecond[];
-__asm__(".pushsection .rodata\n.set teamNameFirst, . - 600\n.set teamNameSecond, . - 584\n.popsection\n");
+__asm__(".set teamNameFirst, gameRodataEnd - 600\n.set teamNameSecond, gameRodataEnd - 584");
 __asm__(".pushsection .sdata\n.set teamNameFormat, . - 56\n.popsection\n");
 #elif defined(VERSION_EU)
 __asm__(".pushsection .sdata\n.set teamNameFormat, . - 64\n.popsection\n");
@@ -181,10 +189,10 @@ extern char bagTagTimeFormat[];
 
 #ifdef VERSION_US_1_1
 extern char bagTagEmptyTime[];
-__asm__(".pushsection .rodata\n.set bagTagTimeFormat, . - 568\n.popsection\n");
+__asm__(".set bagTagTimeFormat, gameRodataEnd - 568");
 __asm__(".pushsection .sdata\n.set bagTagEmptyTime, . - 48\n.popsection\n");
 #else
-__asm__(".pushsection .rodata\n.set bagTagTimeFormat, . - 384\n.popsection\n");
+__asm__(".set bagTagTimeFormat, gameRodataEnd - 384");
 #endif
 
 char *gameFormatBagTagTime(int ticks) {
@@ -212,7 +220,46 @@ char *gameFormatBagTagTime(int ticks) {
 __asm__(".set pop");
 
 __asm__(".include \"asm/fn/gameFormatTime.s\"");
-__asm__(".include \"asm/fn/gameModeDisplayRank.s\"");
+typedef struct {
+    int id;
+    unsigned char pad04[12];
+} RankChallengeChr;
+
+typedef struct {
+    unsigned char pad00[48];
+    RankChallengeChr *characters;
+} RankChallenge;
+
+RankChallenge *challengeGetSetup(void);
+
+int gameModeDisplayRank(void) {
+    if (curgameparms.flags & 0x20) {
+        RankChallenge *challenge = challengeGetSetup();
+        switch (curgameparms.pad44) {
+        case 0:
+        case 1:
+        case 17:
+            return 0;
+        case 2:
+        case 26:
+            return 1;
+        default: {
+            RankChallengeChr *characters = challenge->characters;
+            /* Keep the signed comparison in the original R5900 instruction sequence. */
+            register int threshold __asm__ ("$4") = -1;
+            __asm__ volatile ("" : "+r" (threshold) : "r" (characters));
+            return threshold < characters[1].id;
+        }
+        }
+    }
+    return curgameparms.gametype != 7;
+}
+
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/game/game.c.0/rodata.018c_02f0.s\"");
+#else
+__asm__(".include \"asm/data/game/game.c.0/rodata.007c_0140.s\"");
+#endif
 
 int UnlockCombo(void) {
     return 0;
@@ -269,7 +316,76 @@ void gmStoryTick(void) {
 }
 
 __asm__(".include \"asm/fn/gmDeathmatchTick.s\"");
-__asm__(".include \"asm/fn/gmBagTagTick.s\"");
+typedef struct {
+    unsigned char bytes[1820];
+} BagTagPlayer;
+
+extern BagTagPlayer *players;
+extern int updateframesi;
+extern char bagTagPickupFormat[];
+void hudMessage(int player, const char *message);
+void hudShowScore(int player, int value);
+void playerMessage(BagTagPlayer *player, const char *message);
+
+#ifdef VERSION_US_1_1
+extern const char bagTagPickupMessage[];
+__asm__(".pushsection .rodata\n.set bagTagPickupFormat, gameRodataEnd - 248\n"
+        ".set bagTagPickupMessage, gameRodataEnd - 232\n.popsection");
+#elif defined(VERSION_EU)
+__asm__(".pushsection .sdata\n.set bagTagPickupFormat, . - 64\n.popsection");
+#else
+__asm__(".pushsection .sdata\n.set bagTagPickupFormat, . - 48\n.popsection");
+#endif
+
+void gmBagTagTick(void) {
+    int owner = -1;
+    int i;
+
+    for (i = 0; i < lvnumplayers + numactivechars; i++) {
+        if (chrinfo[i].hasBag) {
+            owner = i;
+            break;
+        }
+    }
+
+    if (owner != bagowner) {
+        bagowner = owner;
+        if (owner >= 0) {
+            char *message;
+#ifdef VERSION_US_1_1
+            message = vafmt(bagTagPickupFormat, chrinfo[bagowner].name);
+            if (bagowner < lvnumplayers) {
+                hudMessage(bagowner, bagTagPickupMessage);
+            }
+#else
+            message = vafmt(bagTagPickupFormat, chrinfo[bagowner].name, languages[cur_language][711]);
+            if (bagowner < lvnumplayers) {
+                hudMessage(bagowner, languages[cur_language][712]);
+            }
+#endif
+            for (i = 0; i < lvnumplayers; i++) {
+                if (i != bagowner) {
+                    playerMessage(&players[i], message);
+                }
+            }
+        }
+    }
+
+    if (bagowner >= 0) {
+        chrinfo[bagowner].alive += updateframesi;
+        if (bagowner < lvnumplayers) {
+#ifdef VERSION_EU
+            hudShowScore(bagowner, 264);
+#else
+            hudShowScore(bagowner, 304);
+#endif
+        }
+    }
+    if (UnlockCombo()) {
+        gameLevelCompleted();
+    }
+}
+
 
 void gmCtfTick(void) {
     if (curgameparms.scorelimit != 0) {
@@ -402,8 +518,123 @@ void gameDeferedReset(GameParms *parms) {
 }
 __asm__(".include \"asm/fn/gameRestart.s\"");
 __asm__(".include \"asm/fn/gameReset.s\"");
-__asm__(".include \"asm/fn/gameResetAfter.s\"");
-__asm__(".include \"asm/fn/gameTick.s\"");
+void challengeRestart(void);
+
+void gameResetAfter(void) {
+    switch (lvlevelnum) {
+    case 6:
+    case 101:
+    case 102:
+    case 103:
+    case 104:
+    case 105:
+        gamestate = 1;
+        break;
+    default:
+        gamestate = 3;
+        break;
+    }
+    switch (curgameparms.gametype) {
+    case 1:
+        bagowner = -1;
+        break;
+    case 4:
+        gmEscortSetup();
+        break;
+    case 5:
+        knockoutSetup();
+        break;
+    case 2:
+    case 3:
+    case 6:
+        break;
+    }
+    if (curgameparms.flags & 0x20) {
+        challengeRestart();
+    }
+}
+
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/game/game.c.0/rodata.0308_0310.s\"");
+#else
+__asm__(".include \"asm/data/game/game.c.0/rodata.0158_0160.s\"");
+#endif
+
+typedef struct {
+    unsigned char pad00[12];
+    unsigned int flags;
+    int repeatTimer;
+    int numPages;
+} GameTickFront;
+
+extern GameTickFront *front;
+void *memset(void *output, int value, unsigned int size);
+void gameLevelTick(void);
+int joyNewBut(int pad);
+void joyClearAll(int pad);
+int timeGetPause(void);
+int levelAvail(int level);
+void frontSet(int pad);
+int musicDefinitelyStopped(void);
+
+void gameTick(void) {
+    int pad;
+    switch (gamestate) {
+    case 1:
+        if (lvlevelnum == 105 && (joyNewBut(0) & 0x9f0)) {
+            gamestate = 5;
+        }
+        break;
+    case 3:
+        if (!timeGetPause()) {
+            gameLevelTick();
+        }
+        break;
+    case 5: {
+        GameParms parms;
+        memset(&parms, 0, sizeof(parms));
+        if (curgameparms.flags & 0x2000) {
+            parms.levelnum = 102;
+        } else if (curgameparms.flags & 0x40000) {
+            parms.levelnum = 103;
+        } else if (curgameparms.flags & 0x1000) {
+            parms.levelnum = 102;
+        } else if (levelAvail(105)) {
+            parms.levelnum = 105;
+        } else {
+            parms.levelnum = 102;
+        }
+        *(int *)parms.pad0 = 1;
+        musicEnd();
+        gameDeferedReset(&parms);
+        gamestate = 6;
+        break;
+    }
+    case 2:
+    case 4:
+        break;
+    case 6:
+        for (pad = 0; pad < 4; pad++) {
+            joyClearAll(pad);
+            if (lvlevelnum != 102) {
+                frontSet(pad);
+                front->numPages = 0;
+                front->flags = 0;
+            }
+        }
+        if (endlevelcount > 0 && musicDefinitelyStopped() && --endlevelcount == 0) {
+            lvend = 666;
+        }
+        break;
+    }
+}
+
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/game/game.c.0/rodata.0328_0330.s\"");
+#else
+__asm__(".include \"asm/data/game/game.c.0/rodata.0178_0180.s\"");
+#endif
+__asm__(".pushsection .rodata\ngameRodataEnd:\n.popsection");
 
 void gameEnd(void) {
     gamestate = 2;

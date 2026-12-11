@@ -149,11 +149,45 @@ int mcseqGetResult(void) {
 	return mcseq_result;
 }
 
-__asm__(
-	".pushsection .text,\"ax\",@progbits\n"
-	"\t.include \"asm/fn/mcseqGetState.s\"\n"
-	"\t.popsection\n"
-);
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/front/mcseq.c.0/rodata.0000_0230.s\"");
+#else
+__asm__(".include \"asm/data/front/mcseq.c.0/rodata.0000_00f0.s\"");
+#endif
+
+int mcseqGetState(void)
+{
+	switch (mcseq_state) {
+	case 1:
+	case 2:
+		return mcseq_user;
+	case 3:
+		if (mcseq_msgflags & 0x10) {
+			return 1;
+		}
+		if (mcseq_msgflags & 0x20) {
+			return 2;
+		}
+		if (mcseq_msgflags & 0x40) {
+			return 3;
+		}
+		return mcseq_msgflags & 0x80 ? 4 : 0;
+	case 23:
+	case 24: {
+		int result = mcseqTick();
+		__asm__ volatile("" : : "r"(result));
+		return result;
+	}
+	default:
+		return -1;
+	}
+}
+
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/front/mcseq.c.0/rodata.0290_0558.s\"");
+#else
+__asm__(".include \"asm/data/front/mcseq.c.0/rodata.0150_01f8.s\"");
+#endif
 
 void mcseqLoad(int user, char *title, char *activeTitle, const char *filename,
 	       void *buffer, int length, int seek)
@@ -294,7 +328,6 @@ __asm__(
 #if defined(VERSION_US_1_1) || defined(VERSION_EU)
 __asm__(
 	".include \"asm/data/front/mcseq.c.0/data.s\"\n"
-	".include \"asm/data/front/mcseq.c.0/rodata.s\"\n"
 	".include \"asm/data/front/mcseq.c.0/sdata.s\"\n"
 	".include \"asm/data/front/mcseq.c.0/sbss.s\"\n"
 	".include \"asm/data/front/mcseq.c.0/bss.s\"\n"
@@ -311,41 +344,6 @@ MenuItem mi_card = { { 0, 0, 0x00100000, 0, 0, 0, 0, 0 } };
 PageDef mcseq_page = { mcseq_pageTick, mcseq_pageDraw, 0, 0 };
 
 __asm__(
-	".pushsection .rodata,\"a\",@progbits\n"
-	"\t.align 0\n"
-	"\t.word 0x250a7325, 0x73252073, 0x0073250a, 0\n"
-	"\t.word 0x5341422f, 0x2d53554c, 0x39303032, 0x53542d30\n"
-	"\t.word 0x504f2d31, 0x00000054, 0, 0\n"
-	"\t.word (mcseqTick + 0x6c), (mcseqTick + 0x40), (mcseqTick + 0x48), (mcseqTick + 0x64)\n"
-	"\t.word (mcseqTick + 0xb8), (mcseqTick + 0x1b8), (mcseqTick + 0x24c), (mcseqTick + 0x2b0)\n"
-	"\t.word (mcseqTick + 0x400), (mcseqTick + 0x45c), (mcseqTick + 0x4f0), (mcseqTick + 0x5e8)\n"
-	"\t.word (mcseqTick + 0x62c), (mcseqTick + 0x664), (mcseqTick + 0x694), (mcseqTick + 0x7a0)\n"
-	"\t.word (mcseqTick + 0x7d4), (mcseqTick + 0x87c), (mcseqTick + 0xa5c), (mcseqTick + 0x8dc)\n"
-	"\t.word (mcseqTick + 0x8ec), (mcseqTick + 0x900), (mcseqTick + 0x934), (mcseqTick + 0x958)\n"
-	"\t.word (mcseqTick + 0x9b0), 0, 0, 0\n"
-	"\t.word (mcseqTick + 0xa5c), (mcseqTick + 0xa0), (mcseqTick + 0xac), (mcseqTick + 0xac)\n"
-	"\t.word (mcseqTick + 0xac), (mcseqTick + 0xac), (mcseqTick + 0xac), (mcseqTick + 0xac)\n"
-	"\t.word (mcseq_pageTick + 0x680), (mcseq_pageTick + 0x680), (mcseq_pageTick + 0x680), (mcseq_pageTick + 0x574)\n"
-	"\t.word (mcseq_pageTick + 0x680), (mcseq_pageTick + 0x680), (mcseq_pageTick + 0x70), (mcseq_pageTick + 0x78)\n"
-	"\t.word (mcseq_pageTick + 0x78), (mcseq_pageTick + 0x680), (mcseq_pageTick + 0x574), 0\n"
-	"\t.word (mcseqGetState + 0x34), (mcseqGetState + 0x34), (mcseqGetState + 0x3c), (mcseqGetState + 0x84)\n"
-	"\t.word (mcseqGetState + 0x84), (mcseqGetState + 0x84), (mcseqGetState + 0x84), (mcseqGetState + 0x84)\n"
-	"\t.word (mcseqGetState + 0x84), (mcseqGetState + 0x84), (mcseqGetState + 0x84), (mcseqGetState + 0x84)\n"
-	"\t.word (mcseqGetState + 0x84), (mcseqGetState + 0x84), (mcseqGetState + 0x84), (mcseqGetState + 0x84)\n"
-	"\t.word (mcseqGetState + 0x84), (mcseqGetState + 0x84), (mcseqGetState + 0x84), (mcseqGetState + 0x84)\n"
-	"\t.word (mcseqGetState + 0x84), (mcseqGetState + 0x84), (mcseqGetState + 0x74), (mcseqGetState + 0x74)\n"
-	"\t.word 0x250a7325, 0x73252073, 0x0000002e, 0\n"
-	"\t.word 0x250a7325, 0x73250a73, 0x0000000a, 0\n"
-	"\t.word 0x250a7325, 0x73250a73, 0x0a73250a, 0x00007325\n"
-	"\t.word 0x250a7325, 0x73250a73, 0x73250a2e, 0x20642520\n"
-	"\t.word 0x250a7325, 0x00000073, 0x250a7325, 0x73250a73\n"
-	"\t.word 0x73250a2e, 0x20642520, 0x250a7325, 0x73250a73\n"
-	"\t.word 0, 0, 0, 0\n"
-	"\t.word (mcseqGetMsg + 0x40), (mcseqGetMsg + 0x60), (mcseqGetMsg + 0xa0), (mcseqGetMsg + 0xf0)\n"
-	"\t.word (mcseqGetMsg + 0x110), (mcseqGetMsg + 0x130), (mcseqGetMsg + 0x150), (mcseqGetMsg + 0x184)\n"
-	"\t.word (mcseqGetMsg + 0x1a4), (mcseqGetMsg + 0x1c4), (mcseqGetMsg + 0x1e4), (mcseqGetMsg + 0x23c)\n"
-	"\t.word (mcseqGetMsg + 0x2b4), 0\n"
-	"\t.popsection\n"
 	".pushsection .sdata,\"aw\",@progbits\n"
 	"\t.align 0\n"
 	"\t.globl mcseq_state\n"

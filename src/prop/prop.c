@@ -54,7 +54,7 @@ typedef struct {
 } PropChr;
 
 typedef struct Prop {
-    int pad0;
+    int extref;
     int id;
     int type;
     int room;
@@ -171,6 +171,9 @@ extern int pickuppos_texnum;
 void propRestartWallMem(void);
 void preloadAddOb(int obnum, int arg);
 void propDelete(Prop *p);
+void obInstDelete(PropOb *ob);
+void propUnattach(Prop *p);
+void propRemovePropFromCollisionList(Prop *p);
 void propDamage(Prop *p, float damage, Prop *source, const float *pos, int hitPart,
                 int hitType, const float *hitDirection, int damageType, int flags);
 void nullOverridePointers(Prop *p);
@@ -475,7 +478,37 @@ int propGetNewExtref(void) {
     }
     return best + 1;
 }
-__asm__(".include \"asm/fn/propDelete.s\"");
+void propDelete(Prop *p) {
+    /* Keep the original register assignment and store order under ee-gcc. */
+    register int type __asm__ ("$6");
+    register int headType __asm__ ("$5");
+    register int deleted __asm__ ("$4");
+    register unsigned int flags __asm__ ("$3");
+    register unsigned int deleteMask __asm__ ("$2");
+
+    if (p->ob != 0) {
+        obInstDelete(p->ob);
+        p->ob = 0;
+    }
+    if (p->attached != 0) {
+        propUnattach(p);
+    }
+    flags = p->flags10;
+    deleteMask = 0x80000000;
+    deleted = -1;
+    type = p->type;
+    flags |= deleteMask;
+    headType = 2048;
+    __asm__ ("" : "+r" (deleted) : "r" (headType), "r" (type), "r" (flags));
+    p->extref = deleted;
+    __asm__ ("" : "+r" (flags) : "m" (p->extref));
+    p->flags10 = flags;
+    if (type == headType) {
+        freehead((PropHead *)p->door);
+    }
+    num_deleted_props++;
+    propRemovePropFromCollisionList(p);
+}
 void propRemovePropFromCollisionList(Prop *p) {
     int i;
 
@@ -860,7 +893,30 @@ int propInPropList(Prop *p) {
     }
     return 0;
 }
-__asm__(".include \"asm/fn/propNewPickupOnPadExtref.s\"");
+typedef struct {
+    unsigned char pad0[12];
+    float position[3];
+    unsigned char pad18[4];
+} PickupPad;
+
+extern PickupPad *levelpads;
+int padNumFromExtref(int extref);
+Prop *propNewPickup(int id, int type, float height, int quantity, int flags,
+        float x, float y, float z, float f4, float f5, float f6, float f7, int a4, int a5, int a6);
+
+Prop *propNewPickupOnPadExtref(int id, int type, int quantity, int flags, int extref,
+        int a5, int a6, int a7, float height, float f1, float f2, float f3, float f4) {
+    int padIndex = padNumFromExtref(extref);
+    unsigned int offset = padIndex * sizeof(PickupPad);
+    PickupPad *pad = (PickupPad *)(offset + (unsigned int)levelpads);
+    Prop *p = propNewPickup(id, type, height, quantity, flags,
+            pad->position[0], pad->position[1], pad->position[2], f1, f2, f3, f4, a5, a6, a7);
+    int *pickup = (int *)p->door;
+
+    pickup[9] = padIndex;
+    pickup[10] = padIndex;
+    return p;
+}
 void pickupposPreload(void) {
     preloadAddTexName(pickupPositionTexture, 0);
 }
