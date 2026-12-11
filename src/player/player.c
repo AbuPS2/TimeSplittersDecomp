@@ -319,7 +319,20 @@ void playerAutoAimRestart(void) {
     nexttestfrom = 0;
     nexttestto = 0;
 }
-__asm__(".include \"asm/fn/playerAutoAimCalc.s\"");
+float sqrtf(float x);
+
+void playerAutoAimCalc(float *dir, float *v, float *out) {
+    float n[3];
+    float len, inv;
+
+    len = sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+    out[2] = len;
+    inv = 1.0f / len;
+    n[0] = v[0] * inv;
+    n[1] = v[1] * inv;
+    n[2] = v[2] * inv;
+    out[1] = dir[0] * n[0] + dir[1] * n[1] + dir[2] * n[2];
+}
 __asm__(".include \"asm/fn/playerAutoAimTick.s\"");
 __asm__(".include \"asm/fn/playerDeathView.s\"");
 __asm__(".include \"asm/fn/playerTick.s\"");
