@@ -156,9 +156,12 @@ typedef struct {
 typedef struct {
     int x;
     int w;
-    int pad8[3];
+    int centerX;
+    int padc[2];
     int y;
     int h;
+    int pad1c[15];
+    int xwide;
 } WindowInfo;
 
 typedef struct {
@@ -331,6 +334,8 @@ char *vafmt(char *fmt, ...);
 extern int frontmpg_numplayers;
 extern char dialogTitle[] __asm__("sDialogTitle.187");
 extern char playerDialogTitleFormat[];
+extern char playerSignOnFormat[];
+extern char signOnMessage[] __asm__("sDialogMessage.191");
 typedef struct {
     int values[4];
 } WeaponSetUnlock;
@@ -432,9 +437,9 @@ void splitpageDraw(PageInfo *page, PageDef40 *def);
 void strncpy(char *dst, const char *src, int n);
 __asm__(".include \"asm/data/front/front_mpg.c.0/data.s\"");
 #ifdef VERSION_US_1_1
-__asm__(".pushsection .rodata,\"a\",@progbits\n.set playerDialogTitleFormat, . + 0x30\n.set weaponSetUnlock, . + 0x508\n.popsection");
+__asm__(".pushsection .rodata,\"a\",@progbits\n.set playerDialogTitleFormat, . + 0x30\n.set playerSignOnFormat, . + 0x40\n.set weaponSetUnlock, . + 0x508\n.popsection");
 #else
-__asm__(".pushsection .rodata,\"a\",@progbits\n.set playerDialogTitleFormat, .\n.set weaponSetUnlock, . + 0x230\n.popsection");
+__asm__(".pushsection .rodata,\"a\",@progbits\n.set playerDialogTitleFormat, .\n.set playerSignOnFormat, . + 0x10\n.set weaponSetUnlock, . + 0x230\n.popsection");
 #endif
 #ifdef VERSION_US_1_1
 extern char s_cheats_on[];
@@ -917,7 +922,20 @@ char *GetPlayerDialogTitle(int player, const char *title) {
     }
     return dialogTitle;
 }
-__asm__(".include \"asm/fn/GetPlayerSignOnMessage.s\"");
+char *GetPlayerSignOnMessage(int player, const char *message) {
+    char local[256];
+    strcpy(local, message);
+    signOnMessage[0] = 0;
+    if (frontmpg_numplayers >= 2) {
+#ifdef VERSION_US_1_1
+        strcpy(signOnMessage, vafmt(playerSignOnFormat, player + 1));
+#else
+        strcpy(signOnMessage, vafmt(playerSignOnFormat, languages[cur_language][355], player + 1));
+#endif
+    }
+    strcat(signOnMessage, local);
+    return signOnMessage;
+}
 __asm__(".include \"asm/fn/signonLoadRetry.s\"");
 void signonLoadStart(void *p) {
     mcseqUnvalidateCards();
@@ -1069,7 +1087,16 @@ void rotateChar(CharProp *p, float angle) {
     p->unk50 = 0;
 }
 __asm__(".include \"asm/fn/drawChar.s\"");
-__asm__(".include \"asm/fn/drawSelectCharArrows.s\"");
+void drawSelectCharArrows(int y, char *text) {
+    int width = 400 >> window.xwide;
+    float arrowY;
+    if (text && width < textWidth(text)) {
+        width = textWidth(text);
+    }
+    arrowY = y + 3;
+    guiDrawImage(20, 0x00800080, (float)(window.centerX - width / 2 - 18), arrowY);
+    guiDrawImage(21, 0x00800080, (float)(window.centerX + width / 2), arrowY);
+}
 __asm__(".include \"asm/fn/drawCharName.s\"");
 __asm__(".include \"asm/fn/chrplayer_pageDraw.s\"");
 __asm__(".include \"asm/fn/resetchrprops.s\"");

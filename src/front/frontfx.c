@@ -26,6 +26,7 @@ extern float frontbgtranslatex3;
 extern unsigned char frontfxalpha[512];
 extern float frontfxgoodiestime;
 extern int frontfxlpos;
+extern float fronttime;
 
 __asm__(".include \"asm/data/front/frontfx.c.0/data.s\"");
 __asm__(".include \"asm/data/front/frontfx.c.0/sdata.s\"");
@@ -33,12 +34,30 @@ __asm__(".include \"asm/data/front/frontfx.c.0/bss.s\"");
 
 __asm__(".include \"asm/fn/frontfxPreload.s\"");
 __asm__(".include \"asm/fn/frontfxReset.s\"");
-__asm__(".include \"asm/fn/frontfxFinished.s\"");
+int frontfxFinished(int layer)
+{
+	switch (layer) {
+	case 0:
+	case 4:
+		return 1;
+	case 1:
+		if (fronttime < 2.3f) {
+			__asm__ volatile("");
+			return 0;
+		}
+		break;
+	}
+	return 1;
+}
 #ifdef VERSION_US_2_0
 __asm__(".include \"asm/data/front/frontfx.c.0/rodata.0000_0200.s\"");
 #else
 __asm__(".include \"asm/data/front/frontfx.c.0/rodata.s\"");
-__asm__(".include \"asm/data/front/frontfx.c.0/lit4.s\"");
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/front/frontfx.c.0/lit4.0004_0098.s\"");
+#else
+__asm__(".include \"asm/data/front/frontfx.c.0/lit4.0004_0090.s\"");
+#endif
 #endif
 __asm__(".include \"asm/fn/frontfxTick.s\"");
 __asm__(".include \"asm/fn/frontfxGfx.s\"");
@@ -75,7 +94,7 @@ void frontfxRenderLayer(int layer, float sx, float sy, float a, float b, float g
 	}
 }
 #ifdef VERSION_US_2_0
-__asm__(".include \"asm/data/front/frontfx.c.0/lit4.0000_005c.s\"");
+__asm__(".include \"asm/data/front/frontfx.c.0/lit4.0004_005c.s\"");
 
 void frontfxPageIn(void)
 {

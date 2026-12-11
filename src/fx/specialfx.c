@@ -27,6 +27,10 @@ void propDeleteCorpse(SpecialFxProp *p);
 void particleFree(void *p);
 
 extern SpecialFxGroup fxgroups[];
+extern const char tsElectricTexture[];
+extern const char tsBlastTexture[];
+void propAddPreLoad(int type);
+void preloadAddTexName(const char *name, int flags);
 typedef struct {
     float x, y, z;
 } SpecialFxVector;
@@ -45,6 +49,7 @@ __asm__(".pushsection .rodata,\"a\",@progbits\n.set outdoorsDirection, . + 0x150
 #else
 __asm__(".pushsection .rodata,\"a\",@progbits\n.set outdoorsDirection, . + 0x170\n.popsection");
 #endif
+__asm__(".pushsection .rodata,\"a\",@progbits\n.set tsElectricTexture, .\n.set tsBlastTexture, . + 0x20\n.popsection");
 __asm__(".include \"asm/data/fx/specialfx.c.0/rodata.s\"");
 #ifdef VERSION_US_1_1
 __asm__(".include \"asm/data/fx/specialfx.c.0/lit4.s\"");
@@ -54,7 +59,24 @@ __asm__(".include \"asm/data/fx/specialfx.c.0/lit4.0000_00fc.s\"");
 #endif
 __asm__(".include \"asm/data/fx/specialfx.c.0/sbss.s\"");
 
-__asm__(".include \"asm/fn/specialfxPreload.s\"");
+void specialfxPreload(void) {
+    propAddPreLoad(294);
+    propAddPreLoad(295);
+    propAddPreLoad(296);
+    propAddPreLoad(297);
+    propAddPreLoad(298);
+    propAddPreLoad(299);
+    propAddPreLoad(300);
+    propAddPreLoad(301);
+    propAddPreLoad(302);
+    propAddPreLoad(303);
+    propAddPreLoad(304);
+    propAddPreLoad(305);
+    propAddPreLoad(306);
+    propAddPreLoad(307);
+    preloadAddTexName(tsElectricTexture, 0);
+    preloadAddTexName(tsBlastTexture, 0);
+}
 __asm__(".include \"asm/fn/specialfxRestart.s\"");
 void specialfxReset(void) {
     specialfxRestart();
