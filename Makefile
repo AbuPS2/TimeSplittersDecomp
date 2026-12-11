@@ -42,6 +42,7 @@ check:
 	$(Q)$(PYTHON) tools/test_tree.py .
 	$(Q)$(PYTHON) tools/test_check_tree.py
 	$(Q)$(PYTHON) tools/test_split.py
+	$(Q)$(PYTHON) tools/test_report.py
 else
 check: $(B)/$(DISC_ID)
 	$(Q)echo "$(VERSION): the built program has sha256 $(SHA)"

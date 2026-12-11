@@ -224,8 +224,11 @@ def report_version(root, cfg, version):
             part[p] = stub(p)
     fn_c = set()
     for n, a, _s in funcs:
+        # Start at the declaration so a call inside a condition cannot match.
+        definition = r"^[ \t]*(?!(?:else|return)\b)[A-Za-z_][\w\s*]*[\s*]%s\s*\([^;{]*\)\s*{" % re.escape(n)
         for p, o, sec, x, y in units:
-            if p in part and sec in CODE and x <= a < y and re.search(r"\b%s\s*\([^;{]*\)\s*{" % re.escape(n), part[p]):
+            if (p in part and sec in CODE and x <= a < y
+                    and re.search(definition, part[p], re.MULTILINE)):
                 fn_c.add(n)
     hand_ranges = [(a, b) for p, o, sec, a, b in units if (p, o) in done_objs]
     hand_ranges += [(a, a + s) for n, a, s in funcs if n in fn_c]
@@ -262,7 +265,8 @@ def report_version(root, cfg, version):
         for p, o, sec, x, y in units:
             if sec in CODE and x <= a < y and not p.endswith(HAND) and ((p, o) in done_objs or n in fn_c):
                 pat = re.compile(r"^[A-Za-z_][\w\s\*]*\b%s\s*\(" % re.escape(n))
-                raw_lines = open(os.path.join(root, "src", p)).read().split("\n")
+                with open(os.path.join(root, "src", p)) as f:
+                    raw_lines = f.read().split("\n")
                 for i, text_line in enumerate(raw_lines, 1):
                     if pat.match(text_line) and not text_line.rstrip().endswith(";"):
                         path, line = "src/" + p, i
