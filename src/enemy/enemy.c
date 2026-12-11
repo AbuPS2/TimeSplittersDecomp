@@ -35,7 +35,8 @@ typedef struct {
     short type;
     short pad6;
     int unk8;
-    unsigned char padc[12];
+    float unkc; /* enemyCheckHealth adds 1 to it and scales the health by the sum */
+    unsigned char pad10[8];
     int team;
     unsigned char pad1c[484 - 28];
     int unk1e4;
@@ -57,7 +58,9 @@ typedef struct {
     int unkad4;
     unsigned char padad8[12];
     int unkae4;
-    unsigned char padaec[100];
+    unsigned char padae8[40];
+    float unkb10; /* enemyCheckHealth compares a random fraction with it */
+    unsigned char padb14[56];
     int unkb4c;
     unsigned char padb50[12];
     int unkb5c;
@@ -99,7 +102,9 @@ typedef struct {
     float unk50; /* an angle in degrees: checkInFront turns it into radians */
     unsigned char pad54[352 - 84];
     EnemyChr *chr;
-    unsigned char pad164[4516 - 356];
+    unsigned char pad164[520 - 356];
+    float unk208; /* scaled by 1 + chr->unkc, enemyCheckHealth looks for a health pickup at 0.9 or less */
+    unsigned char pad20c[4516 - 524];
     int *spawnfx;
 } Enemy;
 
@@ -151,9 +156,9 @@ void enemyRestart(void);
 __asm__(".include \"asm/data/enemy/enemy.c.0/data.s\"");
 __asm__(".include \"asm/data/enemy/enemy.c.0/rodata.0000_0130.s\"");
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/enemy/enemy.c.0/lit4.0000_019c.s\"");
+__asm__(".include \"asm/data/enemy/enemy.c.0/lit4.0000_0188.s\"");
 #else
-__asm__(".include \"asm/data/enemy/enemy.c.0/lit4.0000_01b0.s\"");
+__asm__(".include \"asm/data/enemy/enemy.c.0/lit4.0000_019c.s\"");
 #endif
 __asm__(".include \"asm/data/enemy/enemy.c.0/sdata.s\"");
 __asm__(".include \"asm/data/enemy/enemy.c.0/sbss.s\"");
@@ -290,13 +295,57 @@ __asm__(".include \"asm/fn/dying.s\"");
 __asm__(".include \"asm/fn/spawn.s\"");
 __asm__(".include \"asm/fn/findweapon.s\"");
 __asm__(".include \"asm/fn/selectWeaponPad.s\"");
-__asm__(".include \"asm/fn/enemyCheckHealth.s\"");
+unsigned int newrnd(void);
+float sqrtf(float x);
+
+/* Returns the pad of the health pickup the enemy goes for, or -1. Each arm of the pickup type test reads e->unk208;
+   the compiler loads it once, in the delay slot of the branch. */
+int enemyCheckHealth(Enemy *e) {
+    EnemyChr *chr = e->chr;
+    float health = e->unk208 * (chr->unkc + 1.0f);
+    float best = 0.0f;
+    int pad = -1;
+    int i;
+
+    if (health > 0.9f || newrnd() * 2.3283064e-10f < chr->unkb10) {
+        return -1;
+    }
+    for (i = 0; i < numPickupHealth; i++) {
+        if (((Enemy *)healthspawn[i].unk4)->flags10 & 1) {
+            float dx = e->pos[0] - ((Enemy *)healthspawn[i].unk4)->pos[0];
+            float dy = e->pos[1] - ((Enemy *)healthspawn[i].unk4)->pos[1];
+            float dz = e->pos[2] - ((Enemy *)healthspawn[i].unk4)->pos[2];
+            float score = 1.0f / sqrtf(dx * dx + dy * dy + dz * dz);
+            if (((Enemy *)healthspawn[i].unk4)->chr->idx == 4) {
+                if (e->unk208 <= 0.6f) {
+                    score += score;
+                }
+            } else if (e->unk208 >= 0.6f) {
+                score += score;
+            }
+            if (score > best) {
+                best = score;
+                pad = healthspawn[i].unk0;
+                /* Stored as a pointer: numPickupHealth stays in its register across the store. */
+                *(void **)&chr->unkae4 = healthspawn[i].unk4;
+            }
+        }
+    }
+    if (pad != -1 && (1.0f - health) * best > 0.01f) {
+        return pad;
+    }
+    return -1;
+}
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/enemy/enemy.c.0/lit4.0198_019c.s\"");
+#else
+__asm__(".include \"asm/data/enemy/enemy.c.0/lit4.01ac_01b0.s\"");
+#endif
 __asm__(".include \"asm/fn/selectTarget.s\"");
 __asm__(".include \"asm/fn/suggestTarget.s\"");
 __asm__(".include \"asm/fn/findbearings.s\"");
 __asm__(".include \"asm/fn/findmypad.s\"");
 __asm__(".include \"asm/fn/awareOfTarget.s\"");
-float sqrtf(float x);
 void matrixRotY(float *m, float a);
 void matrixVecRotAligned(float *m, float *v);
 
