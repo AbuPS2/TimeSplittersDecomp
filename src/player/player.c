@@ -6,6 +6,7 @@ extern int nexttestto;
 
 void *memAlloc(int size, int flags);
 void *memset(void *dst, int c, unsigned int n);
+void *memcpy(void *dst, const void *src, unsigned int n);
 void propDelete(void *prop);
 void playerRestart(void);
 
@@ -22,7 +23,7 @@ void playerprintpos(void) {
 }
 
 typedef struct {
-    int pad;
+    int index;
     int x1;
     int y1;
     int x2;
@@ -91,16 +92,16 @@ void playerSetWindow(PlayerWin *w) {
             break;
         case 2:
             w->x1 = 0;
-            w->y1 = (w->pad & 1) ? hmid2 : 0;
+            w->y1 = (w->index & 1) ? hmid2 : 0;
             w->x2 = 639;
-            w->y2 = (w->pad & 1) ? h : hmid1;
+            w->y2 = (w->index & 1) ? h : hmid1;
             break;
         case 3:
         case 4:
-            w->x1 = (w->pad & 1) ? 322 : 0;
-            w->y1 = (w->pad & 2) ? hmid2 : 0;
-            w->x2 = (w->pad & 1) ? 639 : 317;
-            w->y2 = (w->pad & 2) ? h : hmid1;
+            w->x1 = (w->index & 1) ? 322 : 0;
+            w->y1 = (w->index & 2) ? hmid2 : 0;
+            w->x2 = (w->index & 1) ? 639 : 317;
+            w->y2 = (w->index & 2) ? h : hmid1;
             break;
     }
 }
@@ -285,7 +286,32 @@ void playerDie(PlayerDie *p, PlayerDieProp *killer, int a1, int a2, int a3, int 
     }
 }
 __asm__(".include \"asm/fn/playerOnGroundDie.s\"");
-__asm__(".include \"asm/fn/playerMessage.s\"");
+typedef struct {
+    char message[256];
+    unsigned char pad100[16];
+    int messageTimer;
+    unsigned char pad114[76];
+} PlayerHud;
+
+extern PlayerHud hudparms[];
+
+void playerMessage(PlayerWin *player, const unsigned char *message) {
+    if (message == 0) {
+        (player->index + hudparms)->messageTimer = 0;
+    } else {
+        int length = 0;
+        while (message[length] != '\0') {
+            length++;
+        }
+        memcpy(hudparms[player->index].message, message, length > 255 ? 256 : length + 1);
+        hudparms[player->index].message[255] = '\0';
+#ifdef VERSION_EU
+        hudparms[player->index].messageTimer = 150;
+#else
+        hudparms[player->index].messageTimer = 180;
+#endif
+    }
+}
 void playerAutoAimRestart(void) {
 #ifndef VERSION_US_1_1
     autoaimskipframes = 0;

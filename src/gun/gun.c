@@ -103,6 +103,21 @@ typedef struct {
 } AmmoInfo;
 
 typedef struct {
+    unsigned char pad0[44];
+    int shot;
+    int alternateShot;
+    int echo;
+    unsigned char pad38[80];
+} GunHandInfo;
+
+typedef struct {
+    unsigned char pad0[52];
+    GunHandInfo left;
+    GunHandInfo right;
+    unsigned char pad144[76];
+} GunSoundInfo;
+
+typedef struct {
     unsigned char pad0[16];
     int ammotype;
     int clipsize;
@@ -114,6 +129,7 @@ typedef struct {
 } GunInfo;
 
 extern GunInfo guns[];
+extern GunSoundInfo gunSoundInfo[] __asm__("guns");
 extern AmmoInfo ammoinfo[];
 extern int numactivechars;
 extern GunCurrentPlayer *currentplayer;
@@ -122,6 +138,10 @@ extern GunChrEntry *chrinfo;
 extern int lvnumplayers;
 extern GunPlayer *players;
 extern unsigned int curgameparms[];
+extern unsigned int unlockedcheats;
+extern unsigned int selectedcheats;
+extern unsigned int allowedcheats;
+extern int updateframesi;
 extern GunCombo guncombos[];
 void gunRestart(void);
 int getmostpowerfulcombo(GunHand *g);
@@ -131,7 +151,8 @@ int gunLeftHandAble(GunHand *g);
 int gunGetGunAmmo(GunChr *chr, int ammotype);
 void enemyGunUpdate(void *gun);
 void bulletExplodeRemoteMine(int mine);
-void soundStart(int sfx, int a1);
+int soundStart(int sfx, float *position);
+int soundDelayStartEx(int sfx, float *pos, int volume, int delay);
 void changeToComboWithAmmo(GunHand *g);
 
 __asm__(".include \"asm/data/gun/gun.c.0/data.s\"");
@@ -203,7 +224,28 @@ int gunReloadCore(GunChr *chr, GunFlashChr *hand) {
     }
 }
 __asm__(".include \"asm/fn/gunReload.s\"");
-__asm__(".include \"asm/fn/gunFireSfx.s\"");
+void gunFireSfx(GunFlashChr *hand, int right, float *position) {
+    GunHandInfo *info;
+    int shot;
+    int echo;
+
+    if (right == 0) {
+        info = &gunSoundInfo[hand->type].left;
+    } else {
+        info = &gunSoundInfo[hand->type].right;
+    }
+    shot = (allowedcheats & selectedcheats & unlockedcheats & 0x20)
+        ? info->alternateShot : info->shot;
+    echo = info->echo;
+    if (updateframesi > 0) {
+        if (shot >= 0) {
+            soundStart(shot, position);
+        }
+        if (echo >= 0) {
+            soundDelayStartEx(echo, position, 40, 0);
+        }
+    }
+}
 __asm__(".include \"asm/fn/fireCartridges.s\"");
 void chrMuzzleFlash(GunFlashChr *c) {
     c->info->ob->flags |= 1;
