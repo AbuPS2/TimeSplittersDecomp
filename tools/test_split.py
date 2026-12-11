@@ -5,7 +5,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from cc import div_nops, gp_rel_la, r5900_mult  # noqa: E402
+from cc import div_nops, gp_rel_la, lis_slots, lui_constant, r5900_mult  # noqa: E402
 from elf import find_rom  # noqa: E402
 from report import active_source  # noqa: E402
 from split import code_words, data_asm, function_asm, vu_words  # noqa: E402
@@ -154,6 +154,37 @@ class MultiVersionHelpers(unittest.TestCase):
     def test_div_nops_pads_sqrt_s_with_two_nops(self):
         lines = ["\tadd.s\t$f0,$f1,$f2", "\tsqrt.s\t$f0,$f0"]
         self.assertEqual(div_nops(lines), ["\tadd.s\t$f0,$f1,$f2", "\tnop", "\tnop", "\tsqrt.s\t$f0,$f0"])
+
+
+class LiSSlots(unittest.TestCase):
+    SIX = "\tli.s\t$f0,6.00000000000000000000e0"
+
+    def test_keeps_li_s_out_of_return_delay_slot(self):
+        lines = [self.SIX, "\tj\t$31"]
+        self.assertEqual(lis_slots(lines), [self.SIX, "\t.set\tnoreorder", "\tj\t$31", "\tnop", "\t.set\treorder"])
+
+    def test_keeps_li_s_out_of_branch_delay_slot(self):
+        lines = [self.SIX, "", "\tbne\t$3,$2,$L3"]
+        self.assertEqual(lis_slots(lines),
+                         [self.SIX, "", "\t.set\tnoreorder", "\tbne\t$3,$2,$L3", "\tnop", "\t.set\treorder"])
+
+    def test_leaves_lit4_constants_alone(self):
+        lines = ["\tli.s\t$f0,1.10000002384185791016e0", "\tj\t$31"]
+        self.assertEqual(lis_slots(lines), lines)
+
+    def test_leaves_slots_the_compiler_filled_alone(self):
+        lines = [self.SIX, "\t.set\tnoreorder", "\tj\t$31", "\tadd.s\t$f0,$f13,$f0", "\t.set\treorder"]
+        self.assertEqual(lis_slots(lines), lines)
+
+    def test_leaves_li_s_before_other_instructions_alone(self):
+        lines = [self.SIX, "\tadd.s\t$f0,$f12,$f0", "\tj\t$31"]
+        self.assertEqual(lis_slots(lines), lines)
+
+    def test_only_round_nonzero_constants_use_lui(self):
+        self.assertTrue(lui_constant("6.00000000000000000000e0"))
+        self.assertTrue(lui_constant("-1.00000000000000000000e0"))
+        self.assertFalse(lui_constant("1.10000002384185791016e0"))
+        self.assertFalse(lui_constant("0.00000000000000000000e0"))
 
 
 if __name__ == "__main__":
