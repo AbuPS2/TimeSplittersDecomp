@@ -43,6 +43,7 @@ extern int restart;
 extern void *pgroups;
 
 float particleGetScale(void);
+int ilinkGetNumLocalPlayers(void);
 void *memAlloc(int size, int align);
 void particleRestart(void);
 void explosionDamage(int arg4, float *pos, int arg6, float *v936, float *v948, int arg9, float radius);
@@ -57,7 +58,18 @@ __asm__(".include \"asm/data/fx/particle.c.0/sdata.p1.s\"");
 __asm__(".include \"asm/data/fx/particle.c.0/sbss.s\"");
 __asm__(".include \"asm/data/fx/particle.c.0/bss.s\"");
 
-__asm__(".include \"asm/fn/particleGetScale.s\"");
+float particleGetScale(void) {
+    switch (ilinkGetNumLocalPlayers()) {
+    case 1:
+        return 1.0f;
+    case 2:
+        return 0.5f;
+    case 3:
+    case 4:
+        return 0.25f;
+    }
+    return 1.0f;
+}
 int particleGetNum(int n) {
     return (int)(particleGetScale() * n);
 }
