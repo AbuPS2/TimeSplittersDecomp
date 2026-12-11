@@ -9,10 +9,44 @@ float sqrtf(float x);
 #ifdef VERSION_US_2_0
 __asm__(".include \"asm/data/hittest/hittest.c.0/rodata.s\"");
 #endif
-__asm__(".include \"asm/data/hittest/hittest.c.0/lit4.s\"");
-__asm__(".include \"asm/data/hittest/hittest.c.0/sdata.s\"");
+/* .lit4 (-1e-5f, 1e-5f) and .sdata (FLT_MAX) hold only the constants of hittestMoveCircleToPoint. */
 
-__asm__(".include \"asm/fn/hittestMoveCircleToPoint.s\"");
+float hittestMoveCircleToPoint(float x1, float y1, float r, float dx, float dy, float px, float py, float *norm) {
+    float ex = px - x1;
+    float ey = py - y1;
+    float cross = ey * dx - ex * dy;
+    float s;
+    float t;
+    float inv;
+
+    if (cross > r || -cross > r) {
+        return 3.4028235e38f;
+    }
+    t = ex * dx + ey * dy;
+    s = sqrtf((r + cross) * (r - cross));
+    t -= s;
+    if (t > -1e-5f && t < 0.0f) {
+        t = 0.0f;
+    }
+    if (t < 0.0f) {
+        if (norm) {
+            norm[0] = -dx;
+            norm[1] = -dy;
+        }
+        if (t * t + cross * cross < r * r - 1e-5f) {
+            return 0.0f;
+        }
+        return 3.4028235e38f;
+    }
+    if (norm) {
+        norm[0] = -(s * dx) + cross * dy;
+        norm[1] = -(s * dy) + cross * -dx;
+        inv = 1.0f / sqrtf(norm[0] * norm[0] + norm[1] * norm[1]);
+        norm[0] *= inv;
+        norm[1] *= inv;
+    }
+    return t;
+}
 __asm__(".include \"asm/fn/hittestMoveCircleToLine.s\"");
 
 float hittestMoveCircleToPoint(float x1, float y1, float r, float dx, float dy, float px, float py, float *norm);
