@@ -1,6 +1,7 @@
 /* TimeSplitters (USA) v2.00, game/challenge.c. */
 typedef struct {
-	int unk00;
+	unsigned short flags;
+	unsigned short pad02;
 	int type;
 	int unk08;
 	int unk0c;
@@ -36,6 +37,8 @@ typedef struct {
 typedef struct {
 	int unk00[17];
 	int challengenum;
+	int fields48[3];
+	unsigned int challengeflags;
 } GameParms;
 
 extern GameParms curgameparms;
@@ -90,21 +93,153 @@ int GetChallengeTimeLeft(void) {
     return 0;
 }
 
+extern char **languages[];
+extern int cur_language;
+
+#if defined(VERSION_US_1_1)
+__asm__(".include \"asm/data/game/challenge.c.0/rodata.0000_15a0.s\"");
+#elif defined(VERSION_EU)
+__asm__(".include \"asm/data/game/challenge.c.0/rodata.0000_0030.s\"");
+#else
+__asm__(
+	".pushsection .rodata,\"a\",@progbits\n"
+	"\t.align 0\n"
+	"\t.word (challengeIsBestScore + 0x90), (challengeIsBestScore + 0x90), (challengeIsBestScore + 0xa4), (challengeIsBestScore + 0xb4)\n"
+	"\t.word (challengeIsBestScore + 0xb4), 0, 0x25207325, 0x2566312e\n"
+	"\t.word 0x00000025, 0, 0, 0\n"
+	"\t.popsection\n"
+);
+#endif
+
+extern unsigned char *chrinfo;
+extern char scoreCountFormat[];
+extern char scoreAccuracyFormat[];
+char *vafmt(char *fmt, ...);
+float StatsGet(int stat, int player);
+int bgAmountGlassLeft(void);
+int propNumBallelsNotBlownUp(void);
+int teamGetScore(int team);
+
+#ifdef VERSION_US_1_1
+extern const char accuracyLabel[];
+extern const char glassLeftLabel[];
+extern const char barrelsLeftLabel[];
+extern const char teamScoreLabel[];
+__asm__(".pushsection .sdata\n.set scoreCountFormat, challengeSdataEnd - 24\n"
+        ".set accuracyLabel, challengeSdataEnd - 16\n.set scoreAccuracyFormat, challengeSdataEnd - 8\n.popsection\n"
+        ".pushsection .rodata\n.set glassLeftLabel, challengeRodataEnd - 496\n"
+        ".set barrelsLeftLabel, challengeRodataEnd - 480\n.set teamScoreLabel, challengeRodataEnd - 464\n.popsection");
+#else
+__asm__(".pushsection .sdata\n.set scoreCountFormat, challengeSdataEnd - 24\n"
+        ".set scoreAccuracyFormat, challengeSdataEnd - 16\n.popsection");
+#endif
+
+void challengeGetDisplayScore(const char **label, char **value) {
+    *label = 0;
+    switch (curgameparms.challengenum) {
+    case 0:
+    case 1:
+    case 8: {
+        ChallengeDef *challenge = challengeGetSetupNum(curgameparms.challengenum);
+        int i;
+#ifdef VERSION_US_1_1
+        *label = accuracyLabel;
+#else
+        *label = languages[cur_language][661];
+#endif
+        for (i = 0; i < challenge->numconditions; i++) {
+            ChallengeCondition *condition = &((ChallengeCondition *)challenge->conditions)[i];
+            if (condition->type == 7) {
+                *value = vafmt(scoreAccuracyFormat, (int)StatsGet(23, 0), (int)(condition->time * (1.0f / 65536.0f)));
+                break;
+            }
+        }
+        break;
+    }
+    case 9:
+    case 10:
+    case 11:
+#ifdef VERSION_US_1_1
+        *label = glassLeftLabel;
+#else
+        *label = languages[cur_language][662];
+#endif
+        *value = vafmt(scoreCountFormat, bgAmountGlassLeft());
+        break;
+    case 15:
+#ifdef VERSION_US_1_1
+        *label = barrelsLeftLabel;
+#else
+        *label = languages[cur_language][663];
+#endif
+        *value = vafmt(scoreCountFormat, propNumBallelsNotBlownUp());
+        break;
+    case 17:
+#ifdef VERSION_US_1_1
+        *label = teamScoreLabel;
+#else
+        *label = languages[cur_language][664];
+#endif
+        *value = vafmt(scoreCountFormat, teamGetScore(*(int *)(chrinfo + 4648)));
+        break;
+    }
+}
+
 __asm__(
 	".pushsection .text,\"ax\",@progbits\n"
-	"\t.include \"asm/fn/challengeGetDisplayScore.s\"\n"
 	"\t.include \"asm/fn/challengeGetDisplayFailed.s\"\n"
 	"\t.include \"asm/fn/DisplayChallengeDebug.s\"\n"
-	"\t.include \"asm/fn/challengeMessagesTick.s\"\n"
+	"\t.popsection\n"
+);
+
+void hudMessage(int player, const char *message);
+int soundStart(int sound, float *position);
+
+#ifdef VERSION_US_1_1
+extern const char challengeHurryMessage[];
+__asm__(".set challengeHurryMessage, challengeRodataEnd - 96");
+#endif
+
+void challengeMessagesTick(void) {
+#ifdef VERSION_EU
+    const int warningFrames = 500;
+#else
+    const int warningFrames = 600;
+#endif
+    ChallengeDef *challenge = challengeGetSetup();
+    int i;
+
+    for (i = 0; i < challenge->numconditions; i++) {
+        ChallengeCondition *condition = &((ChallengeCondition *)challenge->conditions)[i];
+        if (condition->type == 0 && (condition->flags & 1) &&
+            condition->time - gameframe < warningFrames &&
+            !(curgameparms.challengeflags & 2)) {
+#ifdef VERSION_US_1_1
+            hudMessage(0, challengeHurryMessage);
+#else
+            hudMessage(0, languages[cur_language][466]);
+#endif
+            soundStart(200, 0);
+            curgameparms.challengeflags |= 2;
+        }
+    }
+}
+
+__asm__(
+	".pushsection .text,\"ax\",@progbits\n"
 	"\t.include \"asm/fn/challengeTick.s\"\n"
 	"\t.p2align 3\n"
 	"\t.popsection\n"
 );
 
 #if defined(VERSION_US_1_1) || defined(VERSION_EU)
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/game/challenge.c.0/rodata.15e8_1760.s\"");
+#else
+__asm__(".include \"asm/data/game/challenge.c.0/rodata.0078_0190.s\"");
+#endif
 __asm__(
 	".include \"asm/data/game/challenge.c.0/data.s\"\n"
-	".include \"asm/data/game/challenge.c.0/rodata.s\"\n"
 	".include \"asm/data/game/challenge.c.0/sdata.s\"\n"
 	".include \"asm/data/game/challenge.c.0/sbss.s\"\n"
 );
@@ -245,14 +380,7 @@ ChallengeDef challengedefs[27] = {
 __asm__(
 	".pushsection .rodata,\"a\",@progbits\n"
 	"\t.align 0\n"
-	"\t.word (challengeIsBestScore + 0x90), (challengeIsBestScore + 0x90), (challengeIsBestScore + 0xa4), (challengeIsBestScore + 0xb4)\n"
-	"\t.word (challengeIsBestScore + 0xb4), 0, 0x25207325, 0x2566312e\n"
-	"\t.word 0x00000025, 0, 0, 0\n"
-	"\t.word (challengeGetDisplayScore + 0x50), (challengeGetDisplayScore + 0x50), (challengeGetDisplayScore + 0x1a4), (challengeGetDisplayScore + 0x1a4)\n"
-	"\t.word (challengeGetDisplayScore + 0x1a4), (challengeGetDisplayScore + 0x1a4), (challengeGetDisplayScore + 0x1a4), (challengeGetDisplayScore + 0x1a4)\n"
-	"\t.word (challengeGetDisplayScore + 0x50), (challengeGetDisplayScore + 0xf8), (challengeGetDisplayScore + 0xf8), (challengeGetDisplayScore + 0xf8)\n"
-	"\t.word (challengeGetDisplayScore + 0x1a4), (challengeGetDisplayScore + 0x1a4), (challengeGetDisplayScore + 0x1a4), (challengeGetDisplayScore + 0x12c)\n"
-	"\t.word (challengeGetDisplayScore + 0x1a4), (challengeGetDisplayScore + 0x160), 0, 0\n"
+	"\t.word 0, 0\n"
 	"\t.word (challengeGetDisplayFailed + 0xc8), (challengeGetDisplayFailed + 0xc8), (challengeGetDisplayFailed + 0x1bc), (challengeGetDisplayFailed + 0x1bc)\n"
 	"\t.word (challengeGetDisplayFailed + 0x1bc), (challengeGetDisplayFailed + 0x1bc), (challengeGetDisplayFailed + 0x1bc), (challengeGetDisplayFailed + 0x1bc)\n"
 	"\t.word (challengeGetDisplayFailed + 0xc8), (challengeGetDisplayFailed + 0xc8), (challengeGetDisplayFailed + 0xc8), (challengeGetDisplayFailed + 0xc8)\n"
@@ -284,3 +412,6 @@ __asm__(
 	"\t.popsection\n"
 );
 #endif
+
+__asm__(".pushsection .rodata\nchallengeRodataEnd:\n.popsection\n"
+        ".pushsection .sdata\nchallengeSdataEnd:\n.popsection");

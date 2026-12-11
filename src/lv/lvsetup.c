@@ -17,7 +17,12 @@ void *propNew(int num, float x, float y, float z, float angle);
 void enemyAddToPropList(void *p);
 
 __asm__(".include \"asm/data/lv/lvsetup.c.0/data.s\"");
-__asm__(".include \"asm/data/lv/lvsetup.c.0/rodata.s\"");
+/* The compiled switches supply their original jump tables between these slices. */
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/lv/lvsetup.c.0/rodata.0000_00d0.s\"");
+#else
+__asm__(".include \"asm/data/lv/lvsetup.c.0/rodata.0000_0060.s\"");
+#endif
 __asm__(".include \"asm/data/lv/lvsetup.c.0/lit4.s\"");
 __asm__(".include \"asm/data/lv/lvsetup.c.0/sdata.s\"");
 __asm__(".include \"asm/data/lv/lvsetup.c.0/bss.s\"");
@@ -25,7 +30,69 @@ __asm__(".include \"asm/data/lv/lvsetup.c.0/bss.s\"");
 __asm__(".include \"asm/fn/lvTileSetLevelPreload.s\"");
 __asm__(".include \"asm/fn/lvAllocTileSetSetup.s\"");
 __asm__(".include \"asm/fn/lvCreateTileSetSetup.s\"");
-__asm__(".include \"asm/fn/lvGetLevelChrTypeNums.s\"");
+extern int chrpresets[][11];
+extern int levelDefaultChrset[];
+extern int challenge9cChrset[];
+
+__asm__(".set levelDefaultChrset, default_chrset.99\n"
+        ".set challenge9cChrset, challenge9c_chrset.100");
+
+int *lvGetLevelChrTypeNums(int level) {
+    if ((curgameparms[20] & 0x20) && curgameparms[17] == 26) {
+        return challenge9cChrset;
+    }
+    switch (level) {
+    case 2:
+    case 13:
+    case 22:
+        return chrpresets[1];
+    case 5:
+    case 15:
+        return chrpresets[4];
+    case 8:
+        return chrpresets[2];
+    case 9:
+    case 17:
+        return chrpresets[7];
+    case 6:
+    case 10:
+    case 11:
+    case 19:
+    case 20:
+    case 25:
+    case 29:
+    case 30:
+    case 100:
+    case 101:
+    case 102:
+    case 103:
+    case 104:
+    case 105:
+        return levelDefaultChrset;
+    case 12:
+    case 27:
+        return chrpresets[8];
+    case 14:
+    case 18:
+    case 28:
+        return chrpresets[6];
+    case 16:
+    case 23:
+    case 26:
+        return chrpresets[0];
+    case 21:
+        return chrpresets[3];
+    case 24:
+        return chrpresets[5];
+    }
+    return levelDefaultChrset;
+}
+
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/lv/lvsetup.c.0/rodata.0270_0460.s\"");
+#else
+__asm__(".include \"asm/data/lv/lvsetup.c.0/rodata.0200_03b0.s\"");
+#endif
 __asm__(".include \"asm/fn/lvGetChrTypeNumFromSetup.s\"");
 __asm__(".include \"asm/fn/lvGetGunComboNums.s\"");
 
@@ -41,7 +108,64 @@ int lvIsValidGunCombo(int combo, int a1) {
 }
 
 __asm__(".include \"asm/fn/lvGetARCADESetup.s\"");
-__asm__(".include \"asm/fn/lvGetSTORYSetup.s\"");
+extern unsigned char setup_industrial_1up[];
+extern unsigned char setup_village_1up[];
+extern unsigned char setup_mansion_1up[];
+extern unsigned char setup_planet_1up[];
+extern unsigned char setup_scifi_1up[];
+extern unsigned char setup_chinese_1up[];
+extern unsigned char setup_tomb_1up[];
+extern unsigned char setup_docks_1up[];
+extern unsigned char setup_launch_1up[];
+
+void *lvGetSTORYSetup(int level) {
+    void *setup = 0;
+    switch (level) {
+    case 5:
+        setup = setup_industrial_1up;
+        break;
+    case 2:
+        setup = setup_village_1up;
+        break;
+    case 8:
+        setup = setup_mansion_1up;
+        break;
+    case 9:
+        setup = setup_planet_1up;
+        break;
+    case 14:
+        setup = setup_scifi_1up;
+        break;
+    case 21:
+        setup = setup_chinese_1up;
+        break;
+    case 23:
+        setup = setup_tomb_1up;
+        break;
+    case 24:
+        setup = setup_docks_1up;
+        break;
+    case 27:
+        setup = setup_launch_1up;
+        break;
+    case 100:
+    case 101:
+    case 102:
+    case 103:
+    case 104:
+    case 105:
+        break;
+    }
+    return setup;
+}
+
+#if defined(VERSION_US_1_1)
+__asm__(".include \"asm/data/lv/lvsetup.c.0/rodata.0600_0828.s\"");
+#elif defined(VERSION_EU)
+__asm__(".include \"asm/data/lv/lvsetup.c.0/rodata.0550_0780.s\"");
+#else
+__asm__(".include \"asm/data/lv/lvsetup.c.0/rodata.0550_0778.s\"");
+#endif
 void *lvGetLevelSetup(int level) {
     void *ret = 0;
     switch (level) {

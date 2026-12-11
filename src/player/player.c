@@ -11,7 +11,19 @@ void propDelete(void *prop);
 void playerRestart(void);
 
 __asm__(".include \"asm/data/player/player.c.0/data.s\"");
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/player/player.c.0/rodata.0000_00a8.s\"");
+__asm__(
+    "\t.pushsection .rodata,\"a\",@progbits\n"
+    "\t.globl playerDeathFormat\n"
+    "playerDeathFormat:\n"
+    "\t.popsection\n"
+);
+__asm__(".include \"asm/data/player/player.c.0/rodata.00a8_0108.s\"");
+#else
 __asm__(".include \"asm/data/player/player.c.0/rodata.s\"");
+__asm__(".globl playerDeathFormat\n.set playerDeathFormat, playeranim - 8");
+#endif
 __asm__(".include \"asm/data/player/player.c.0/lit4.s\"");
 __asm__(".include \"asm/data/player/player.c.0/sdata.s\"");
 #ifndef VERSION_US_1_1
@@ -250,25 +262,67 @@ void playerDirtyPosReset(void) {
     }
 }
 __asm__(".include \"asm/fn/playerRespawn.s\"");
-__asm__(".include \"asm/fn/playerDeathMessage.s\"");
+typedef struct PlayerDieProp PlayerDieProp;
+
 typedef struct {
-    unsigned char pad0[4520];
+    int index;
+    unsigned char pad4[12];
+    const char *name;
+    unsigned char pad14[236];
+    PlayerDieProp *killer;
+    unsigned char pad104[2708 - 260];
+    int deathFlags;
+    unsigned char pada98[4520 - 2712];
     void *spawnfx;
 } PlayerDieChr;
 
-typedef struct {
+struct PlayerDieProp {
     unsigned char pad0[8];
     int type;
-    unsigned char padc[340];
+    unsigned char padc[20];
+    void *object;
+    unsigned char pad24[316];
     PlayerDieChr *chr;
-} PlayerDieProp;
+};
 
 typedef struct {
-    unsigned char pad0[296];
+    int index;
+    unsigned char pad4[16];
+    int flags;
+    unsigned char pad18[272];
     int unk128;
     unsigned char pad12c[84];
     PlayerDieProp *prop;
 } PlayerDie;
+
+extern const char playerDeathFormat[];
+#ifndef VERSION_US_1_1
+extern int cur_language;
+extern const char **languages[];
+#endif
+char *vafmt(const char *format, ...);
+void playerMessage(PlayerWin *player, const unsigned char *message);
+void hudMessage(int player, const char *message);
+
+void playerDeathMessage(PlayerDie *player) {
+    PlayerDieChr *victim = player->prop->chr;
+    PlayerDieProp *killer = victim->killer;
+
+    if (killer != 0 && killer->type == 8) {
+        PlayerDieChr *attacker = killer->chr;
+        if (attacker->index != victim->index) {
+#ifdef VERSION_US_1_1
+            char *message = vafmt(playerDeathFormat, attacker->name);
+#else
+            char *message = vafmt(playerDeathFormat, languages[cur_language][1141], attacker->name);
+#endif
+            playerMessage((PlayerWin *)player, (const unsigned char *)message);
+        } else {
+            playerMessage((PlayerWin *)player, 0);
+        }
+        hudMessage(player->prop->chr->index, 0);
+    }
+}
 
 void specialfxFreePtr(void *p);
 void StatsKillMade(PlayerDieChr *killer, PlayerDieChr *victim);
@@ -285,7 +339,26 @@ void playerDie(PlayerDie *p, PlayerDieProp *killer, int a1, int a2, int a3, int 
         playerOnGroundDie(p, a1, a2, a3, a4, a5);
     }
 }
-__asm__(".include \"asm/fn/playerOnGroundDie.s\"");
+void obInstResetOverride(void *object);
+void chrSelectDeathAnim(PlayerDieProp *prop, int a1, int a2, int a3, int a4, int a5);
+void chrClearGuns(PlayerDieChr *chr);
+void camSetMode(int mode);
+void ingamemenuStart(int player);
+
+void playerOnGroundDie(PlayerDie *p, int a1, int a2, int a3, int a4, int a5) {
+    p->unk128 = 4;
+    p->flags &= ~0x20;
+    obInstResetOverride(p->prop->object);
+    chrSelectDeathAnim(p->prop, a1, a2, a3, a4, a5);
+    p->prop->chr->deathFlags = 0x20;
+    playerDeathMessage(p);
+    chrClearGuns(p->prop->chr);
+    playerClearGuns((PlayerPos *)p);
+    camSetMode(7);
+    if (curgameparms[18] == 7) {
+        ingamemenuStart(p->index);
+    }
+}
 typedef struct {
     char message[256];
     unsigned char pad100[16];

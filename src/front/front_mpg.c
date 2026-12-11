@@ -195,7 +195,8 @@ typedef struct {
 #ifdef VERSION_US_1_1
     int id;
     int unk2;
-    int unk4;
+    u16 unk4;
+    u16 unk6;
 #else
     s16 id;
     s16 unk2;
@@ -285,6 +286,8 @@ extern PageDef40 statsupdate_page;
 extern u8 signondelete;
 extern u8 signonmessage;
 extern int sozoomframes;
+extern int sozoomstarted;
+extern int sozoomfrom[4];
 
 typedef struct {
     int slot;
@@ -489,7 +492,7 @@ __asm__(
 #else
 __asm__(".include \"asm/data/front/front_mpg.c.0/rodata.s\"");
 #endif
-__asm__(".include \"asm/data/front/front_mpg.c.0/lit4.s\"");
+__asm__(".include \"asm/data/front/front_mpg.c.0/lit4.0000_0040.s\"");
 #ifdef VERSION_US_1_1
 __asm__(
 	".include \"asm/data/front/front_mpg.c.0/sdata.0000_00cc.s\"\n"
@@ -1116,17 +1119,117 @@ void characterselect_pageDrawAfter(void) {
     drawLittleGuys();
 }
 __asm__(".include \"asm/fn/characterselect_pageTick.s\"");
-__asm__(".include \"asm/fn/fxCreateStage.s\"");
+typedef struct {
+    unsigned char pad0[16];
+    unsigned int flags;
+    unsigned char pad14[28];
+    float pos[3];
+#ifdef VERSION_US_1_1
+    unsigned char pad3c[500];
+#else
+    unsigned char pad3c[516];
+#endif
+    int player;
+} FrontStage;
+
+typedef struct {
+    unsigned char pad0[152];
+    float pos[3];
+    unsigned char pada4[12];
+    float forward[3];
+} FrontStageCamera;
+
+extern FrontStage *stage[4];
+extern FrontStageCamera *currentplayer;
+FrontStage *propNew(int type, float x, float y, float z, float angle);
+
+void fxCreateStage(int player) {
+    FrontStage *p = stage[player];
+    FrontStageCamera *camera;
+    if (!p) {
+        stage[player] = propNew(497, 0.0f, 0.0f, 0.0f, 180.0f);
+        p = stage[player];
+    }
+    camera = currentplayer;
+    p->player = player;
+    p->pos[0] = camera->pos[0] + camera->forward[0] * 2.3f;
+    p->flags |= 0x01000000;
+    p->pos[1] = camera->pos[1] + camera->forward[1] * 2.3f - 1.0f;
+    p->pos[2] = camera->pos[2] + camera->forward[2] * 2.3f;
+}
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/front/front_mpg.c.0/lit4.0044_00d0.s\"");
+#else
+__asm__(".include \"asm/data/front/front_mpg.c.0/lit4.0044_00c8.s\"");
+#endif
 __asm__(".include \"asm/fn/fxSelectCharReset.s\"");
-__asm__(".include \"asm/fn/fxSelectCharLeft.s\"");
-__asm__(".include \"asm/fn/fxSelectCharRight.s\"");
+void fxSelectCharLeft(int story) {
+    int *prefs = signonarray[signonGet(front->unk0)].prefs;
+    if (story) {
+        StoryEntry *level = &storydata[mpg.story_lvl];
+        prefs[21] = prefs[21] != (u16)level->unk4 ? (u16)level->unk4 : (u16)level->unk6;
+    } else {
+        int i = 0;
+        while ((unsigned int)i < sizeof(characterorder) && characterorder[i] != prefs[21]) {
+            i++;
+        }
+        do {
+            if (--i < 0) {
+                i = sizeof(characterorder) - 1;
+            }
+        } while (!chrPlayable(characterorder[i]));
+        if (prefs[21] != characterorder[i]) {
+            prefs[21] = characterorder[i];
+        }
+    }
+}
+
+void fxSelectCharRight(int story) {
+    int *prefs = signonarray[signonGet(front->unk0)].prefs;
+    if (story) {
+        StoryEntry *level = &storydata[mpg.story_lvl];
+        prefs[21] = prefs[21] != (u16)level->unk4 ? (u16)level->unk4 : (u16)level->unk6;
+    } else {
+        int i = 0;
+        while ((unsigned int)i < sizeof(characterorder) && characterorder[i] != prefs[21]) {
+            i++;
+        }
+        do {
+            if ((unsigned int)++i >= sizeof(characterorder)) {
+                i = 0;
+            }
+        } while (!chrPlayable(characterorder[i]));
+        if (prefs[21] != characterorder[i]) {
+            prefs[21] = characterorder[i];
+        }
+    }
+}
 void actingsoundStop(int idx) {
     if (actingsound[idx] >= 0) {
         soundDelayStop(actingsound[idx]);
         actingsound[idx] = -1;
     }
 }
-__asm__(".include \"asm/fn/fxSelectCharInit.s\"");
+extern int fxCurChr[4], fxNewChr[4], fxStageDirection[4], fxStageSkip[4];
+extern float fxStageAlt[4];
+void selectChar(int player, int chr);
+
+void fxSelectCharInit(int player, int chr) {
+    if (fxCurChr[player] != -1) {
+        if (front->flags & 0x10) {
+            fxStageDirection[player] = -1;
+        } else {
+            fxStageDirection[player] = 1;
+        }
+    } else {
+        fxCurChr[player] = chr;
+        selectChar(player, chr);
+    }
+    fxNewChr[player] = chr;
+    fxStageSkip[player] = 0;
+    fxStageAlt[player] = 1.0f;
+    actingsoundStop(player);
+}
 __asm__(".include \"asm/fn/fxSelectCharTick.s\"");
 __asm__(".include \"asm/fn/fxSelectCharGfx.s\"");
 void fxSelectCharFlashInit(int idx) {
@@ -1393,7 +1496,35 @@ void signon_pageDrawBefore(PageInfo *page) {
         splitpageDraw(page, &signonplr_page);
     }
 }
-__asm__(".include \"asm/fn/soZoomStart.s\"");
+void soZoomStart(int player) {
+#ifdef VERSION_EU
+    enum { TOP = 104, BOTTOM = 151, TOP_MARGIN = 16, BOTTOM_MARGIN = 112, LOWER_SHIFT = 38 };
+#else
+    enum { TOP = 88, BOTTOM = 135, TOP_MARGIN = 14, BOTTOM_MARGIN = 98, LOWER_SHIFT = 32 };
+#endif
+    if (frontmpg_numplayers == 1) {
+        sozoomfrom[0] = 256;
+        sozoomfrom[1] = TOP;
+        sozoomfrom[2] = 383;
+        sozoomfrom[3] = BOTTOM;
+    } else {
+        int x, y;
+        SetWindow(player, frontmpg_numplayers, 0);
+        x = window.x;
+        y = window.y;
+        sozoomfrom[0] = x + 40;
+        sozoomfrom[1] = y + TOP_MARGIN;
+        sozoomfrom[2] = x + 280;
+        sozoomfrom[3] = y + BOTTOM_MARGIN;
+        SetWindow(0, 1, 0);
+        if (frontmpg_numplayers >= 3 && player >= 2) {
+            sozoomfrom[1] -= LOWER_SHIFT;
+            sozoomfrom[3] -= LOWER_SHIFT;
+        }
+    }
+    sozoomframes = 10;
+    sozoomstarted = 1;
+}
 __asm__(".include \"asm/fn/soZoomGfx.s\"");
 void signon_pageDrawAfter(void) {
     SetWindow(0, 1, 1);
@@ -1562,7 +1693,43 @@ void goodieMessage(char *msg) {
 }
 __asm__(".include \"asm/fn/goodieMessageGfx.s\"");
 __asm__(".include \"asm/fn/goodies_pageGfx.s\"");
-__asm__(".include \"asm/fn/goodies_pageTick.s\"");
+void goodies_pageTick(void) {
+#ifdef VERSION_EU
+    enum { FIRST = 50, HOLD_START = 58, HOLD_LENGTH = 100, FAST_START = 151, HOLD_END = 158, NEXT = 200 };
+#else
+    enum { FIRST = 60, HOLD_START = 68, HOLD_LENGTH = 120, FAST_START = 181, HOLD_END = 188, NEXT = 240 };
+#endif
+    pageRoot();
+    pageSet(0, &nplayers_page);
+    frontfxTick(4);
+    if (!frontfxFinished(4)) {
+        return;
+    }
+    if ((unsigned int)(goodiemsgtimer - HOLD_START) < HOLD_LENGTH) {
+        if (joyNewBut(0) & 0x40) {
+            goodiemsgtimer = HOLD_END;
+        }
+    } else if (goodiemsgtimer < NEXT) {
+        if (goodiemsgtimer < FIRST && (joyNewBut(0) & 0x40)) {
+            goodiemsgtimer = FIRST;
+        } else if (goodiemsgtimer >= FAST_START && (joyNewBut(0) & 0x40)) {
+            goodiemsgtimer = NEXT + 1;
+        } else {
+            goodiemsgtimer += 2;
+        }
+    }
+    if (goodiemsgtimer < NEXT) {
+        return;
+    }
+    goodieMessage(getNextGoodieString());
+    if (goodiemsgtimer) {
+        return;
+    }
+    if ((mpg.unk4 & 0x10000) && setStatsUpdatePage()) {
+        return;
+    }
+    setlastgamemodepage();
+}
 void frontmpgSetGoodiesPage(void) {
     splitMessageClear(0);
     mpg.unk4 &= ~3;

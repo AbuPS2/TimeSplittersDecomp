@@ -46,36 +46,38 @@ __asm__(".include \"asm/fn/hittestLineTri.s\"");
 __asm__(".include \"asm/fn/hittestLinePoly.s\"");
 __asm__(".include \"asm/fn/hittestLineCyl.s\"");
 __asm__(".include \"asm/fn/HitTestLineCylinder.s\"");
-int HitTestLineSphere(float *origin, float *dir, float *center, float *hit, float radsq, float *norm) {
-    float v[3];
-    float p[3];
-    float b;
-    float c;
-    float disc;
-    float t;
-    float s;
-    v[0] = origin[0] - center[0];
-    v[1] = origin[1] - center[1];
-    v[2] = origin[2] - center[2];
-    b = v[0] * dir[0] + v[1] * dir[1] + v[2] * dir[2];
-    c = v[0] * v[0] + v[1] * v[1] + v[2] * v[2] - radsq;
-    disc = b * b - c;
-    if (disc >= 0.0f) {
-        if (hit != 0 || norm != 0) {
-            s = sqrtf(disc);
-            t = -b - s;
-            p[0] = origin[0] + t * dir[0];
-            p[1] = origin[1] + t * dir[1];
-            p[2] = origin[2] + t * dir[2];
-            if (hit) {
-                hit[0] = p[0];
-                hit[1] = p[1];
-                hit[2] = p[2];
+int HitTestLineSphere(const float origin[3], const float direction[3], const float center[3],
+        float radiusSquared, float intersection[3], float normal[3]) {
+    float offset[3];
+    float point[3];
+    float projection;
+    float distanceSquared;
+    float discriminant;
+
+    offset[0] = origin[0] - center[0];
+    offset[1] = origin[1] - center[1];
+    offset[2] = origin[2] - center[2];
+    projection = offset[0] * direction[0] + offset[1] * direction[1] + offset[2] * direction[2];
+    distanceSquared = offset[0] * offset[0] + offset[1] * offset[1] + offset[2] * offset[2];
+    discriminant = projection * projection - (distanceSquared - radiusSquared);
+    if (discriminant >= 0.0f) {
+        if (intersection || normal) {
+            float root, time;
+
+            root = sqrtf(discriminant);
+            time = -projection - root;
+            point[0] = origin[0] + time * direction[0];
+            point[1] = origin[1] + time * direction[1];
+            point[2] = origin[2] + time * direction[2];
+            if (intersection) {
+                intersection[0] = point[0];
+                intersection[1] = point[1];
+                intersection[2] = point[2];
             }
-            if (norm) {
-                norm[0] = p[0] - center[0];
-                norm[1] = p[1] - center[1];
-                norm[2] = p[2] - center[2];
+            if (normal) {
+                normal[0] = point[0] - center[0];
+                normal[1] = point[1] - center[1];
+                normal[2] = point[2] - center[2];
             }
         }
         return 1;
