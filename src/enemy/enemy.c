@@ -120,10 +120,16 @@ extern int numPickupWeapons;
 extern int numPickupBags;
 extern int numPickupHealth;
 extern int numPickupDrops;
-extern EnemyBase weaponspawn[];
-extern EnemyBase bagspawn[];
-extern EnemyBase healthspawn[];
-extern EnemyBase dropspawn[];
+/* Type name unconfirmed. Each entry holds a pad number and the prop placed on it (see lvLevelSetup). */
+typedef struct {
+    int unk0;
+    void *unk4;
+} EnemySpawn;
+
+extern EnemySpawn weaponspawn[];
+extern EnemySpawn bagspawn[];
+extern EnemySpawn healthspawn[];
+extern EnemySpawn dropspawn[];
 
 void enemyRestart(void);
 
@@ -233,10 +239,37 @@ __asm__(".include \"asm/fn/enemyDie.s\"");
 __asm__(".include \"asm/fn/enemyInformHit.s\"");
 __asm__(".include \"asm/fn/robotAI.s\"");
 __asm__(".include \"asm/fn/drawLine.s\"");
-__asm__(".include \"asm/fn/enemyAddToWeaponList.s\"");
-__asm__(".include \"asm/fn/enemyAddToBagList.s\"");
-__asm__(".include \"asm/fn/enemyAddToHealthList.s\"");
-__asm__(".include \"asm/fn/enemyAddToDropList.s\"");
+void enemyAddToWeaponList(void *prop, int pad) {
+    weaponspawn[numPickupWeapons].unk0 = pad;
+    weaponspawn[numPickupWeapons].unk4 = prop;
+    if (numPickupWeapons < 35) {
+        numPickupWeapons++;
+    }
+}
+
+void enemyAddToBagList(void *prop, int pad) {
+    bagspawn[numPickupBags].unk0 = pad;
+    bagspawn[numPickupBags].unk4 = prop;
+    if (numPickupBags < 6) {
+        numPickupBags++;
+    }
+}
+
+void enemyAddToHealthList(void *prop, int pad) {
+    healthspawn[numPickupHealth].unk0 = pad;
+    healthspawn[numPickupHealth].unk4 = prop;
+    if (numPickupHealth < 25) {
+        numPickupHealth++;
+    }
+}
+
+void enemyAddToDropList(void *prop, int pad) {
+    dropspawn[numPickupDrops].unk0 = pad;
+    dropspawn[numPickupDrops].unk4 = prop;
+    if (numPickupDrops < 20) {
+        numPickupDrops++;
+    }
+}
 __asm__(".include \"asm/fn/enemyAddToPropList.s\"");
 int enemyGetNumBases(void) {
     return numBases;
@@ -477,7 +510,7 @@ int enemyRoomDrawn(int room) {
     }
     return 0;
 }
-EnemyBase *enemyGetPadProp(int pad) {
+EnemySpawn *enemyGetPadProp(int pad) {
     int i;
     for (i = 0; i < numPickupDrops; i++) {
         if (dropspawn[i].unk0 == pad) {
