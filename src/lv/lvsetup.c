@@ -157,5 +157,13 @@ int lvGetOverseerState(void) {
     return 0;
 }
 
-__asm__(".include \"asm/fn/lvGetOverseerBackSleepTime.s\"");
+float lvGetOverseerBackSleepTime(void) {
+    switch (lvlevelnum) {
+    case 23:
+        return 6.0f;
+    case 2:
+        return 1.5f;
+    }
+    return 0.0f;
+}
 __asm__(".include \"asm/fn/lvInitStoryState.s\"");
