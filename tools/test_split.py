@@ -234,6 +234,29 @@ class MultiVersionHelpers(unittest.TestCase):
         self.assertEqual(likely_div(lines), ["\tj\t$31", "$L7_div:", "\tsqrt.s\t$f3,$f12", "$L7:",
                                              "\tmul.s\t$f1,$f3,$f5", "\tbnez\t$2,$L7_div", "\tli\t$2,1"])
 
+    def test_likely_div_sends_the_branch_to_the_copy_the_compiler_left_at_the_target(self):
+        # HitTestLineSphere: the programs have bnez with a nop in its slot, to the sqrt.s the compiler copied.
+        lines = ["\t.set\tnoreorder", "\t.set\tnomacro", "\tbnel\t$18,$0,$L10", "\tsqrt.s\t$f4,$f12",
+                 "\t.set\tmacro", "\t.set\treorder", "", "\t.set\tnoreorder", "\t.set\tnomacro",
+                 "\tbeq\t$20,$0,$L9", "\tli\t$2,1", "\t.set\tmacro", "\t.set\treorder", "",
+                 "\tsqrt.s\t$f4,$f12", "$L10:", "\tc.eq.s\t$f4,$f4"]
+        self.assertEqual(likely_div(lines),
+                         ["\tbne\t$18,$0,$L10_div", "", "\t.set\tnoreorder", "\t.set\tnomacro",
+                          "\tbeq\t$20,$0,$L9", "\tli\t$2,1", "\t.set\tmacro", "\t.set\treorder", "",
+                          "$L10_div:", "\tsqrt.s\t$f4,$f12", "$L10:", "\tc.eq.s\t$f4,$f4"])
+
+    def test_likely_div_gives_two_branches_to_one_target_one_div_s(self):
+        lines = ["\t.set\tnoreorder", "\t.set\tnomacro", "\tbnel\t$18,$0,$L10", "\tsqrt.s\t$f0,$f12",
+                 "\t.set\tmacro", "\t.set\treorder", "\t.set\tnoreorder", "\t.set\tnomacro",
+                 "\tbnel\t$20,$0,$L4", "\tsqrt.s\t$f0,$f12", "\t.set\tmacro", "\t.set\treorder",
+                 "\t.set\tnoreorder", "\t.set\tnomacro", "\tb\t$L8", "\tli\t$2,1", "\t.set\tmacro",
+                 "\t.set\treorder", "", "\t.p2align 2", "$L4:", "$L10:", "\tc.eq.s\t$f0,$f0"]
+        self.assertEqual(likely_div(lines),
+                         ["\tbne\t$18,$0,$L10_div", "\tbne\t$20,$0,$L4_div", "\t.set\tnoreorder",
+                          "\t.set\tnomacro", "\tb\t$L8", "\tli\t$2,1", "\t.set\tmacro", "\t.set\treorder", "",
+                          "\t.p2align 2", "$L10_div:", "$L4_div:", "\tsqrt.s\t$f0,$f12", "$L4:", "$L10:",
+                          "\tc.eq.s\t$f0,$f0"])
+
     def test_likely_div_leaves_a_target_that_code_runs_into_alone(self):
         lines = ["\t.set\tnoreorder", "\t.set\tnomacro", "\tbc1fl\t$L5", "\tdiv.s\t$f3,$f3,$f12",
                  "\t.set\tmacro", "\t.set\treorder", "\tsub.s\t$f0,$f4,$f6", "$L5:", "\tmul.s\t$f1,$f3,$f5"]

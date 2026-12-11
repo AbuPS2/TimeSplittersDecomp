@@ -111,33 +111,45 @@ def likely_div(body):
     three programs, while 20 plain branches in each have a nop in the slot and a target that starts with nop,
     nop and a div.s or sqrt.s. DistFromWallSq (move.c) has c.le.s, bc1f, nop and the div.s at the target in all
     three, where the compiler writes bc1fl with the div.s in its slot.
-    The compiler takes the instruction out of the target only when nothing else reaches it, so the target
-    follows an unconditional jump and the div.s can go back there under a new label."""
+    When nothing else reaches the target, the compiler takes the instruction out of it, so the target follows an
+    unconditional jump and the div.s goes back ahead of its labels under a new one. When other code runs on into
+    the target, the compiler copies the instruction and branches past the original, which stays just ahead of the
+    target: the branch goes to that one (HitTestLineSphere, hittest.c, has bnez with a nop in its slot there)."""
     out = list(body)
     n = 2
     while n + 3 < len(out):
         i = insn(out[n])
         d = insn(out[n + 1])
         if (i and LIKELY.match(i[0]) and d and d[0] in ("div.s", "sqrt.s")
-                and [l.strip() for l in out[n - 2:n] + out[n + 2:n + 4]] == WRAP):
+                and [l.strip() for l in out[n - 2:n] + out[n + 2:n + 4]] == WRAP
+                and i[1][-1] + ":" in out and i[1][-1] + "_div:" not in out):
             label = i[1][-1]
             head = label + "_div"
-            if label + ":" in out and head + ":" not in out and ends_in_jump(out, out.index(label + ":")):
-                t = out.index(label + ":")
-                branch = re.sub(r"^(\s*)%s\t" % i[0], r"\g<1>%s\t" % i[0][:-1], out[n])
-                branch = branch[:branch.rindex(label)] + head
-                div = out[n + 1]
-                if t > n:
-                    out[t:t] = [head + ":", div]
-                    out[n - 2:n + 4] = [branch]
-                else:
-                    out[n - 2:n + 4] = [branch]
-                    out[t:t] = [head + ":", div]
-                    n += 2
-                n -= 2
+            t = out.index(label + ":")
+            while t > 0 and out[t - 1].strip().endswith(":"):
+                t -= 1
+            k = t - 1
+            while k >= 0 and (not out[k].strip() or out[k].strip().startswith((".p2align", "#"))):
+                k -= 1
+            if k >= 0 and out[k].strip() == out[n + 1].strip():
+                at, add = k, [head + ":"]
+            elif ends_in_jump(out, t):
+                at, add = t, [head + ":", out[n + 1]]
+            else:
+                n += 1
+                continue
+            branch = re.sub(r"^(\s*)%s\t" % i[0], r"\g<1>%s\t" % i[0][:-1], out[n])
+            branch = branch[:branch.rindex(label)] + head
+            if at > n:
+                out[at:at] = add
+                out[n - 2:n + 4] = [branch]
+            else:
+                out[n - 2:n + 4] = [branch]
+                out[at:at] = add
+                n += len(add)
+            n -= 2
         n += 1
     return out
-
 
 def compare_nops(body):
     """The compiler marks the delay after a float compare with a #nop comment. The Sony assembler makes it a nop.
