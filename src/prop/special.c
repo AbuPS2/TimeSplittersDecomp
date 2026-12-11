@@ -306,9 +306,9 @@ void spaceship2PropTick(SpecialProp *p) {
     p->z = p->baseZ + g_SinTable[(int)(gameframe * 0.01f * 325.94931f + 0.5f) & 2047] * 10.0f;
 }
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/prop/special.c.0/lit4.00f8_0144.s\"");
+__asm__(".include \"asm/data/prop/special.c.0/lit4.00f8_010c.s\"");
 #else
-__asm__(".include \"asm/data/prop/special.c.0/lit4.00f4_0140.s\"");
+__asm__(".include \"asm/data/prop/special.c.0/lit4.00f4_0108.s\"");
 #endif
 void spaceship3PropTick(SpecialProp *p) {
     float phase = (float)gameframe * spaceship3Rate * spaceship3PhaseScale;
@@ -321,7 +321,49 @@ void bigshipPropTick(SpecialProp *p) {
     int index = (int)(phase + 0.5f) & 2047;
     p->y = p->baseY + g_SinTable[index] * bigshipAmplitude;
 }
-__asm__(".include \"asm/fn/greenthingPropTick.s\"");
+
+typedef struct {
+    unsigned char pad0[48];
+    float *unk30;
+    unsigned char pad34[28];
+} SpecialObPart;
+
+void allocateOverrideChunk(SpecialProp *p, int part, int a, int b);
+float *getOverrideChunk(SpecialProp *p, int part, int a, int b, int *count);
+float sqrtf(float x);
+
+/* The program tests getOverrideChunk's result in $2 and only then copies it to
+   the loop pointer, so the result has its own variable. */
+void greenthingPropTick(SpecialProp *p) {
+    SpecialObModel *m = p->ob->model;
+    SpecialObPart *parts = (SpecialObPart *)m - m->numparts;
+    int count;
+    int i;
+    float *src;
+    float *dst;
+    float *chunk;
+    allocateOverrideChunk(p, 0, 1, 1);
+    chunk = getOverrideChunk(p, 0, 1, 1, &count);
+    if (chunk) {
+        dst = chunk;
+        src = parts->unk30;
+        for (i = 0; i < count; i++) {
+            float x = src[0];
+            float z = src[2];
+            float r = sqrtf(x * x + z * z);
+            dst[0] = x;
+            dst[1] = src[1] - (2.6f - r) * ((g_SinTable[(int)((r + r + gameframe * 0.1f) * 325.94931f + 0.5f) & 2047] + 0.5f) * 0.07f);
+            dst[2] = z;
+            src += 3;
+            dst += 3;
+        }
+    }
+}
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/prop/special.c.0/lit4.011c_0144.s\"");
+#else
+__asm__(".include \"asm/data/prop/special.c.0/lit4.0118_0140.s\"");
+#endif
 __asm__(".include \"asm/fn/waterfallPropTick.s\"");
 __asm__(".include \"asm/fn/hologramPropTick.s\"");
 __asm__(".include \"asm/fn/laserPropTick.s\"");
