@@ -23,8 +23,13 @@ int bgFloorBBIntersectionXZ(float *bb, int *rooms, int maxrooms);
 
 __asm__(".include \"asm/data/move/move.c.0/lit4.s\"");
 
-extern float lastfloorheight[4];
-__asm__(".include \"asm/data/move/move.c.0/sdata.s\"");
+/* The last word of .sdata is the FLT_MAX of DistFromWallSq. */
+extern float lastfloorheight[3];
+#ifdef VERSION_US_2_0
+__asm__(".include \"asm/data/move/move.c.0/sdata.0000_000c.s\"");
+#else
+__asm__(".include \"asm/data/move/move.c.0/sdata.0000_0010.s\"");
+#endif
 
 u32 s_HitNormFrac[2] __attribute__((section(".sbss")));
 
@@ -110,7 +115,42 @@ float moveFindFloor(float *pos, int *pflags, void **pprop, float yoff, float rad
     return bestflags ? best : -1.0f;
 }
 
-__asm__(".include \"asm/fn/DistFromWallSq.s\"");
+float sqrtf(float x);
+
+float DistFromWallSq(float *pos, float *wall, float *normal, float unused, float maxsq) {
+    float d[2];
+    float e[2];
+    float dot;
+    float lensq;
+    float distsq;
+    e[0] = wall[5] - wall[1];
+    d[0] = pos[0] - wall[1];
+    d[1] = pos[2] - wall[3];
+    e[1] = wall[7] - wall[3];
+    if (e[1] * d[0] + -e[0] * d[1] < 0.0f) {
+        return 3.4028235e38f;
+    }
+    dot = d[0] * e[0] + d[1] * e[1];
+    lensq = e[0] * e[0] + e[1] * e[1];
+    if (dot > 0.0f) {
+        if (dot >= lensq) {
+            d[0] -= e[0];
+            d[1] -= e[1];
+        } else {
+            dot /= lensq;
+            d[0] -= dot * e[0];
+            d[1] -= dot * e[1];
+        }
+    }
+    distsq = d[0] * d[0] + d[1] * d[1];
+    if (normal && distsq < maxsq) {
+        float len = sqrtf(lensq);
+        normal[0] = e[1] / len;
+        normal[1] = -e[0] / len;
+    }
+    return distsq;
+}
+
 __asm__(".include \"asm/fn/MoveTestWall.s\"");
 __asm__(".include \"asm/fn/moveTest.s\"");
 __asm__(".include \"asm/fn/moveTestDoSlide.s\"");
