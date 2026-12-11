@@ -49,7 +49,7 @@ float r_calcestcost(int from, int to);
 void generatepad(Pad *p);
 void printpadinfo(Pad *p);
 
-__asm__(".include \"asm/data/pad/pad.c.0/lit4.s\"");
+__asm__(".include \"asm/data/pad/pad.c.0/lit4.0000_0020.s\"");
 
 int pad_rev __attribute__((section(".sdata"))) = 1;
 Pad *levelpads __attribute__((section(".sdata"))) = 0;
@@ -66,11 +66,12 @@ int curpad __attribute__((section(".sdata"))) = 0;
 int curpadnum __attribute__((section(".sdata"))) = -1;
 int lastpadnum __attribute__((section(".sdata"))) = -1;
 int curhall __attribute__((section(".sdata"))) = 0;
-__asm__(".include \"asm/data/pad/pad.c.0/sdata.003c_0060.s\"");
-int numpads __attribute__((section(".sdata"))) = 0;
-int numlinks __attribute__((section(".sdata"))) = 0;
-int halls __attribute__((section(".sdata"))) = 0;
-int numhalls __attribute__((section(".sdata"))) = 0;
+__asm__(".include \"asm/data/pad/pad.c.0/sdata.003c_0058.s\"");
+/* Defined after closestpadinlist: the FLT_MAX constants of closestpad and closestpadinlist come first in .sdata. */
+extern int numpads;
+extern int numlinks;
+extern int halls;
+extern int numhalls;
 
 int numactivepads __attribute__((section(".sbss")));
 int numactiveintlinks __attribute__((section(".sbss")));
@@ -461,8 +462,46 @@ float r_calclinkcost(int *link) {
 
 __asm__(".include \"asm/fn/r_addnewroutes.s\"");
 __asm__(".include \"asm/fn/routeCalc.s\"");
-__asm__(".include \"asm/fn/closestpad.s\"");
-__asm__(".include \"asm/fn/closestpadinlist.s\"");
+int closestpad(float *pos, float range) {
+    int i;
+    int best = -1;
+    float bestdist = 3.4028235e38f;
+    range = range <= 0.0f ? 0.0f : range * range + 0.01f;
+    for (i = 0; i < numpads; i++) {
+        float dx = levelpads[i].pos[0] - pos[0];
+        float dy = levelpads[i].pos[1] - pos[1];
+        float dz = levelpads[i].pos[2] - pos[2];
+        float dist = dx * dx + dy * dy + dz * dz;
+        if (dist < bestdist && range <= dist) {
+            bestdist = dist;
+            best = i;
+        }
+    }
+    return best;
+}
+
+int closestpadinlist(float *pos, int n, int *pads) {
+    int i;
+    int best = 0;
+    float bestdist = 3.4028235e38f;
+    for (i = 0; i < n; i++) {
+        int p = pads[i];
+        float dx = levelpads[p].pos[0] - pos[0];
+        float dy = levelpads[p].pos[1] - pos[1];
+        float dz = levelpads[p].pos[2] - pos[2];
+        float dist = sqrtf(dx * dx + dy * dy + dz * dz);
+        if (dist < bestdist) {
+            bestdist = dist;
+            best = p;
+        }
+    }
+    return best;
+}
+
+int numpads __attribute__((section(".sdata"))) = 0;
+int numlinks __attribute__((section(".sdata"))) = 0;
+int halls __attribute__((section(".sdata"))) = 0;
+int numhalls __attribute__((section(".sdata"))) = 0;
 __asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
 __asm__(
     "\t.pushsection .rodata,\"a\",@progbits\n"
