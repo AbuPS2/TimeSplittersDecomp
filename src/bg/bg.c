@@ -562,7 +562,19 @@ void bgPortalDisableFromRooms(int r1, int r2) {
 void bgPortalEnableFromRooms(int r1, int r2) {
     bgPortalEnable(bgGetPortalFromRooms(r1, r2));
 }
-__asm__(".include \"asm/fn/bgPortalBackFaceTest.s\"");
+int bgPortalBackFaceTest(int room, float *pos, BgPortal *p) {
+    float d[3];
+    float dot;
+
+    d[0] = pos[0] - p->verts[0][0];
+    d[1] = pos[1] - p->verts[0][1];
+    d[2] = pos[2] - p->verts[0][2];
+    dot = d[0] * p->normal[0] + d[1] * p->normal[1] + d[2] * p->normal[2];
+    if (p->r1 == room) {
+        return dot > 0.0f;
+    }
+    return dot < 0.0f;
+}
 __asm__(".include \"asm/fn/bgPortalCalcBackFace.s\"");
 __asm__(".include \"asm/fn/bgPortalCalcRoomDepth.s\"");
 __asm__(".include \"asm/fn/bgRoomCalcClip.s\"");
