@@ -241,6 +241,17 @@ def r5900_mult(line):
     return line
 
 
+def ee_sqrt(line):
+    """The R5900 takes the operand of sqrt.s in the ft field and leaves fs zero (sqrt.s fd,ft). The GNU assembler puts
+    it in fs, as MIPS IV does, even for arch=r5900. Every sqrt.s in the three programs has the R5900 form (168 in
+    each), so it is written as that word. Each follows two nops and none sits in a delay slot, so the assembler has
+    no reason to move it."""
+    m = re.match(r"^(\s*)sqrt\.s\t\$f(\d+),\$f(\d+)\s*$", line)
+    if m:
+        return "%s.word\t0x%08x" % (m.group(1), 0x46000004 | int(m.group(3)) << 16 | int(m.group(2)) << 6)
+    return line
+
+
 def main():
     out, src = sys.argv[1], sys.argv[2]
     rest = sys.argv[3:]
@@ -258,7 +269,7 @@ def main():
     body = [re.sub(r"^(\s*)move\t(\$\w+),(\$\w+)", r"\1daddu\t\2,\3,$0", l) for l in body]
     body = lis_slots(div_nops(hazards(label_nops(compare_nops(body)) if "/lib/" in src or src.startswith("lib/") else compare_nops(body))))
     body = gp_rel_la(ext + body)[len(ext):]
-    body = [r5900_mult(re.sub(r"^(\s*)break\t(\d+)$", r"\1break\t0,\2", l)) for l in body]
+    body = [ee_sqrt(r5900_mult(re.sub(r"^(\s*)break\t(\d+)$", r"\1break\t0,\2", l))) for l in body]
     open(s, "w").write("\n".join(ext + body))
     subprocess.run(asm + [s, "-o", out], check=True)
     # The assembler is run for mips4, which leaves out the nop after mtc1 that the Sony assembler also leaves out.

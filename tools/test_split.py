@@ -5,7 +5,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from cc import div_nops, gp_rel_la, hazards, lis_slots, lui_constant, r5900_mult  # noqa: E402
+from cc import div_nops, ee_sqrt, gp_rel_la, hazards, lis_slots, lui_constant, r5900_mult  # noqa: E402
 from elf import find_rom  # noqa: E402
 from report import active_source  # noqa: E402
 from split import code_words, data_asm, function_asm, vu_words  # noqa: E402
@@ -169,6 +169,16 @@ class MultiVersionHelpers(unittest.TestCase):
     def test_div_nops_pads_sqrt_s_with_two_nops(self):
         lines = ["\tadd.s\t$f0,$f1,$f2", "\tsqrt.s\t$f0,$f0"]
         self.assertEqual(div_nops(lines), ["\tadd.s\t$f0,$f1,$f2", "\tnop", "\tnop", "\tsqrt.s\t$f0,$f0"])
+
+    def test_ee_sqrt_puts_the_operand_in_ft(self):
+        # The programs' words: sqrt.s $f0,$f12 is 0x460c0004 and sqrt.s $f3,$f12 is 0x460c00c4.
+        self.assertEqual(ee_sqrt("\tsqrt.s\t$f0,$f12"), "\t.word\t0x460c0004")
+        self.assertEqual(ee_sqrt("\tsqrt.s\t$f3,$f12"), "\t.word\t0x460c00c4")
+        self.assertEqual(ee_sqrt("\tsqrt.s\t$f27,$f31"), "\t.word\t0x461f06c4")
+
+    def test_ee_sqrt_leaves_other_lines_alone(self):
+        for line in ("\tdiv.s\t$f0,$f2,$f4", ".macro sqrt.s destination, source", "\tsqrt.d\t$f0,$f2"):
+            self.assertEqual(ee_sqrt(line), line)
 
 
 class Hazards(unittest.TestCase):
