@@ -45,9 +45,9 @@ void propDelete(SpecialProp *p);
 __asm__(".include \"asm/data/prop/special.c.0/data.s\"");
 __asm__(".include \"asm/data/prop/special.c.0/rodata.s\"");
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/prop/special.c.0/lit4.0000_00e8.s\"");
+__asm__(".include \"asm/data/prop/special.c.0/lit4.0000_00ac.s\"");
 #else
-__asm__(".include \"asm/data/prop/special.c.0/lit4.0000_00e4.s\"");
+__asm__(".include \"asm/data/prop/special.c.0/lit4.0000_00a8.s\"");
 #endif
 __asm__(".include \"asm/data/prop/special.c.0/sdata.s\"");
 __asm__(".include \"asm/data/prop/special.c.0/sbss.s\"");
@@ -168,21 +168,42 @@ void polePropTick(SpecialProp *p) {
     }
 }
 __asm__(".include \"asm/fn/electricityPropTick.s\"");
-__asm__(".include \"asm/fn/outerwheelsPropTick.s\"");
-__asm__(".include \"asm/fn/innerwheelsPropTick.s\"");
+void outerwheelsPropTick(SpecialProp *p) {
+    p->unk30[1] = p->unk24[1] + 0.16f + g_SinTable[(int)(gameframe * 0.1f * 325.94931f + 0.5f) & 2047] * 0.2f;
+}
+void innerwheelsPropTick(SpecialProp *p) {
+    float y = p->unk24[1];
+    float t = gameframe * 2.5f;
+    float ay = y;
+    float sign = 1.0f;
+    if (y < 0.0f) {
+        ay = -y;
+        sign = -1.0f;
+    }
+    p->unk30[1] = y + g_SinTable[(int)((ay * 3.5f + t * 0.05f) * 325.94931f + 0.5f) & 2047] * 0.2f * sign;
+}
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/prop/special.c.0/lit4.00c8_00e8.s\"");
+#else
+__asm__(".include \"asm/data/prop/special.c.0/lit4.00c4_00e4.s\"");
+#endif
 __asm__(".include \"asm/fn/spaceship1PropTick.s\"");
 void spaceship2PropTick(SpecialProp *p) {
     p->unk30[0] = p->unk24[0] + g_SinTable[(int)(gameframe * 0.005f * 325.94931f + 0.5f) & 2047] * 3.0f;
     p->unk30[1] = p->unk24[1] + g_SinTable[(int)(gameframe * 0.003f * 325.94931f + 0.5f) & 2047];
     p->unk30[2] = p->unk24[2] + g_SinTable[(int)(gameframe * 0.01f * 325.94931f + 0.5f) & 2047] * 10.0f;
 }
+void spaceship3PropTick(SpecialProp *p) {
+    p->unk30[1] = p->unk24[1] + g_SinTable[(int)(gameframe * 0.15f * 325.94931f + 0.5f) & 2047] * 0.15f;
+}
+void bigshipPropTick(SpecialProp *p) {
+    p->unk30[1] = p->unk24[1] + g_SinTable[(int)(gameframe * 0.008f * 325.94931f + 0.5f) & 2047] * 0.15f;
+}
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/prop/special.c.0/lit4.00f8_0144.s\"");
+__asm__(".include \"asm/data/prop/special.c.0/lit4.010c_0144.s\"");
 #else
-__asm__(".include \"asm/data/prop/special.c.0/lit4.00f4_0140.s\"");
+__asm__(".include \"asm/data/prop/special.c.0/lit4.0108_0140.s\"");
 #endif
-__asm__(".include \"asm/fn/spaceship3PropTick.s\"");
-__asm__(".include \"asm/fn/bigshipPropTick.s\"");
 __asm__(".include \"asm/fn/greenthingPropTick.s\"");
 __asm__(".include \"asm/fn/waterfallPropTick.s\"");
 __asm__(".include \"asm/fn/hologramPropTick.s\"");
