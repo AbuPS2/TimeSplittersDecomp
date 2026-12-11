@@ -35,10 +35,10 @@ def reads(i, reg):
 
 
 def hazards(body):
-    """The Sony assembler puts nops where an instruction reads a register at once after a coprocessor load or a
-    move from the coprocessor: one after mfc1. Loads with lwc1, li.s and l.s get none. The GNU assembler for mips4
-    puts none. When the delay slot of j or jr reads the loaded register, the Sony assembler moves it ahead of the
-    jump and leaves a nop in the slot."""
+    """The Sony assembler puts a nop between mfc1 and a branch or jump that reads the moved register at once. Any
+    other instruction reads it with no nop between. Loads with lwc1, li.s and l.s get none. The GNU assembler for
+    mips4 puts none. When the delay slot of j or jr reads the loaded register, the Sony assembler moves it ahead of
+    the jump and leaves a nop in the slot."""
     out = list(body)
     n = len(out) - 1
     while n >= 0:
@@ -57,7 +57,7 @@ def hazards(body):
             if idx:
                 k1 = insn(out[idx[0]])
                 k2 = insn(out[idx[1]]) if len(idx) > 1 else None
-                if reads(k1, reg):
+                if BRANCH.match(k1[0]) and reads(k1, reg):
                     out[idx[0]:idx[0]] = ["\tnop"] * want
                 elif k2 and BRANCH.match(k1[0]) and k1[0] in ("j", "jr") and reads(k2, reg):
                     d, br = out[idx[1]], out[idx[0]]
