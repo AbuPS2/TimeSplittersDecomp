@@ -282,7 +282,18 @@ int mmItemListCount(MMItem *list, int type)
 	return count;
 }
 
-__asm__(".include \"asm/fn/mmItemCount.s\"");
+int mmItemCount(int type)
+{
+	MMObj *p = mapobjects;
+	int count = 0;
+	while (p) {
+		if (p->type == 1 && p->items) {
+			count += mmItemListCount(p->items, type);
+		}
+		p = p->next;
+	}
+	return count;
+}
 
 void mmItemGroupCount(MMItem *list, int *counts)
 {

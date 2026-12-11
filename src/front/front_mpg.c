@@ -326,6 +326,16 @@ void zoomboxPreload(void);
 void propAddPreLoad(int prop);
 void mmfilePreloadBuiltinMaps(void);
 char *strcat(char *dst, const char *src);
+char *strcpy(char *dst, const char *src);
+char *vafmt(char *fmt, ...);
+extern int frontmpg_numplayers;
+extern char dialogTitle[] __asm__("sDialogTitle.187");
+extern char playerDialogTitleFormat[];
+typedef struct {
+    int values[4];
+} WeaponSetUnlock;
+extern const WeaponSetUnlock weaponSetUnlock;
+int unlockedEx(WeaponSetUnlock *def, int mode);
 extern DispDB db;
 extern int *mmtempbuffer;
 extern u32 unlockedcheats;
@@ -421,6 +431,11 @@ extern u8 flashalpha;
 void splitpageDraw(PageInfo *page, PageDef40 *def);
 void strncpy(char *dst, const char *src, int n);
 __asm__(".include \"asm/data/front/front_mpg.c.0/data.s\"");
+#ifdef VERSION_US_1_1
+__asm__(".pushsection .rodata,\"a\",@progbits\n.set playerDialogTitleFormat, . + 0x30\n.set weaponSetUnlock, . + 0x508\n.popsection");
+#else
+__asm__(".pushsection .rodata,\"a\",@progbits\n.set playerDialogTitleFormat, .\n.set weaponSetUnlock, . + 0x230\n.popsection");
+#endif
 #ifdef VERSION_US_1_1
 extern char s_cheats_on[];
 extern char s_cheats_menu[];
@@ -891,7 +906,17 @@ void message_pageTick(void) {
 __asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
 
 __asm__(".include \"asm/fn/frontStartMessage.s\"");
-__asm__(".include \"asm/fn/GetPlayerDialogTitle.s\"");
+char *GetPlayerDialogTitle(int player, const char *title) {
+    strcpy(dialogTitle, title);
+    if (frontmpg_numplayers >= 2) {
+#ifdef VERSION_US_1_1
+        strcat(dialogTitle, vafmt(playerDialogTitleFormat, player + 1));
+#else
+        strcat(dialogTitle, vafmt(playerDialogTitleFormat, languages[cur_language][354], player + 1));
+#endif
+    }
+    return dialogTitle;
+}
 __asm__(".include \"asm/fn/GetPlayerSignOnMessage.s\"");
 __asm__(".include \"asm/fn/signonLoadRetry.s\"");
 void signonLoadStart(void *p) {
@@ -919,7 +944,13 @@ int frontmpgGetGunComboNum(int idx) {
     int val = table[idx];
     return (val == -1) ? 0 : val;
 }
-__asm__(".include \"asm/fn/weaponsetAvail.s\"");
+int weaponsetAvail(int set) {
+    WeaponSetUnlock unlock = weaponSetUnlock;
+    if (set + 9 == 17) {
+        return unlockedEx(&unlock, 0);
+    }
+    return 1;
+}
 void weaponSetDec(void) {
     soundStart(141, 0);
     do {
