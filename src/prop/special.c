@@ -12,7 +12,9 @@ typedef struct {
 typedef struct {
     unsigned char pad0[32];
     SpecialOb *ob;
-    unsigned char pad24[36];
+    float unk24[3];
+    float unk30[3];
+    unsigned char pad3c[12];
     float rx;
     float ry;
     unsigned char pad50[8];
@@ -30,6 +32,8 @@ extern void *levelspecials;
 extern int numspecials;
 extern int tmpSpecialDataUsed[50];
 extern float updateframesf;
+extern int gameframe;
+extern float g_SinTable[2048];
 
 void preloadAddTexName(char *name, int flag);
 void matrixScaleSet(float *mtx, float sx, float sy, float sz);
@@ -40,7 +44,11 @@ void propDelete(SpecialProp *p);
 
 __asm__(".include \"asm/data/prop/special.c.0/data.s\"");
 __asm__(".include \"asm/data/prop/special.c.0/rodata.s\"");
-__asm__(".include \"asm/data/prop/special.c.0/lit4.s\"");
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/prop/special.c.0/lit4.0000_00e8.s\"");
+#else
+__asm__(".include \"asm/data/prop/special.c.0/lit4.0000_00e4.s\"");
+#endif
 __asm__(".include \"asm/data/prop/special.c.0/sdata.s\"");
 __asm__(".include \"asm/data/prop/special.c.0/sbss.s\"");
 
@@ -163,7 +171,16 @@ __asm__(".include \"asm/fn/electricityPropTick.s\"");
 __asm__(".include \"asm/fn/outerwheelsPropTick.s\"");
 __asm__(".include \"asm/fn/innerwheelsPropTick.s\"");
 __asm__(".include \"asm/fn/spaceship1PropTick.s\"");
-__asm__(".include \"asm/fn/spaceship2PropTick.s\"");
+void spaceship2PropTick(SpecialProp *p) {
+    p->unk30[0] = p->unk24[0] + g_SinTable[(int)(gameframe * 0.005f * 325.94931f + 0.5f) & 2047] * 3.0f;
+    p->unk30[1] = p->unk24[1] + g_SinTable[(int)(gameframe * 0.003f * 325.94931f + 0.5f) & 2047];
+    p->unk30[2] = p->unk24[2] + g_SinTable[(int)(gameframe * 0.01f * 325.94931f + 0.5f) & 2047] * 10.0f;
+}
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/prop/special.c.0/lit4.00f8_0144.s\"");
+#else
+__asm__(".include \"asm/data/prop/special.c.0/lit4.00f4_0140.s\"");
+#endif
 __asm__(".include \"asm/fn/spaceship3PropTick.s\"");
 __asm__(".include \"asm/fn/bigshipPropTick.s\"");
 __asm__(".include \"asm/fn/greenthingPropTick.s\"");

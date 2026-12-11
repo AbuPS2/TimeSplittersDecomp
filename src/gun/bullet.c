@@ -30,7 +30,9 @@ typedef struct {
     int room;
     int unk104;
     int unk108;
-    unsigned char pad70[28];
+    int unk112;
+    int unk116;
+    unsigned char pad78[20];
     BulletOb *ob140;
     BulletOb *ob144;
     int pad94;
@@ -43,7 +45,9 @@ typedef struct {
     int unk192;
     int unk196;
     int unk200;
-    unsigned char padcc[16];
+    int unk204;
+    int unk208;
+    unsigned char padd4[8];
     BulletOwnerProp *owner;
     void *attachprop;
     unsigned char padE4[48];
@@ -80,7 +84,30 @@ __asm__(".include \"asm/data/gun/bullet.c.0/sdata.s\"");
 #endif
 __asm__(".include \"asm/data/gun/bullet.c.0/sbss.s\"");
 
-__asm__(".include \"asm/fn/bulletRestart.s\"");
+void bulletRestart(void) {
+    int i;
+    for (i = 0; i < 50; i++) {
+        bullets[i].type = 0;
+        bullets[i].ob96 = 0;
+        bullets[i].ob144 = 0;
+        bullets[i].ob140 = 0;
+        bullets[i].unk112 = 0;
+        bullets[i].unk116 = 0;
+        bullets[i].unk204 = 0;
+        bullets[i].unk208 = 0;
+        bullets[i].next = i + 1;
+        bullets[i].prev = i - 1;
+        bullets[i].unk108 = -1;
+    }
+    bullethead[0] = 0;
+    bullettail[0] = 19;
+    bullets[bullethead[0]].prev = -1;
+    bullets[bullettail[0]].next = -1;
+    bullethead[1] = 20;
+    bullettail[1] = 49;
+    bullets[bullethead[1]].prev = -1;
+    bullets[bullettail[1]].next = -1;
+}
 void bulletReset(void) {
     bullets = memAlloc(13808, 1);
     bulletRestart();

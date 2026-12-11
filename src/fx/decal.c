@@ -33,9 +33,11 @@ typedef struct {
 typedef struct Decal {
     unsigned char pad0[192];
     struct Decal *next;
-    unsigned char padc4[8];
+    struct Decal *prev;
+    unsigned char padc8[4];
     int room;
-    unsigned char padd0[8];
+    int unkd0;
+    unsigned char padd4[4];
     void *prop;
     float unkdc;
     float alpha;
@@ -94,7 +96,26 @@ int decalGetRoomFromProp(PropRoom *p) {
 
 #ifndef VERSION_US_1_1
 __asm__(".include \"asm/fn/decalAddToDrawList.s\"");
-__asm__(".include \"asm/fn/decalRemoveFromDrawList.s\"");
+int decalRemoveFromDrawList(Decal *d) {
+    if (d->next == 0 && d->prev == 0) {
+        if (d->unkd0 > 0 && s_pDecalDrawList[d->unkd0] == d) {
+            s_pDecalDrawList[d->unkd0] = 0;
+        }
+    } else if (d->prev == 0) {
+        s_pDecalDrawList[d->unkd0] = d->next;
+        d->next->prev = 0;
+        d->next = 0;
+    } else if (d->next == 0) {
+        d->prev->next = 0;
+        d->prev = 0;
+    } else {
+        d->next->prev = d->prev;
+        d->prev->next = d->next;
+        d->prev = 0;
+        d->next = 0;
+    }
+    d->unkd0 = 0;
+}
 #endif
 __asm__(".include \"asm/fn/decalAddNewDecal.s\"");
 __asm__(".include \"asm/fn/decalNewDecalMain.s\"");
