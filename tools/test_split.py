@@ -5,7 +5,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from cc import compare_nops, div_nops, ee_compare, ee_sqrt, gp_rel_la, hazards, lis_slots, lui_constant, r5900_mult  # noqa: E402
+from cc import compare_nops, div_nops, ee_compare, ee_sqrt, gp_rel_la, hazards, likely_div, lis_slots, lui_constant, r5900_mult  # noqa: E402
 from elf import find_rom  # noqa: E402
 from report import active_source  # noqa: E402
 from split import code_words, data_asm, function_asm, vu_words  # noqa: E402
@@ -215,6 +215,37 @@ class MultiVersionHelpers(unittest.TestCase):
     def test_compare_nops_turns_the_compiler_mark_into_a_nop(self):
         self.assertEqual(compare_nops(["\tc.eq.s\t$f0,$f0", "\t#nop", "\tbc1t\t$L3"]),
                          ["\tc.eq.s\t$f0,$f0", "\tnop", "\tbc1t\t$L3"])
+
+    def test_likely_div_puts_the_div_s_back_at_the_head_of_the_target(self):
+        # DistFromWallSq: the programs have bc1f, a nop in its slot, and the div.s at the target.
+        lines = ["\tc.le.s\t$f12,$f3", "\t#nop", "\t.set\tnoreorder", "\t.set\tnomacro", "\tbc1fl\t$L5",
+                 "\tdiv.s\t$f3,$f3,$f12", "\t.set\tmacro", "\t.set\treorder", "", "\tsub.s\t$f0,$f4,$f6",
+                 "\t.set\tnoreorder", "\t.set\tnomacro", "\tb\t$L4", "\ts.s\t$f1,4($sp)", "\t.set\tmacro",
+                 "\t.set\treorder", "", "\t.p2align 2", "$L5:", "\tmul.s\t$f1,$f3,$f5"]
+        self.assertEqual(likely_div(lines),
+                         ["\tc.le.s\t$f12,$f3", "\t#nop", "\tbc1f\t$L5_div", "", "\tsub.s\t$f0,$f4,$f6",
+                          "\t.set\tnoreorder", "\t.set\tnomacro", "\tb\t$L4", "\ts.s\t$f1,4($sp)", "\t.set\tmacro",
+                          "\t.set\treorder", "", "\t.p2align 2", "$L5_div:", "\tdiv.s\t$f3,$f3,$f12", "$L5:",
+                          "\tmul.s\t$f1,$f3,$f5"])
+
+    def test_likely_div_handles_a_target_ahead_of_the_branch(self):
+        lines = ["\tj\t$31", "$L7:", "\tmul.s\t$f1,$f3,$f5", "\t.set\tnoreorder", "\t.set\tnomacro",
+                 "\tbnezl\t$2,$L7", "\tsqrt.s\t$f3,$f12", "\t.set\tmacro", "\t.set\treorder", "\tli\t$2,1"]
+        self.assertEqual(likely_div(lines), ["\tj\t$31", "$L7_div:", "\tsqrt.s\t$f3,$f12", "$L7:",
+                                             "\tmul.s\t$f1,$f3,$f5", "\tbnez\t$2,$L7_div", "\tli\t$2,1"])
+
+    def test_likely_div_leaves_a_target_that_code_runs_into_alone(self):
+        lines = ["\t.set\tnoreorder", "\t.set\tnomacro", "\tbc1fl\t$L5", "\tdiv.s\t$f3,$f3,$f12",
+                 "\t.set\tmacro", "\t.set\treorder", "\tsub.s\t$f0,$f4,$f6", "$L5:", "\tmul.s\t$f1,$f3,$f5"]
+        self.assertEqual(likely_div(lines), lines)
+
+    def test_likely_div_leaves_other_slots_alone(self):
+        lines = ["\tj\t$31", "\t.set\tnoreorder", "\t.set\tnomacro", "\tbc1fl\t$L5", "\tmul.s\t$f3,$f3,$f12",
+                 "\t.set\tmacro", "\t.set\treorder", "\tj\t$31", "$L5:", "\tli\t$2,1"]
+        self.assertEqual(likely_div(lines), lines)
+        plain = ["\tj\t$31", "\t.set\tnoreorder", "\t.set\tnomacro", "\tbc1f\t$L5", "\tdiv.s\t$f3,$f3,$f12",
+                 "\t.set\tmacro", "\t.set\treorder", "\tj\t$31", "$L5:", "\tli\t$2,1"]
+        self.assertEqual(likely_div(plain), plain)
 
     def test_ee_compare_uses_the_mips4_names_of_the_r5900_words(self):
         self.assertEqual(ee_compare("\tc.lt.s\t$f0,$f1"), "\tc.olt.s\t$f0,$f1")

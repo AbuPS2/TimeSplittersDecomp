@@ -88,6 +88,57 @@ def label_nops(body):
     return out
 
 
+LIKELY = re.compile(r"^(beql|bnel|beqzl|bnezl|blezl|bgtzl|bltzl|bgezl|bc1tl|bc1fl)$")
+WRAP = [".set\tnoreorder", ".set\tnomacro", ".set\tmacro", ".set\treorder"]
+
+
+def ends_in_jump(body, t):
+    """True when the code ahead of index t cannot run on into it: the last instruction before it is b, j or jr,
+    or the delay slot of one in .set noreorder."""
+    k = t - 1
+    while k >= 0 and (not body[k].strip() or body[k].strip().startswith((".p2align", "#"))):
+        k -= 1
+    if k >= 4 and [l.strip() for l in body[k - 1:k + 1]] == WRAP[2:]:
+        k -= 3
+    i = insn(body[k]) if k >= 0 else None
+    return bool(i and i[0] in ("b", "j", "jr"))
+
+
+def likely_div(body):
+    """The compiler fills the delay slot of a branch likely with the first instruction of the branch target.
+    When that is a div.s or sqrt.s, the programs have the plain branch with a nop in its slot and the div.s still
+    at the head of the target, behind the two nops of div_nops: no div.s or sqrt.s sits in any delay slot of the
+    three programs, while 20 plain branches in each have a nop in the slot and a target that starts with nop,
+    nop and a div.s or sqrt.s. DistFromWallSq (move.c) has c.le.s, bc1f, nop and the div.s at the target in all
+    three, where the compiler writes bc1fl with the div.s in its slot.
+    The compiler takes the instruction out of the target only when nothing else reaches it, so the target
+    follows an unconditional jump and the div.s can go back there under a new label."""
+    out = list(body)
+    n = 2
+    while n + 3 < len(out):
+        i = insn(out[n])
+        d = insn(out[n + 1])
+        if (i and LIKELY.match(i[0]) and d and d[0] in ("div.s", "sqrt.s")
+                and [l.strip() for l in out[n - 2:n] + out[n + 2:n + 4]] == WRAP):
+            label = i[1][-1]
+            head = label + "_div"
+            if label + ":" in out and head + ":" not in out and ends_in_jump(out, out.index(label + ":")):
+                t = out.index(label + ":")
+                branch = re.sub(r"^(\s*)%s\t" % i[0], r"\g<1>%s\t" % i[0][:-1], out[n])
+                branch = branch[:branch.rindex(label)] + head
+                div = out[n + 1]
+                if t > n:
+                    out[t:t] = [head + ":", div]
+                    out[n - 2:n + 4] = [branch]
+                else:
+                    out[n - 2:n + 4] = [branch]
+                    out[t:t] = [head + ":", div]
+                    n += 2
+                n -= 2
+        n += 1
+    return out
+
+
 def compare_nops(body):
     """The compiler marks the delay after a float compare with a #nop comment. The Sony assembler makes it a nop.
     When a label stands between the compare and the bc1 that reads it, the compiler writes no #nop, and the Sony
@@ -338,6 +389,7 @@ def main():
         body = [re.sub(r'(\.include\s+\\?")asm/', r"\1", l) for l in body]
     # The Sony assembler makes move as daddu rd,rs,zero. The GNU assembler makes or.
     body = [re.sub(r"^(\s*)move\t(\$\w+),(\$\w+)", r"\1daddu\t\2,\3,$0", l) for l in body]
+    body = likely_div(body)
     body = lis_slots(div_nops(hazards(label_nops(compare_nops(body)) if "/lib/" in src or src.startswith("lib/") else compare_nops(body))))
     body = gp_rel_la(ext + body)[len(ext):]
     body = [ee_compare(ee_sqrt(r5900_mult(re.sub(r"^(\s*)break\t(\d+)$", r"\1break\t0,\2", l)))) for l in body]
