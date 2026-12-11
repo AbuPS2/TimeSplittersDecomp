@@ -115,7 +115,20 @@ void zoomtileWindowDest(int x, int y, int w, int frames) {
     zoomtiledest[1] = y;
     zoomtiledest[2] = w;
 }
-__asm__(".include \"asm/fn/zoomtileWindowTick.s\"");
+
+void zoomtileWindowTick(void) {
+    if ((int)zoomdestframes > 0) {
+        zoomtilewcx += (zoomtiledest[0] - zoomtilewcx) / (int)zoomdestframes;
+        zoomtilewcy += (zoomtiledest[1] - zoomtilewcy) / (int)zoomdestframes;
+        zoomtileww += (zoomtiledest[2] - zoomtileww) / (int)zoomdestframes;
+#ifdef VERSION_EU
+        zoomtilewh = (zoomtileww * 256) / 640;
+#else
+        zoomtilewh = (zoomtileww * 224) / 640;
+#endif
+        zoomdestframes--;
+    }
+}
 
 int zoomtileZoomed(void) {
     return zoomdestframes < 1;
