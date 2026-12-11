@@ -2,32 +2,22 @@
 
 ## Build
 
-You need GNU Make, python3 and the MIPS binutils (`mips-linux-gnu-as`, `-ld`, `-objdump`). A CHD also needs
-`chdman`.
+You need GNU Make, Python 3, Wine (`wine32` on Debian), and MIPS binutils (`mips-linux-gnu-as`, `-ld`, `-objdump`). Extracting from a `.chd` also requires `chdman`.
 
-Put your own dump in `roms/`: `SLUS_200.90` itself, a disc image (`.cue` and `.bin`, or `.iso`) or a `.chd`.
+Place one or more supported disc dumps in `roms/` (`.chd`, `.bin`/`.cue`, `.iso`, or the ELF itself):
+
+- `SLUS_200.90` (USA v2.00, `us-2.0`)
+- `SLUS_200.90` (USA v1.10, `us-1.1`)
+- `SLES_500.78` (Europe EnFrDeEsIt, `eu`)
 
 ```sh
 make
 ```
 
-`make` (the same as `make check`) makes `roms/SLUS_200.90` from the dump the first time (`make setup` does it
-again), writes `asm/` for every unit (`make split`), assembles and links the units, and verifies the SHA256 of the
-program. The C compiler is downloaded into `toolchain/` by `make toolchain` and checked against its pinned SHA-256
-hash. Tool commands default to conventional names; put other paths in `local.mk`.
+`make` (same as `make check`) extracts the program from your dump on first run (`make setup`), splits assembly units (`make split`), compiles and links every unit, and verifies the resulting binary matches the original release. `make toolchain` downloads the pinned C compiler into `toolchain/` and verifies its SHA-256 hash. Override tool paths in `local.mk`.
 
-`make check CHECK=tree` needs no dump. It checks that every file of `versions/us/units.tsv` stands in `src/`, that no
-two units claim one address and that no game byte is tracked.
+`make check CHECK=tree` requires no dump and verifies unit layout, non-overlapping sections, and zero tracked game bytes.
 
-## Pull requests
+## Pull Requests
 
-Run `make` before opening a pull request; the program must still match.
-See [docs/unbake-rules.md](docs/unbake-rules.md) for the ordered decompilation stages.
-
-## Writing C
-
-The compiler is a 32 bit Windows program, so it runs under wine with the 32 bit part installed (`wine32` on Debian). If wine refuses the default prefix, put `WINEPREFIX=/some/dir` and `export WINEPREFIX` in `local.mk`.
-
-`tools/cc.py` runs the compiler to assembly and makes the object with the GNU assembler, as the compiler's own objects do not link with current binutils. A unit counts as matched when its source holds no assembly text. A function counts when its C body stands in a unit that still holds assembly text for others.
-
-The toolchain saves registers with `sq` where the program has `sd`, and it schedules some loops differently, so functions with a stack frame do not match yet. Leaf functions do. Such a function stays as assembly text in its unit until a compiler that matches is found.
+Run `make` across all supported versions before opening a pull request so every target still matches identically. Enable the repository commit hook (`git config core.hooksPath .githooks`) so commits follow `type(scope): short sentence`.
