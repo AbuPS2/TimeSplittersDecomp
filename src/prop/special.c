@@ -12,7 +12,11 @@ typedef struct {
 typedef struct {
     unsigned char pad0[32];
     SpecialOb *ob;
-    unsigned char pad24[36];
+    unsigned char pad24[4];
+    float baseY;
+    unsigned char pad2c[8];
+    float y;
+    unsigned char pad38[16];
     float rx;
     float ry;
     unsigned char pad50[8];
@@ -29,10 +33,16 @@ extern char *watertexnames[];
 extern void *levelspecials;
 extern int numspecials;
 extern int tmpSpecialDataUsed[50];
+extern int updateframesi;
 extern float updateframesf;
+extern int gameframe;
+extern float g_SinTable[2048];
 
 void preloadAddTexName(char *name, int flag);
 void matrixScaleSet(float *mtx, float sx, float sy, float sz);
+void matrixRotX(float *mtx, float radians);
+void sceVu0UnitMatrix(float *mtx);
+void swingProp(SpecialProp *p, int part, float stiffness, float damping, float limit);
 
 void *memAlloc(int size, int align);
 void *memset(void *s, int c, unsigned int n);
@@ -41,6 +51,35 @@ void propDelete(SpecialProp *p);
 __asm__(".include \"asm/data/prop/special.c.0/data.s\"");
 __asm__(".include \"asm/data/prop/special.c.0/rodata.s\"");
 __asm__(".include \"asm/data/prop/special.c.0/lit4.s\"");
+
+/* Anchor the existing literals to .sdata so GNU as emits GP-relative loads. */
+__asm__(".pushsection .sdata,\"aw\",@progbits\n"
+#if defined(VERSION_US_1_1)
+        ".set specialLiterals, . - 0x2a24\n"
+#elif defined(VERSION_EU)
+        ".set specialLiterals, . - 0x41f0\n"
+#else
+        ".set specialLiterals, . - 0x2b10\n"
+#endif
+        ".set boatSignDamping, specialLiterals + 0x60\n"
+        ".set boatSignPi, specialLiterals + 0x64\n"
+        ".set gongDamping, specialLiterals + 0x68\n"
+        ".set gongPi, specialLiterals + 0x6c\n"
+#ifdef VERSION_US_1_1
+        ".set motionLiterals, specialLiterals + 4\n"
+#else
+        ".set motionLiterals, specialLiterals\n"
+#endif
+        ".set outerWheelRate, motionLiterals + 0xa8\n"
+        ".set outerWheelPhaseScale, motionLiterals + 0xac\n"
+        ".set outerWheelHeight, motionLiterals + 0xb0\n"
+        ".set outerWheelAmplitude, motionLiterals + 0xb4\n"
+        ".set spaceship3Rate, motionLiterals + 0xf4\n"
+        ".set spaceship3PhaseScale, motionLiterals + 0xf8\n"
+        ".set bigshipRate, motionLiterals + 0xfc\n"
+        ".set bigshipPhaseScale, motionLiterals + 0x100\n"
+        ".set bigshipAmplitude, motionLiterals + 0x104\n"
+        ".popsection");
 __asm__(".include \"asm/data/prop/special.c.0/sdata.s\"");
 __asm__(".include \"asm/data/prop/special.c.0/sbss.s\"");
 
@@ -147,8 +186,32 @@ __asm__(".include \"asm/fn/bannerDamage.s\"");
 __asm__(".include \"asm/fn/lanternDamage.s\"");
 __asm__(".include \"asm/fn/chandelierDamage.s\"");
 __asm__(".include \"asm/fn/pubsignPropTick.s\"");
-__asm__(".include \"asm/fn/boatsignPropTick.s\"");
-__asm__(".include \"asm/fn/gongPropTick.s\"");
+extern const float boatSignDamping, boatSignPi;
+extern const float gongDamping, gongPi;
+
+void boatsignPropTick(SpecialProp *p) {
+    int frame;
+    float *data;
+
+    sceVu0UnitMatrix(p->ob->mtx);
+    for (frame = 0; frame < updateframesi; frame++) {
+        swingProp(p, 0, 3.0f, boatSignDamping, 90.0f);
+    }
+    data = (float *)p->data;
+    matrixRotX(p->ob->mtx + 16, data[2] * boatSignPi / 180.0f);
+}
+
+void gongPropTick(SpecialProp *p) {
+    int frame;
+    float *data;
+
+    sceVu0UnitMatrix(p->ob->mtx);
+    for (frame = 0; frame < updateframesi; frame++) {
+        swingProp(p, 0, 3.5f, gongDamping, 20.0f);
+    }
+    data = (float *)p->data;
+    matrixRotX(p->ob->mtx + 16, data[2] * gongPi / 180.0f);
+}
 __asm__(".include \"asm/fn/bannerPropTick.s\"");
 __asm__(".include \"asm/fn/lanternPropTick.s\"");
 __asm__(".include \"asm/fn/chandelierPropTick.s\"");
@@ -160,12 +223,42 @@ void polePropTick(SpecialProp *p) {
     }
 }
 __asm__(".include \"asm/fn/electricityPropTick.s\"");
-__asm__(".include \"asm/fn/outerwheelsPropTick.s\"");
+extern const float outerWheelRate;
+extern const float outerWheelPhaseScale;
+extern const float outerWheelHeight;
+extern const float outerWheelAmplitude;
+extern const float spaceship3Rate;
+extern const float spaceship3PhaseScale;
+extern const float bigshipRate;
+extern const float bigshipPhaseScale;
+extern const float bigshipAmplitude;
+
+/* The compatibility pass adds a delay after mfc1 that these R5900 casts do not need. */
+__asm__(".macro nop\n.endm");
+
+void outerwheelsPropTick(SpecialProp *p) {
+    float phase = (float)gameframe * outerWheelRate * outerWheelPhaseScale;
+    float base = p->baseY + outerWheelHeight;
+    int index = (int)(phase + 0.5f) & 2047;
+    p->y = base + g_SinTable[index] * outerWheelAmplitude;
+}
+__asm__(".purgem nop");
 __asm__(".include \"asm/fn/innerwheelsPropTick.s\"");
 __asm__(".include \"asm/fn/spaceship1PropTick.s\"");
 __asm__(".include \"asm/fn/spaceship2PropTick.s\"");
-__asm__(".include \"asm/fn/spaceship3PropTick.s\"");
-__asm__(".include \"asm/fn/bigshipPropTick.s\"");
+__asm__(".macro nop\n.endm");
+void spaceship3PropTick(SpecialProp *p) {
+    float phase = (float)gameframe * spaceship3Rate * spaceship3PhaseScale;
+    int index = (int)(phase + 0.5f) & 2047;
+    p->y = p->baseY + g_SinTable[index] * spaceship3Rate;
+}
+
+void bigshipPropTick(SpecialProp *p) {
+    float phase = (float)gameframe * bigshipRate * bigshipPhaseScale;
+    int index = (int)(phase + 0.5f) & 2047;
+    p->y = p->baseY + g_SinTable[index] * bigshipAmplitude;
+}
+__asm__(".purgem nop");
 __asm__(".include \"asm/fn/greenthingPropTick.s\"");
 __asm__(".include \"asm/fn/waterfallPropTick.s\"");
 __asm__(".include \"asm/fn/hologramPropTick.s\"");
