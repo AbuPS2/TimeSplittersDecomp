@@ -1,6 +1,7 @@
 /* TimeSplitters (USA) v2.00, game/challenge.c. */
 typedef struct {
-	int unk00;
+	unsigned short flags;
+	unsigned short pad02;
 	int type;
 	int unk08;
 	int unk0c;
@@ -36,6 +37,8 @@ typedef struct {
 typedef struct {
 	int unk00[17];
 	int challengenum;
+	int fields48[3];
+	unsigned int challengeflags;
 } GameParms;
 
 extern GameParms curgameparms;
@@ -95,7 +98,46 @@ __asm__(
 	"\t.include \"asm/fn/challengeGetDisplayScore.s\"\n"
 	"\t.include \"asm/fn/challengeGetDisplayFailed.s\"\n"
 	"\t.include \"asm/fn/DisplayChallengeDebug.s\"\n"
-	"\t.include \"asm/fn/challengeMessagesTick.s\"\n"
+	"\t.popsection\n"
+);
+
+extern char **languages[];
+extern int cur_language;
+void hudMessage(int player, const char *message);
+int soundStart(int sound, float *position);
+
+#ifdef VERSION_US_1_1
+extern const char challengeHurryMessage[];
+__asm__(".pushsection .rodata\n.set challengeHurryMessage, . + 0x1700\n.popsection");
+#endif
+
+void challengeMessagesTick(void) {
+#ifdef VERSION_EU
+    const int warningFrames = 500;
+#else
+    const int warningFrames = 600;
+#endif
+    ChallengeDef *challenge = challengeGetSetup();
+    int i;
+
+    for (i = 0; i < challenge->numconditions; i++) {
+        ChallengeCondition *condition = &((ChallengeCondition *)challenge->conditions)[i];
+        if (condition->type == 0 && (condition->flags & 1) &&
+            condition->time - gameframe < warningFrames &&
+            !(curgameparms.challengeflags & 2)) {
+#ifdef VERSION_US_1_1
+            hudMessage(0, challengeHurryMessage);
+#else
+            hudMessage(0, languages[cur_language][466]);
+#endif
+            soundStart(200, 0);
+            curgameparms.challengeflags |= 2;
+        }
+    }
+}
+
+__asm__(
+	".pushsection .text,\"ax\",@progbits\n"
 	"\t.include \"asm/fn/challengeTick.s\"\n"
 	"\t.p2align 3\n"
 	"\t.popsection\n"

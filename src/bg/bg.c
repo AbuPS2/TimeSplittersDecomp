@@ -316,7 +316,37 @@ void bgTileSetCreateRoomProps(void) {
         p->ob->flags = roomseals[i];
     }
 }
-__asm__(".include \"asm/fn/bgRestart.s\"");
+typedef struct {
+    float hp;
+    unsigned char pad4[172];
+    int marks[4];
+} BgRoomGlassState;
+
+extern int lvlevelnum;
+
+void bgRestart(void) {
+    int room;
+    if (lvlevelnum == 100) {
+        bgTileSetCreateRoomProps();
+    } else {
+        bgCreateRoomProps();
+    }
+    for (room = 0; room < bgNumRooms; room++) {
+        BgGlass **list = levelrooms[room].glass;
+        int i;
+        if (list) {
+            for (i = 0; list[i]; i++) {
+                BgRoomGlassState *glass = (BgRoomGlassState *)list[i];
+                int mark = -1;
+                int j;
+                glass->hp = 0.0f;
+                for (j = 3; j >= 0; j--) {
+                    glass->marks[j] = mark;
+                }
+            }
+        }
+    }
+}
 __asm__(".include \"asm/fn/bgReset.s\"");
 void bgEnd(void) {
     if (!restart) {
@@ -406,7 +436,49 @@ int bgWallBBIntersection(float *bb, int *rooms, int max) {
     }
     return count;
 }
-__asm__(".include \"asm/fn/bgPortalBBIntersection.s\"");
+typedef struct {
+    float min[3];
+    float max[3];
+    int pad[6];
+} BgPortalBounds;
+
+extern int bgNumPortals;
+
+int bgPortalBBIntersection(float *bb, int *rooms, int max) {
+    int i, count = 0;
+    for (i = 0; i < bgNumPortals; i++) {
+        BgPortalBounds *portalBounds = &((BgPortalBounds *)portaldata)[i + 1];
+        int j, hasFirst, hasSecond;
+        BgPortal *portal;
+        int first, second;
+        if (bb[3] < portalBounds->min[0] || portalBounds->max[0] < bb[0] ||
+            portalBounds->min[1] > bb[4] || portalBounds->max[1] < bb[1] ||
+            portalBounds->min[2] > bb[5] || portalBounds->max[2] < bb[2]) {
+            continue;
+        }
+        portal = levelportals[i + 1];
+        first = portal->r1;
+        second = portal->r2;
+        hasFirst = 0;
+        hasSecond = 0;
+        for (j = 0; j < count; j++) {
+            if (rooms[j] == first) {
+                hasFirst = 1;
+            }
+            if (rooms[j] == second) {
+                hasSecond = 1;
+            }
+        }
+        if (!hasFirst && count < max) {
+            rooms[count++] = first;
+        }
+        if (!hasSecond && count < max) {
+            rooms[count++] = second;
+        }
+    }
+    return count;
+}
+
 int bgGetNeighbours(int room, int *neighbours, int max) {
     int *rp = levelrooms[room].portals;
     int n = rp[0];
@@ -456,7 +528,41 @@ BgVolume *bgGetVolume(int id) {
     return 0;
 }
 
-__asm__(".include \"asm/fn/bgPortalCalcInit.s\"");
+typedef struct {
+    int pad[6];
+    int left;
+    int top;
+    int right;
+    int bottom;
+    int needsClip;
+    int unk2c;
+} BgPortalClip;
+
+extern int maxlevel[];
+
+void bgPortalCalcInit(void) {
+    int i;
+    for (i = 0; i < bgNumPortals; i++) {
+        BgPortalClip *clip = &((BgPortalClip *)portaldata)[i] + 1;
+        clip->unk2c = 0;
+        clip->needsClip = 1;
+        clip->left = 640;
+#ifdef VERSION_EU
+        clip->top = 256;
+#else
+        clip->top = 224;
+#endif
+        clip->right = -1;
+        clip->bottom = -1;
+    }
+    for (i = 0; i < bgNumRooms; i++) {
+        roomdata[*currentplayer][i + 1].level = -1;
+        roomdata[*currentplayer][i + 1].maxx = -1;
+        ((int *)roomstack)[i + 1] = 0;
+    }
+    maxlevel[*currentplayer] = -1;
+}
+
 void bgPortalDisable(int portal) {
     levelportals[portal]->flags |= 1;
 }
@@ -489,8 +595,64 @@ void bgPortalDisableFromRooms(int r1, int r2) {
 void bgPortalEnableFromRooms(int r1, int r2) {
     bgPortalEnable(bgGetPortalFromRooms(r1, r2));
 }
-__asm__(".include \"asm/fn/bgPortalBackFaceTest.s\"");
-__asm__(".include \"asm/fn/bgPortalCalcBackFace.s\"");
+__asm__(".set push\n.set arch=r5900");
+int bgPortalBackFaceTest(int room, const float pos[3], const BgPortal *portal) {
+    float delta[3];
+    float distance;
+
+    delta[0] = pos[0] - portal->verts[0][0];
+    delta[1] = pos[1] - portal->verts[0][1];
+    delta[2] = pos[2] - portal->verts[0][2];
+    distance = delta[0] * portal->normal[0]
+        + delta[1] * portal->normal[1]
+        + delta[2] * portal->normal[2];
+    if (portal->r1 == room) {
+        /* Retain the scheduled coprocessor comparison on R5900. */
+        __asm__ volatile (".set noreorder");
+        return distance > 0.0f;
+    } else {
+        return distance < 0.0f;
+    }
+}
+__asm__(".set pop");
+
+typedef struct {
+    int pad[10];
+    int needsClip;
+    int unk2c;
+} BgPortalBackFaceState;
+
+void bgPortalCalcBackFace(int room) {
+    int *portals = levelrooms[room].portals;
+    int count = portals[0];
+    int *visited = roomstack;
+    int *entry;
+    int remaining;
+    if (visited[room]) {
+        return;
+    }
+    visited[room] = 1;
+    if (count <= 0) {
+        return;
+    }
+    entry = portals + 1;
+    remaining = count;
+    do {
+        int index = *entry;
+        BgPortal *portal = levelportals[index];
+        BgPortalBackFaceState *state = &((BgPortalBackFaceState *)portaldata)[index];
+        int other = portal->r1;
+        if (room == other) {
+            other = portal->r2;
+        }
+        if (!bgPortalBackFaceTest(room, (const float *)(currentplayer + 221), portal) &&
+            !(portal->flags & 1)) {
+            bgPortalCalcBackFace(other);
+            state->needsClip = 0;
+        }
+    } while (entry++, --remaining != 0);
+}
+
 __asm__(".include \"asm/fn/bgPortalCalcRoomDepth.s\"");
 __asm__(".include \"asm/fn/bgRoomCalcClip.s\"");
 typedef struct {

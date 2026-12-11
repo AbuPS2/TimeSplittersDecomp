@@ -827,7 +827,60 @@ void lvSoundsReset(void) {
     lvSoundsRestart();
 }
 
-__asm__(".include \"asm/fn/lvSoundsRestart.s\"");
+typedef struct {
+    float coords[3];
+} LvSoundPosition;
+
+extern const LvSoundPosition level11Ambient1;
+extern const LvSoundPosition level11Ambient2;
+extern const LvSoundPosition level11Ambient3;
+extern const LvSoundPosition level21Ambient1;
+extern const LvSoundPosition level21Ambient2;
+extern const LvSoundPosition level21Ambient3;
+extern const LvSoundPosition level17Ambient1;
+extern const LvSoundPosition level17Ambient2;
+
+int soundStartLoopRange(int sound, float *pos, float range);
+
+__asm__(".pushsection .rodata\n"
+        ".set level11Ambient1, . - 136\n"
+        ".set level11Ambient2, . - 120\n"
+        ".set level11Ambient3, . - 104\n"
+        ".set level21Ambient1, . - 88\n"
+        ".set level21Ambient2, . - 72\n"
+        ".set level21Ambient3, . - 56\n"
+        ".set level17Ambient1, . - 40\n"
+        ".set level17Ambient2, . - 24\n"
+        ".popsection");
+
+void lvSoundsRestart(void) {
+    LvSoundPosition first, second, level11Third, level21Third;
+
+    switch (lvlevelnum) {
+    case 11:
+        first = level11Ambient1;
+        soundStartLoopRange(4, first.coords, 15.0f);
+        second = level11Ambient2;
+        soundStartLoopRange(4, second.coords, 15.0f);
+        level11Third = level11Ambient3;
+        soundStartLoopRange(5, level11Third.coords, 15.0f);
+        break;
+    case 21:
+        first = level21Ambient1;
+        soundStartLoopRange(16, first.coords, 15.0f);
+        second = level21Ambient2;
+        soundStartLoopRange(16, second.coords, 15.0f);
+        level21Third = level21Ambient3;
+        soundStartLoopRange(15, level21Third.coords, 5.0f);
+        break;
+    case 17:
+        first = level17Ambient1;
+        soundStartLoopRange(1, first.coords, 20.0f);
+        second = level17Ambient2;
+        soundStartLoopRange(1, second.coords, 20.0f);
+        break;
+    }
+}
 
 void lvSoundsTick(void) {
 }

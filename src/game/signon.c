@@ -25,8 +25,14 @@ typedef struct {
 } GameParms;
 
 typedef struct {
+	short unk00;
+	short unk02;
+	int values[23];
+} PlayerPrefs;
+
+typedef struct {
 	unsigned char name[32];
-	int prefs[24];
+	PlayerPrefs prefs;
 	int settings;
 	int stats[701];
 } Signon;
@@ -46,7 +52,6 @@ extern void *memcpy(void *dst, const void *src, unsigned int n);
 extern char *strcpy(char *dst, const char *src);
 extern int strcmp(const char *s1, const char *s2);
 extern int memcardFileSize(int size);
-extern void playerprefsNew(int *prefs);
 extern void statsNew(int *stats);
 extern void signonDelete(int idx);
 extern int signonCount(void);
@@ -58,9 +63,35 @@ extern int playersignon[4];
 extern int multiplayer_gamestatus[702];
 extern SignonInfo signoninfo[144];
 
+void playerprefsNew(PlayerPrefs *prefs) {
+	prefs->unk00 = 0;
+	prefs->values[19] = 0;
+	prefs->values[21] = 2;
+	prefs->values[22] = 3;
+	prefs->values[0] = 2;
+	prefs->values[4] = 1;
+	prefs->values[10] = 1;
+	prefs->values[12] = 3;
+	prefs->values[11] = 0;
+	prefs->values[13] = 2;
+	prefs->values[15] = 0;
+	prefs->unk02 = 253;
+	prefs->values[1] = 8;
+	prefs->values[3] = 16;
+	prefs->values[7] = 4;
+	prefs->values[5] = 4096;
+	prefs->values[6] = 16384;
+	prefs->values[2] = 64;
+	prefs->values[8] = 8192;
+	prefs->values[9] = 32768;
+	prefs->values[14] = 1;
+	prefs->values[16] = 3;
+	prefs->values[17] = 2;
+	prefs->values[20] = 0;
+}
+
 __asm__(
 	".pushsection .text,\"ax\",@progbits\n"
-	"\t.include \"asm/fn/playerprefsNew.s\"\n"
 	"\t.include \"asm/fn/statsCombine.s\"\n"
 	"\t.popsection\n"
 );
@@ -171,7 +202,7 @@ int signonNew(const char *name) {
 	if (idx >= 0) {
 		Signon *s = &signonarray[idx];
 		strcpy((char *)s->name, name);
-		playerprefsNew(s->prefs);
+		playerprefsNew(&s->prefs);
 		settingsNew(&s->settings);
 		statsNew(s->stats);
 		signoninfo[idx].fileid = 0;

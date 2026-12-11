@@ -175,7 +175,42 @@ char *gameGetTeamName(int team) {
                  languages[cur_language][teamNames[team].textid]);
 #endif
 }
-__asm__(".include \"asm/fn/gameFormatBagTagTime.s\"");
+/* Use R5900 scheduling for the integer divides in this formatter. */
+__asm__(".set push\n.set arch=r5900");
+extern char bagTagTimeFormat[];
+
+#ifdef VERSION_US_1_1
+extern char bagTagEmptyTime[];
+__asm__(".pushsection .rodata\n.set bagTagTimeFormat, . - 568\n.popsection\n");
+__asm__(".pushsection .sdata\n.set bagTagEmptyTime, . - 48\n.popsection\n");
+#else
+__asm__(".pushsection .rodata\n.set bagTagTimeFormat, . - 384\n.popsection\n");
+#endif
+
+char *gameFormatBagTagTime(int ticks) {
+#ifdef VERSION_EU
+    const int framesPerSecond = 50;
+#else
+    const int framesPerSecond = 60;
+#endif
+    int seconds = ticks / framesPerSecond;
+    int minutes = seconds / 60;
+    int tenths = (ticks % framesPerSecond) / (framesPerSecond / 10);
+    if (minutes >= 100) {
+        minutes = 99;
+    }
+    if (ticks == 0) {
+#ifdef VERSION_US_1_1
+        return bagTagEmptyTime;
+#else
+        return languages[cur_language][440];
+#endif
+    }
+    return vafmt(bagTagTimeFormat, minutes, seconds % 60, tenths);
+}
+
+__asm__(".set pop");
+
 __asm__(".include \"asm/fn/gameFormatTime.s\"");
 __asm__(".include \"asm/fn/gameModeDisplayRank.s\"");
 
