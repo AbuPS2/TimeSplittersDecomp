@@ -16,6 +16,15 @@ typedef struct {
     int y;
 } CursorPos;
 
+typedef struct {
+    int w, h, d;
+    unsigned char *rows[4];
+    int numdoors;
+    unsigned char doors[80];
+    void *rot;
+} Tile;
+
+extern Tile *tiles[];
 extern int w_w;
 extern int w_h;
 extern CursorPos cursorstack[10];
@@ -112,7 +121,20 @@ int zoomtileZoomed(void) {
     return zoomdestframes < 1;
 }
 
-__asm__(".include \"asm/fn/zoomtileSizeToDist.s\"");
+float zoomtileSizeToDist(int type) {
+    float d;
+    if (tiles[type]->w < 2 && tiles[type]->h < 2) {
+        return 10.0f;
+    }
+    if (tiles[type]->w < 3 && tiles[type]->h < 3) {
+        return 15.0f;
+    }
+    d = 50.0f;
+    if (tiles[type]->w < 4 && tiles[type]->h < 4) {
+        d = 19.0f;
+    }
+    return d;
+}
 __asm__(".include \"asm/fn/zoomtileTick.s\"");
 __asm__(".include \"asm/fn/findHighlightPad.s\"");
 __asm__(".include \"asm/fn/zoomtileGfx.s\"");
