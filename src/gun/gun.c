@@ -157,7 +157,11 @@ void changeToComboWithAmmo(GunHand *g);
 
 __asm__(".include \"asm/data/gun/gun.c.0/data.s\"");
 __asm__(".include \"asm/data/gun/gun.c.0/rodata.s\"");
-__asm__(".include \"asm/data/gun/gun.c.0/lit4.s\"");
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/gun/gun.c.0/lit4.0000_007c.s\"");
+#else
+__asm__(".include \"asm/data/gun/gun.c.0/lit4.0000_0080.s\"");
+#endif
 __asm__(".include \"asm/data/gun/gun.c.0/sdata.s\"");
 __asm__(".include \"asm/data/gun/gun.c.0/bss.s\"");
 
@@ -254,7 +258,76 @@ __asm__(".include \"asm/fn/playerFireShots.s\"");
 __asm__(".include \"asm/fn/gunPlayerFire.s\"");
 __asm__(".include \"asm/fn/gunChrFire.s\"");
 __asm__(".include \"asm/fn/gunRemoteFire.s\"");
-__asm__(".include \"asm/fn/npcThrowGrenade.s\"");
+typedef struct {
+    unsigned char pad0[24];
+    int mtxidx;
+} GunThrowPart;
+
+typedef struct {
+    unsigned char pad0[4];
+    float (*mtxs)[16];
+    unsigned char pad8[84];
+    GunThrowPart *part;
+} GunThrowOb;
+
+typedef struct {
+    unsigned char pad0[16];
+    int flags;
+    unsigned char pad14[12];
+    GunThrowOb *ob;
+    unsigned char pad24[12];
+    float pos[3];
+    unsigned char pad3c[16];
+    float ry;
+    unsigned char pad50[352 - 80];
+    int *chr;
+} GunThrowProp;
+
+typedef struct {
+    int type;
+    unsigned char pad4[68];
+    float pos[3];
+    unsigned char pad54[28];
+} GunShot;
+
+void matrixTransRotY(float *m, float tx, float ty, float tz, float ry);
+void sceVu0MulMatrix(float *dst, float *m1, float *m2);
+void gunFire(GunThrowProp *p, GunShot *shot, int a, int b, float *dir, int c, int d, int e);
+float sqrtf(float x);
+
+void npcThrowGrenade(GunThrowProp *p, float *dir, GunThrowProp *target) {
+    GunShot shot;
+    float res[16];
+    float rot[16];
+    int *chr = p->chr;
+    float dx;
+    float dy;
+    float dz;
+    float scale;
+    shot.type = 13;
+    if (!(p->flags & 0x80) && (p->flags & 0x0f000000)) {
+        matrixTransRotY(rot, p->pos[0], p->pos[1], p->pos[2], p->ry * 3.1415927f / 180.0f);
+        sceVu0MulMatrix(res, rot, p->ob->mtxs[p->ob->part->mtxidx]);
+        shot.pos[0] = res[12];
+        shot.pos[1] = res[13];
+        shot.pos[2] = res[14];
+        dx = target->pos[0] - res[12];
+        dy = target->pos[1] - res[13];
+        dz = target->pos[2] - res[14];
+        scale = (sqrtf(dx * dx + dy * dy + dz * dz) - 6.5f) / 62.0f + 0.2f;
+        dir[0] *= scale;
+        dir[1] *= scale;
+        dir[2] *= scale;
+        gunFire(p, &shot, 0, 0, dir, 2, *chr, 1);
+    }
+}
+#if defined(VERSION_US_1_1)
+__asm__(".include \"asm/data/gun/gun.c.0/lit4.0084_01b0.s\"");
+#elif defined(VERSION_EU)
+__asm__(".include \"asm/data/gun/gun.c.0/lit4.0088_01cc.s\"");
+#else
+__asm__(".include \"asm/data/gun/gun.c.0/lit4.0088_01b8.s\"");
+#endif
 int gunGetBulletType(GunHand *g) {
     return guns[g->unkac[0]].bullettype;
 }
