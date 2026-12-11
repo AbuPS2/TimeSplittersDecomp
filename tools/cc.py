@@ -99,12 +99,18 @@ def compare_nops(body):
 
 
 def div_nops(body):
-    """A move to or from the coprocessor in a delay slot goes ahead of the jump with a nop in the slot.
+    """A move to or from the coprocessor in a delay slot goes ahead of the jump with a nop in the slot. That holds
+    only in .set noreorder, where the compiler fills the slot itself. After a branch in .set reorder the move is the
+    next instruction, not the slot, and the Sony assembler leaves it after the branch with a nop in the slot.
     The Sony assembler puts two nops before every div.s and sqrt.s. When one fills the delay slot of a call,
     it moves it ahead of the call behind the two nops and the instruction before the call takes the slot."""
     out = []
+    reorder = True
     n = 0
     while n < len(body):
+        m = re.match(r"^\.set\s+(no)?reorder$", body[n].strip())
+        if m:
+            reorder = not m.group(1)
         i = insn(body[n])
         if i and i[0] in ("jal", "jalr", "j", "jr") and n + 1 < len(body):
             d = insn(body[n + 1])
@@ -124,7 +130,7 @@ def div_nops(body):
                 out += ["\tnop", "\tnop", body[n + 1], body[n], prev]
                 n += 2
                 continue
-        if i and BRANCH.match(i[0]) and n + 1 < len(body):
+        if not reorder and i and BRANCH.match(i[0]) and n + 1 < len(body):
             d = insn(body[n + 1])
             if d and d[0] in ("mtc1", "mfc1"):
                 out += [body[n + 1], body[n], "\tnop"]
