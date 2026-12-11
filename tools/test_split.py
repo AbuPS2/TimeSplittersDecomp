@@ -5,7 +5,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from cc import div_nops, ee_compare, ee_sqrt, gp_rel_la, hazards, lis_slots, lui_constant, r5900_mult  # noqa: E402
+from cc import compare_nops, div_nops, ee_compare, ee_sqrt, gp_rel_la, hazards, lis_slots, lui_constant, r5900_mult  # noqa: E402
 from elf import find_rom  # noqa: E402
 from report import active_source  # noqa: E402
 from split import code_words, data_asm, function_asm, vu_words  # noqa: E402
@@ -175,6 +175,18 @@ class MultiVersionHelpers(unittest.TestCase):
         self.assertEqual(ee_sqrt("\tsqrt.s\t$f0,$f12"), "\t.word\t0x460c0004")
         self.assertEqual(ee_sqrt("\tsqrt.s\t$f3,$f12"), "\t.word\t0x460c00c4")
         self.assertEqual(ee_sqrt("\tsqrt.s\t$f27,$f31"), "\t.word\t0x461f06c4")
+
+    def test_compare_nops_puts_a_nop_ahead_of_a_label_before_bc1(self):
+        lines = ["\tc.lt.s\t$f1,$f0", "$L290:", "\t.set\tnoreorder", "\tbc1fl\t$L288"]
+        self.assertEqual(compare_nops(lines), ["\tc.lt.s\t$f1,$f0", "\tnop"] + lines[1:])
+
+    def test_compare_nops_leaves_a_label_before_other_instructions_alone(self):
+        lines = ["\tc.lt.s\t$f1,$f0", "$L290:", "\tli\t$2,1"]
+        self.assertEqual(compare_nops(lines), lines)
+
+    def test_compare_nops_turns_the_compiler_mark_into_a_nop(self):
+        self.assertEqual(compare_nops(["\tc.eq.s\t$f0,$f0", "\t#nop", "\tbc1t\t$L3"]),
+                         ["\tc.eq.s\t$f0,$f0", "\tnop", "\tbc1t\t$L3"])
 
     def test_ee_compare_uses_the_mips4_names_of_the_r5900_words(self):
         self.assertEqual(ee_compare("\tc.lt.s\t$f0,$f1"), "\tc.olt.s\t$f0,$f1")
