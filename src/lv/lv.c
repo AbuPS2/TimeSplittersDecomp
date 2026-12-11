@@ -320,7 +320,23 @@ int lvGetNumFromName(const char *name) {
     return atoi(name);
 }
 
-__asm__(".include \"asm/fn/lvGetNameFromNum.s\"");
+const char *lvGetNameFromNum(int level) {
+    int i;
+#ifdef VERSION_US_1_1
+    for (i = 0; lvinfo[i].name; i++) {
+        if (lvinfo[i].levelid == level) {
+            return lvinfo[i].name;
+        }
+    }
+#else
+    for (i = 0; languages[cur_language][lvinfo[i].textid]; i++) {
+        if (lvinfo[i].levelid == level) {
+            return languages[cur_language][lvinfo[i].textid];
+        }
+    }
+#endif
+    return 0;
+}
 
 extern int lvlevelnum;
 
