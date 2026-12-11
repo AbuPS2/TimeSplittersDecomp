@@ -5,7 +5,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from cc import div_nops, ee_sqrt, gp_rel_la, hazards, lis_slots, lui_constant, r5900_mult  # noqa: E402
+from cc import div_nops, ee_compare, ee_sqrt, gp_rel_la, hazards, lis_slots, lui_constant, r5900_mult  # noqa: E402
 from elf import find_rom  # noqa: E402
 from report import active_source  # noqa: E402
 from split import code_words, data_asm, function_asm, vu_words  # noqa: E402
@@ -175,6 +175,14 @@ class MultiVersionHelpers(unittest.TestCase):
         self.assertEqual(ee_sqrt("\tsqrt.s\t$f0,$f12"), "\t.word\t0x460c0004")
         self.assertEqual(ee_sqrt("\tsqrt.s\t$f3,$f12"), "\t.word\t0x460c00c4")
         self.assertEqual(ee_sqrt("\tsqrt.s\t$f27,$f31"), "\t.word\t0x461f06c4")
+
+    def test_ee_compare_uses_the_mips4_names_of_the_r5900_words(self):
+        self.assertEqual(ee_compare("\tc.lt.s\t$f0,$f1"), "\tc.olt.s\t$f0,$f1")
+        self.assertEqual(ee_compare("\tc.le.s\t$f12,$f2"), "\tc.ole.s\t$f12,$f2")
+        self.assertEqual(ee_compare("\tc.eq.s\t$f0,$f0"), "\tc.eq.s\t$f0,$f0")
+
+    def test_compares_are_not_assembled_for_the_r5900(self):
+        self.assertEqual(r5900_mult("\tc.lt.s\t$f0,$f1"), "\tc.lt.s\t$f0,$f1")
 
     def test_ee_sqrt_leaves_other_lines_alone(self):
         for line in ("\tdiv.s\t$f0,$f2,$f4", ".macro sqrt.s destination, source", "\tsqrt.d\t$f0,$f2"):

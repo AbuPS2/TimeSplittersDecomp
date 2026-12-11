@@ -236,9 +236,17 @@ def r5900_mult(line):
     and a div that comes within two instructions. The R5900 needs none, and the programs never have a nop there
     (54 mflo or mfhi to div or mult pairs in us-2.0, 54 in eu), so these are assembled for it too."""
     if re.match(r"^\s*(mult|multu)1?\t\$\w+,\$\w+,\$\w+$", line) or re.match(
-            r"^\s*(div|divu)1\t|^\s*(div|divu)\t\$0,|^\s*(mflo|mfhi|mtlo|mthi)1\t|^\s*c\.\w+\.s\t", line):
+            r"^\s*(div|divu)1\t|^\s*(div|divu)\t\$0,|^\s*(mflo|mfhi|mtlo|mthi)1\t", line):
         return "\t.set\tpush\n\t.set\tarch=r5900\n%s\n\t.set\tpop" % line
     return line
+
+
+def ee_compare(line):
+    """The R5900 c.lt.s and c.le.s have the MIPS IV words of c.olt.s and c.ole.s; c.eq.s is the same word in both. So
+    they are written with those names and assembled for mips4 like the code around them. Assembling them for the
+    R5900 inside .set push and .set pop instead made the GNU assembler put a nop between an mtc1 and the compare,
+    because it settles every pending hazard at a change of architecture. The programs have no nop there."""
+    return re.sub(r"^(\s*)c\.(lt|le)\.s\t", lambda m: "%sc.o%s.s\t" % (m.group(1), m.group(2)), line)
 
 
 def ee_sqrt(line):
@@ -269,7 +277,7 @@ def main():
     body = [re.sub(r"^(\s*)move\t(\$\w+),(\$\w+)", r"\1daddu\t\2,\3,$0", l) for l in body]
     body = lis_slots(div_nops(hazards(label_nops(compare_nops(body)) if "/lib/" in src or src.startswith("lib/") else compare_nops(body))))
     body = gp_rel_la(ext + body)[len(ext):]
-    body = [ee_sqrt(r5900_mult(re.sub(r"^(\s*)break\t(\d+)$", r"\1break\t0,\2", l))) for l in body]
+    body = [ee_compare(ee_sqrt(r5900_mult(re.sub(r"^(\s*)break\t(\d+)$", r"\1break\t0,\2", l)))) for l in body]
     open(s, "w").write("\n".join(ext + body))
     subprocess.run(asm + [s, "-o", out], check=True)
     # The assembler is run for mips4, which leaves out the nop after mtc1 that the Sony assembler also leaves out.
