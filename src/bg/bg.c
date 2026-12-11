@@ -123,6 +123,20 @@ typedef struct {
     float wallbbmax[3];
 } BgRoomBB;
 
+typedef struct {
+    int texnum;
+    unsigned char pad4[12];
+} BgLevelTex;
+
+typedef struct {
+    int type;
+    void *next;
+    int sector;
+    void *name;
+    void *arg;
+    int loaded;
+} Preload;
+
 extern int restart;
 extern int lvnumplayers;
 extern int bgNumRooms;
@@ -132,7 +146,11 @@ extern BgRoomProps *roomprops;
 extern void *roomstack;
 
 extern RoomData *roomdata[];
-extern void *leveltextures;
+extern BgLevelTex *leveltextures;
+extern int lvlevelnum;
+extern int bgGetRoomsFirstTick;
+extern void *roomlightinitial;
+extern int maxlevel[];
 extern int *currentplayer;
 extern BgRoom *levelrooms;
 extern BgPortal **levelportals;
@@ -148,9 +166,19 @@ void propSetOb(int id, void *ob);
 void obSetTexList(void *ob, void *texs, int base);
 void matrixVecMul(void *m, float *v);
 void matrixVecRot(void *m, float *v);
+int sprintf(char *buf, char *fmt, ...);
+Preload *preloadGetFile(void *name);
+void preloadPass2AddTexNum(int texnum, int arg1, int arg2);
+void bgLoad(char *name);
+void bgTileLoadLevel(void);
+void bgRestart(void);
 
 __asm__(".include \"asm/data/bg/bg.c.0/data.s\"");
-__asm__(".include \"asm/data/bg/bg.c.0/rodata.s\"");
+#ifdef VERSION_US_2_0
+__asm__(".include \"asm/data/bg/bg.c.0/rodata.0000_0080.s\"");
+#else
+__asm__(".include \"asm/data/bg/bg.c.0/rodata.0000_00a0.s\"");
+#endif
 __asm__(".include \"asm/data/bg/bg.c.0/lit4.s\"");
 __asm__(".include \"asm/data/bg/bg.c.0/sdata.s\"");
 __asm__(".include \"asm/data/bg/bg.c.0/sbss.s\"");
@@ -292,7 +320,28 @@ __asm__(".include \"asm/fn/bgTileLoadLevel.s\"");
 __asm__(".include \"asm/fn/bgRoomInitBB.s\"");
 __asm__(".include \"asm/fn/bgPortalInitBB.s\"");
 __asm__(".include \"asm/fn/bgPreload.s\"");
-__asm__(".include \"asm/fn/bgPreloadTextures.s\"");
+void bgPreloadTextures(void) {
+    char name[64];
+    int i;
+    int *data;
+
+    if (lvlevelnum >= 100 && lvlevelnum <= 105) {
+        return;
+    }
+    sprintf(name, "host0:bg/level%d/level%d.raw", lvlevelnum, lvlevelnum);
+    i = 0;
+    data = preloadGetFile(name)->arg;
+    leveltextures = (BgLevelTex *)(*data + (int)data);
+    for (; leveltextures[i].texnum >= 0; i++) {
+        preloadPass2AddTexNum(leveltextures[i].texnum, (int)&leveltextures[i], (int)&leveltextures[i]);
+    }
+}
+/* The rest of the unit's .rodata follows the string above. */
+#ifdef VERSION_US_2_0
+__asm__(".include \"asm/data/bg/bg.c.0/rodata.009d_00c0.s\"");
+#else
+__asm__(".include \"asm/data/bg/bg.c.0/rodata.00bd_00e0.s\"");
+#endif
 void bgCreateRoomProps(void) {
     int i;
     ((BgRoomProp **)roomprops)[0] = 0;
@@ -317,7 +366,31 @@ void bgTileSetCreateRoomProps(void) {
     }
 }
 __asm__(".include \"asm/fn/bgRestart.s\"");
-__asm__(".include \"asm/fn/bgReset.s\"");
+void bgReset(void) {
+    char name[64];
+
+    roombb = 0;
+    bgGetRoomsFirstTick = 0;
+    roomdata[0] = 0;
+    roomdata[1] = 0;
+    roomdata[2] = 0;
+    roomdata[3] = 0;
+    maxlevel[0] = -1;
+    maxlevel[1] = -1;
+    maxlevel[2] = -1;
+    maxlevel[3] = -1;
+    levelrooms = 0;
+    levelportals = 0;
+    levelvolumes = 0;
+    roomlightinitial = 0;
+    if (lvlevelnum == 100) {
+        bgTileLoadLevel();
+    } else {
+        sprintf(name, "host0:bg/level%d/level%d.raw", lvlevelnum, lvlevelnum);
+        bgLoad(name);
+    }
+    bgRestart();
+}
 void bgEnd(void) {
     if (!restart) {
         roombb = 0;

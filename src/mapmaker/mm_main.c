@@ -225,7 +225,24 @@ void mmClearMap(void) {
     nummapobjects = 0;
     mapobjects = 0;
 }
-__asm__(".include \"asm/fn/mmClampView.s\"");
+extern int m_x, m_y, m_w, m_h;
+void mmPanWindow(int dx, int dy);
+
+void mmClampView(void) {
+    int x = m_x + m_w / 2;
+    int y = m_y + m_h / 2;
+
+    if (x < -0x2800000) {
+        mmPanWindow(-0x2800000 - x, 0);
+    } else if (x > 0x2800000) {
+        mmPanWindow(0x2800000 - x, 0);
+    }
+    if (y < -0x2800000) {
+        mmPanWindow(0, -0x2800000 - y);
+    } else if (y > 0x2800000) {
+        mmPanWindow(0, 0x2800000 - y);
+    }
+}
 __asm__(".include \"asm/fn/mmMapViewHelp.s\"");
 void mmClampMouse(int *rect) {
     if (front->mouse_x < rect[2]) {

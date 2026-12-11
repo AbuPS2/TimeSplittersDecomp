@@ -102,6 +102,16 @@ typedef struct {
     int pad4;
 } AmmoInfo;
 
+/* One of a gun's two firing modes; gunFireSfx picks one by its mode argument. */
+typedef struct {
+    int bullettype;
+    unsigned char pad4[40];
+    int sfx;
+    int sfxcheat;
+    int sfxdelay;
+    unsigned char pad38[136 - 56];
+} GunMode;
+
 typedef struct {
     unsigned char pad0[16];
     int ammotype;
@@ -109,8 +119,8 @@ typedef struct {
     unsigned char pad18[20];
     float fov1;
     float fov2;
-    int bullettype;
-    unsigned char pad38[400 - 56];
+    GunMode mode[2];
+    unsigned char pad144[400 - 324];
 } GunInfo;
 
 extern GunInfo guns[];
@@ -203,7 +213,36 @@ int gunReloadCore(GunChr *chr, GunFlashChr *hand) {
     }
 }
 __asm__(".include \"asm/fn/gunReload.s\"");
-__asm__(".include \"asm/fn/gunFireSfx.s\"");
+extern int allowedcheats;
+extern int unlockedcheats;
+extern int selectedcheats;
+extern int updateframesi;
+void soundDelayStartEx(int sfx, int a1, int delay, int a3);
+
+void gunFireSfx(int *gun, int mode, int a2) {
+    GunMode *m;
+    int sfx, sfxdelay;
+
+    if (mode == 0) {
+        m = &guns[*gun].mode[0];
+    } else {
+        m = &guns[*gun].mode[1];
+    }
+    if (allowedcheats & selectedcheats & unlockedcheats & 0x20) {
+        sfx = m->sfxcheat;
+    } else {
+        sfx = m->sfx;
+    }
+    sfxdelay = m->sfxdelay;
+    if (updateframesi > 0) {
+        if (sfx >= 0) {
+            soundStart(sfx, a2);
+        }
+        if (sfxdelay >= 0) {
+            soundDelayStartEx(sfxdelay, a2, 40, 0);
+        }
+    }
+}
 __asm__(".include \"asm/fn/fireCartridges.s\"");
 void chrMuzzleFlash(GunFlashChr *c) {
     c->info->ob->flags |= 1;
@@ -214,7 +253,7 @@ __asm__(".include \"asm/fn/gunChrFire.s\"");
 __asm__(".include \"asm/fn/gunRemoteFire.s\"");
 __asm__(".include \"asm/fn/npcThrowGrenade.s\"");
 int gunGetBulletType(GunHand *g) {
-    return guns[g->unkac[0]].bullettype;
+    return guns[g->unkac[0]].mode[0].bullettype;
 }
 __asm__(".include \"asm/fn/gunFire.s\"");
 typedef struct {

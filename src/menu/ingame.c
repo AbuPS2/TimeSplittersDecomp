@@ -199,7 +199,11 @@ PageDef main_page __asm__("main_page__0032ab10") __attribute__((section(".data")
 };
 #endif
 
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/menu/ingame.c.0/rodata.0000_04a8.s\"");
+#else
 __asm__(".include \"asm/data/menu/ingame.c.0/rodata.s\"");
+#endif
 __asm__(".include \"asm/data/menu/ingame.c.0/sdata.s\"");
 #if !defined(VERSION_US_1_1) && !defined(VERSION_EU)
 __asm__(".include \"asm/data/menu/ingame.c.0/sdata.p1.s\"");
@@ -373,7 +377,34 @@ static void mainsetup_pageTick(MenuPage *page) {
     ingame_menutick(page, m);
     p[3] += std_menumake(p[2], m);
 }
-__asm__(".include \"asm/fn/drawPause.s\"");
+typedef struct {
+    int x0, x1, xc, w, hw;
+    int y0, y1, yc, h, hh;
+} Window;
+
+extern Window window;
+extern char **languages[];
+extern int cur_language;
+int textSelect(int font);
+int textWidth(const char *s);
+void textOutline(int x, int y, const char *s, unsigned int fg, unsigned int outline);
+
+void drawPause(void) {
+    int oldfont = textSelect(ilinkGetNumLocalPlayers() > 1 ? 0 : 2);
+#ifdef VERSION_US_1_1
+    char *s = "Game Paused";
+#else
+    char *s = languages[cur_language][1121];
+#endif
+    int w = textWidth(s);
+
+    textOutline(window.xc - w / 2, window.yc - 10, s, 0x40787880, 0x5080);
+    textSelect(oldfont);
+}
+#ifdef VERSION_US_1_1
+/* The rest of the unit's .rodata follows the string above. */
+__asm__(".include \"asm/data/menu/ingame.c.0/rodata.04b4_09b0.s\"");
+#endif
 void pause_pageGfx(void) {
     drawPause();
 }
