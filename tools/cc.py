@@ -271,7 +271,9 @@ def slot_filler(out, d, jump):
     """Index in out of the instruction the Sony assembler moves into the delay slot of jump when it takes div.s or
     sqrt.s d out of it, or -1 for none. It takes the nearest one before the jump that can move below every
     instruction it passes, d and the jump included: it writes no register they read or write and reads none they
-    write, and no store passes a load or a store, nor a load a store. A macro of more than one word never moves.
+    write, and no store passes a load or a store, nor a load a store. A macro of more than one word never moves, nor
+    does another div.s or sqrt.s: getSwingDirectionMultiplier (special.c) has three div.s ahead of jal matrixRotZXY
+    and the store from before the last two in its slot, in all three programs.
     So a store to the stack stays ahead of a later load through a pointer: in checkInFrontOfPad and
     checkAimingFront (enemy.c, all three programs) the slot of jal matrixRotY holds the daddu $4 from far
     back, not the store just ahead of the load of the angle. Checking only the registers of d took the store."""
@@ -283,7 +285,8 @@ def slot_filler(out, d, jump):
             return -1
         if c and c[0] != "nop":
             w, r, m = effects(c)
-            single = not (c[0] == "li.s" and lui_constant(c[1][1])) and c[0] not in ("la", "dla", "li", "dli")
+            single = (not (c[0] == "li.s" and lui_constant(c[1][1]))
+                      and c[0] not in ("la", "dla", "li", "dli", "div.s", "sqrt.s"))
             if single and all(not (w & (pw | pr)) and not (r & pw) and not (m and pm and "store" in (m, pm))
                               for pw, pr, pm in passed):
                 return k

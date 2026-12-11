@@ -185,6 +185,16 @@ class MultiVersionHelpers(unittest.TestCase):
                                            "\tdiv.s\t$f12,$f12,$f5", "\tjal\tfoo", "\ts.s\t$f1,4($sp)",
                                            "\t.set\treorder"])
 
+    def test_div_nops_does_not_move_another_div_s_into_a_call_slot(self):
+        # getSwingDirectionMultiplier: the programs have three div.s ahead of jal and the s.s in its slot.
+        lines = ["\tdiv.s\t$f14,$f14,$f21", "\ts.s\t$f2,68($sp)", "\tdiv.s\t$f12,$f12,$f21", "\t.set\tnoreorder",
+                 "\t.set\tnomacro", "\tjal\tmatrixRotZXY", "\tdiv.s\t$f13,$f13,$f21", "\t.set\tmacro",
+                 "\t.set\treorder"]
+        self.assertEqual(div_nops(lines),
+                         ["\tnop", "\tnop", "\tdiv.s\t$f14,$f14,$f21", "\tnop", "\tnop", "\tdiv.s\t$f12,$f12,$f21",
+                          "\t.set\tnoreorder", "\t.set\tnomacro", "\tnop", "\tnop", "\tdiv.s\t$f13,$f13,$f21",
+                          "\tjal\tmatrixRotZXY", "\ts.s\t$f2,68($sp)", "\t.set\tmacro", "\t.set\treorder"])
+
     def test_div_nops_does_not_move_an_instruction_past_a_reader(self):
         lines = ["\tdaddu\t$4,$16,$0", "\tlwc1\t$f4,0($6)", "\tmul.s\t$f12,$f12,$f4", "\t.set\tnoreorder",
                  "\tjal\tfoo", "\tdiv.s\t$f12,$f12,$f5", "\t.set\treorder"]
