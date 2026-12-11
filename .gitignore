@@ -6,5 +6,4 @@
 /local.mk
 .abu/
 __pycache__/
-CLAUDE.md
 .DS_Store
