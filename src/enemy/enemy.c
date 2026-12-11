@@ -61,7 +61,9 @@ typedef struct {
     int unkb4c;
     unsigned char padb50[12];
     int unkb5c;
-    unsigned char padb60[108];
+    unsigned char padb60[60];
+    float unkb9c; /* an angle in degrees, as checkAimingFront reads it */
+    unsigned char padba0[44];
     EnemyProp *prop;
     unsigned char padbd0[8];
     EnemyGroup *group;
@@ -81,7 +83,8 @@ typedef struct {
 typedef struct {
     unsigned char pad0[10];
     short hall;
-    unsigned char padc[16];
+    float pos[3];
+    float unk18; /* an angle in degrees, as checkInFrontOfPad reads it */
 } EnemyPad;
 
 typedef struct {
@@ -92,7 +95,9 @@ typedef struct {
     unsigned int flags10;
     unsigned char pad14[28];
     float pos[3];
-    unsigned char pad3c[352 - 60];
+    unsigned char pad3c[20];
+    float unk50; /* an angle in degrees: checkInFront turns it into radians */
+    unsigned char pad54[352 - 84];
     EnemyChr *chr;
     unsigned char pad164[4516 - 356];
     int *spawnfx;
@@ -144,8 +149,12 @@ extern EnemySpawn dropspawn[];
 void enemyRestart(void);
 
 __asm__(".include \"asm/data/enemy/enemy.c.0/data.s\"");
-__asm__(".include \"asm/data/enemy/enemy.c.0/rodata.s\"");
-__asm__(".include \"asm/data/enemy/enemy.c.0/lit4.s\"");
+__asm__(".include \"asm/data/enemy/enemy.c.0/rodata.0000_0130.s\"");
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/enemy/enemy.c.0/lit4.0000_019c.s\"");
+#else
+__asm__(".include \"asm/data/enemy/enemy.c.0/lit4.0000_01b0.s\"");
+#endif
 __asm__(".include \"asm/data/enemy/enemy.c.0/sdata.s\"");
 __asm__(".include \"asm/data/enemy/enemy.c.0/sbss.s\"");
 __asm__(".include \"asm/data/enemy/enemy.c.0/bss.s\"");
@@ -287,8 +296,55 @@ __asm__(".include \"asm/fn/suggestTarget.s\"");
 __asm__(".include \"asm/fn/findbearings.s\"");
 __asm__(".include \"asm/fn/findmypad.s\"");
 __asm__(".include \"asm/fn/awareOfTarget.s\"");
-__asm__(".include \"asm/fn/checkInFront.s\"");
-__asm__(".include \"asm/fn/checkInFrontOfPad.s\"");
+float sqrtf(float x);
+void matrixRotY(float *m, float a);
+void matrixVecRotAligned(float *m, float *v);
+
+int checkInFront(Enemy *e, float *pos, float dot) {
+    float d[3];
+    float fwd[3] = {0.0f, 0.0f, 1.0f};
+    float mtx[16];
+    float inv;
+    d[0] = pos[0] - e->pos[0];
+    d[1] = pos[1] - e->pos[1];
+    d[2] = pos[2] - e->pos[2];
+    inv = 1.0f / sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+    d[0] *= inv;
+    d[1] *= inv;
+    d[2] *= inv;
+    matrixRotY(mtx, e->unk50 * 3.1415927f / 180.0f);
+    matrixVecRotAligned(mtx, fwd);
+    if (d[0] * fwd[0] + d[1] * fwd[1] + d[2] * fwd[2] > dot) {
+        return 1;
+    }
+    return 0;
+}
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/enemy/enemy.c.0/rodata.013c_03e8.s\"");
+#else
+__asm__(".include \"asm/data/enemy/enemy.c.0/rodata.013c_03d0.s\"");
+#endif
+
+int checkInFrontOfPad(int pad, float *pos, float dot) {
+    float d[3];
+    float fwd[3] = {0.0f, 0.0f, 1.0f};
+    float mtx[16];
+    float inv;
+    d[0] = pos[0] - levelpads[pad].pos[0];
+    d[1] = pos[1] - levelpads[pad].pos[1];
+    d[2] = pos[2] - levelpads[pad].pos[2];
+    inv = 1.0f / sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+    d[0] *= inv;
+    d[1] *= inv;
+    d[2] *= inv;
+    matrixRotY(mtx, levelpads[pad].unk18 * 3.1415927f / 180.0f);
+    matrixVecRotAligned(mtx, fwd);
+    if (d[0] * fwd[0] + d[1] * fwd[1] + d[2] * fwd[2] > dot) {
+        return 1;
+    }
+    return 0;
+}
+
 float checkInFrontOfDir(float *a, float *b, float dot) {
     float d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
     if (d > dot) {
@@ -296,7 +352,31 @@ float checkInFrontOfDir(float *a, float *b, float dot) {
     }
     return -1.0f;
 }
-__asm__(".include \"asm/fn/checkAimingFront.s\"");
+
+int checkAimingFront(Enemy *target, Enemy *e, float dot) {
+    float d[3];
+    float fwd[3] = {0.0f, 0.0f, 1.0f};
+    float mtx[16];
+    float inv;
+    d[0] = target->pos[0] - e->pos[0];
+    d[1] = target->pos[1] - e->pos[1];
+    d[2] = target->pos[2] - e->pos[2];
+    inv = 1.0f / sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+    d[0] *= inv;
+    d[1] *= inv;
+    d[2] *= inv;
+    matrixRotY(mtx, e->chr->unkb9c * 3.1415927f / 180.0f);
+    matrixVecRotAligned(mtx, fwd);
+    if (d[0] * fwd[0] + d[1] * fwd[1] + d[2] * fwd[2] > dot) {
+        return 1;
+    }
+    return 0;
+}
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/enemy/enemy.c.0/lit4.01a8_02b4.s\"");
+#else
+__asm__(".include \"asm/data/enemy/enemy.c.0/lit4.01bc_02c0.s\"");
+#endif
 __asm__(".include \"asm/fn/checkSide.s\"");
 __asm__(".include \"asm/fn/enemyDie.s\"");
 void enemyInformHit(Enemy *e, Enemy *attacker) {
