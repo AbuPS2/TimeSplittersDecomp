@@ -28,7 +28,24 @@ __asm__(".include \"asm/data/move/move.c.0/sdata.s\"");
 
 u32 s_HitNormFrac[2] __attribute__((section(".sbss")));
 
-__asm__(".include \"asm/fn/calcfloorheight.s\"");
+float calcfloorheight(float *a, float *b, float *c, float x, float z) {
+    float ab[3];
+    float bc[3];
+    float ax = a[0];
+    float ay = a[1];
+    float az = a[2];
+    float nx, ny, nz;
+    int i;
+
+    for (i = 0; i < 3; i++) {
+        ab[i] = b[i] - a[i];
+        bc[i] = c[i] - b[i];
+    }
+    nx = ab[1] * bc[2] - bc[1] * ab[2];
+    ny = ab[2] * bc[0] - bc[2] * ab[0];
+    nz = ab[0] * bc[1] - bc[0] * ab[1];
+    return (nx * ax + ny * ay + nz * az - nx * x - nz * z) / ny;
+}
 
 __asm__(".include \"asm/fn/moveFindFloorHeight.s\"");
 

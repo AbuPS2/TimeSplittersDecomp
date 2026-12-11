@@ -71,6 +71,7 @@ __asm__(".pushsection .sdata,\"aw\",@progbits\n"
         ".set boatSignPi, specialLiterals + 0x64\n"
         ".set gongDamping, specialLiterals + 0x68\n"
         ".set gongPi, specialLiterals + 0x6c\n"
+        ".set clockPi, specialLiterals + 0x50\n"
 #ifdef VERSION_US_1_1
         ".set motionLiterals, specialLiterals + 4\n"
 #else
@@ -85,6 +86,7 @@ __asm__(".pushsection .sdata,\"aw\",@progbits\n"
         ".set bigshipRate, motionLiterals + 0xfc\n"
         ".set bigshipPhaseScale, motionLiterals + 0x100\n"
         ".set bigshipAmplitude, motionLiterals + 0x104\n"
+        ".set ringSpawnWidth, motionLiterals + 0x138\n"
         ".popsection");
 __asm__(".include \"asm/data/prop/special.c.0/sdata.s\"");
 __asm__(".include \"asm/data/prop/special.c.0/sbss.s\"");
@@ -181,9 +183,45 @@ void mallfan2PropTick(SpecialProp *p) {
         p->rz += 360.0f;
     }
 }
-__asm__(".include \"asm/fn/calculateClockTime.s\"");
+extern const float clockPi; /* specialLiterals + 0x50 */
+extern float clockRadHours, clockRadMinutes, clockRadSeconds;
+extern int clockHours, clockMinutes, clockSeconds, clockChimed;
+
+void getHoursMinutesSeconds(int *hours, int *minutes, int *seconds);
+void matrixRotZ(float *mtx, float radians);
+int soundStartRange(int sound, float *pos, int range, float dist);
+
+void calculateClockTime(void) {
+    int hours, minutes, seconds;
+    float hoursDegrees, minutesDegrees, secondsDegrees;
+
+    getHoursMinutesSeconds(&hours, &minutes, &seconds);
+    hoursDegrees = (float)hours / 12.0f * 360.0f;
+    minutesDegrees = (float)minutes / 60.0f * 360.0f;
+    secondsDegrees = (float)seconds / 60.0f * 360.0f;
+    clockHours = hours;
+    clockMinutes = minutes;
+    clockSeconds = seconds;
+    clockRadHours = hoursDegrees * clockPi / 180.0f;
+    clockRadSeconds = secondsDegrees * clockPi / 180.0f;
+    clockRadMinutes = minutesDegrees * clockPi / 180.0f;
+}
+
 __asm__(".include \"asm/fn/clockPropTick.s\"");
-__asm__(".include \"asm/fn/mallclockPropTick.s\"");
+
+static void mallclockPropTick(SpecialProp *p) {
+    if (updateframesi != 0) {
+        calculateClockTime();
+    }
+    sceVu0UnitMatrix(p->ob->mtx);
+    matrixRotZ(p->ob->mtx + 16, clockRadHours);
+    matrixRotZ(p->ob->mtx + 32, clockRadMinutes);
+    matrixRotZ(p->ob->mtx + 48, clockRadSeconds);
+    if (updateframesi != 0 && clockChimed != clockSeconds) {
+        clockChimed = clockSeconds;
+        soundStartRange(30, &p->x, 0, 8.0f);
+    }
+}
 __asm__(".include \"asm/fn/getSwingDirectionMultiplier.s\"");
 __asm__(".include \"asm/fn/pubsignDamage.s\"");
 __asm__(".include \"asm/fn/boatsignDamage.s\"");
@@ -310,7 +348,19 @@ void blastspawnPropTick(SpecialProp *p) {
         matrixScaleSet(p->ob->mtx + i * 16, *(float *)((unsigned char *)d + 48), *(float *)((unsigned char *)d + 44), *(float *)((unsigned char *)d + 48));
     }
 }
-__asm__(".include \"asm/fn/ringspawnPropTick.s\"");
+extern const float ringSpawnWidth;
+
+void ringspawnPropTick(SpecialProp *p) {
+    int i = 0;
+    float *data = (float *)p->data;
+    if (p->ob->model->numparts > 0) {
+        float width = ringSpawnWidth;
+        for (i = 0; i < p->ob->model->numparts; i++) {
+            matrixScaleSet(p->ob->mtx + i * 16, width, data[11], width);
+        }
+    }
+    p->ry += updateframesf * 6.0f;
+}
 void splitterdomePropTick(SpecialProp *p) {
     int i;
     float *d = (float *)p->data;

@@ -1,7 +1,9 @@
 /* TimeSplitters (USA) v2.00, anim/anim.c. */
 
 typedef struct {
-    int unk0[3];
+    int unk0;
+    int frameCount;
+    int unk8;
     int prop;
 } AnimEntry;
 
@@ -300,4 +302,18 @@ void animRestart(void) {
 
 __asm__(".include \"asm/fn/animReset.s\"");
 __asm__(".include \"asm/fn/animMake.s\"");
-__asm__(".include \"asm/fn/animTest.s\"");
+void extractAnimData(void *object, AnimEntry *animation, int firstFrame,
+                     int lastFrame, float *output, float fraction);
+
+void animTest(void *object) {
+    float output[7];
+    int index;
+
+    for (index = 3; index < 715; index++) {
+        AnimEntry *animation = pAnimations[index];
+        if (index == 565 || index == 586 || index == 607 || (unsigned int)(index - 498) < 15) {
+            continue;
+        }
+        extractAnimData(object, animation, 0, animation->frameCount - 1, output, 1.0f);
+    }
+}

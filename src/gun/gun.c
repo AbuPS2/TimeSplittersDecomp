@@ -102,15 +102,20 @@ typedef struct {
     int pad4;
 } AmmoInfo;
 
-/* One of a gun's two firing modes; gunFireSfx picks one by its mode argument. */
 typedef struct {
-    int bullettype;
-    unsigned char pad4[40];
-    int sfx;
-    int sfxcheat;
-    int sfxdelay;
-    unsigned char pad38[136 - 56];
-} GunMode;
+    unsigned char pad0[44];
+    int shot;
+    int alternateShot;
+    int echo;
+    unsigned char pad38[80];
+} GunHandInfo;
+
+typedef struct {
+    unsigned char pad0[52];
+    GunHandInfo left;
+    GunHandInfo right;
+    unsigned char pad144[76];
+} GunSoundInfo;
 
 typedef struct {
     unsigned char pad0[16];
@@ -119,11 +124,12 @@ typedef struct {
     unsigned char pad18[20];
     float fov1;
     float fov2;
-    GunMode mode[2];
-    unsigned char pad144[400 - 324];
+    int bullettype;
+    unsigned char pad38[400 - 56];
 } GunInfo;
 
 extern GunInfo guns[];
+extern GunSoundInfo gunSoundInfo[] __asm__("guns");
 extern AmmoInfo ammoinfo[];
 extern int numactivechars;
 extern GunCurrentPlayer *currentplayer;
@@ -132,6 +138,10 @@ extern GunChrEntry *chrinfo;
 extern int lvnumplayers;
 extern GunPlayer *players;
 extern unsigned int curgameparms[];
+extern unsigned int unlockedcheats;
+extern unsigned int selectedcheats;
+extern unsigned int allowedcheats;
+extern int updateframesi;
 extern GunCombo guncombos[];
 void gunRestart(void);
 int getmostpowerfulcombo(GunHand *g);
@@ -141,7 +151,8 @@ int gunLeftHandAble(GunHand *g);
 int gunGetGunAmmo(GunChr *chr, int ammotype);
 void enemyGunUpdate(void *gun);
 void bulletExplodeRemoteMine(int mine);
-void soundStart(int sfx, int a1);
+int soundStart(int sfx, float *position);
+int soundDelayStartEx(int sfx, float *pos, int volume, int delay);
 void changeToComboWithAmmo(GunHand *g);
 
 __asm__(".include \"asm/data/gun/gun.c.0/data.s\"");
@@ -213,33 +224,25 @@ int gunReloadCore(GunChr *chr, GunFlashChr *hand) {
     }
 }
 __asm__(".include \"asm/fn/gunReload.s\"");
-extern int allowedcheats;
-extern int unlockedcheats;
-extern int selectedcheats;
-extern int updateframesi;
-void soundDelayStartEx(int sfx, int a1, int delay, int a3);
+void gunFireSfx(GunFlashChr *hand, int right, float *position) {
+    GunHandInfo *info;
+    int shot;
+    int echo;
 
-void gunFireSfx(int *gun, int mode, int a2) {
-    GunMode *m;
-    int sfx, sfxdelay;
-
-    if (mode == 0) {
-        m = &guns[*gun].mode[0];
+    if (right == 0) {
+        info = &gunSoundInfo[hand->type].left;
     } else {
-        m = &guns[*gun].mode[1];
+        info = &gunSoundInfo[hand->type].right;
     }
-    if (allowedcheats & selectedcheats & unlockedcheats & 0x20) {
-        sfx = m->sfxcheat;
-    } else {
-        sfx = m->sfx;
-    }
-    sfxdelay = m->sfxdelay;
+    shot = (allowedcheats & selectedcheats & unlockedcheats & 0x20)
+        ? info->alternateShot : info->shot;
+    echo = info->echo;
     if (updateframesi > 0) {
-        if (sfx >= 0) {
-            soundStart(sfx, a2);
+        if (shot >= 0) {
+            soundStart(shot, position);
         }
-        if (sfxdelay >= 0) {
-            soundDelayStartEx(sfxdelay, a2, 40, 0);
+        if (echo >= 0) {
+            soundDelayStartEx(echo, position, 40, 0);
         }
     }
 }
@@ -253,7 +256,7 @@ __asm__(".include \"asm/fn/gunChrFire.s\"");
 __asm__(".include \"asm/fn/gunRemoteFire.s\"");
 __asm__(".include \"asm/fn/npcThrowGrenade.s\"");
 int gunGetBulletType(GunHand *g) {
-    return guns[g->unkac[0]].mode[0].bullettype;
+    return guns[g->unkac[0]].bullettype;
 }
 __asm__(".include \"asm/fn/gunFire.s\"");
 typedef struct {

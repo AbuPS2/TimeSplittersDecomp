@@ -32,10 +32,17 @@ typedef struct {
 typedef struct {
     u8 pad0[24];
     u16 *controls;
-    u8 pad1c[296 - 28];
+    int bindings[18];
+    u8 pad64[296 - 100];
     int state;
     u8 pad1[1820 - 300];
 } IgmPlayer;
+
+typedef struct {
+    u16 preset;
+    u16 flags;
+    int bindings[18];
+} IgmControlConfig;
 
 typedef struct {
     u8 pad0[80];
@@ -59,6 +66,22 @@ typedef struct {
     int value;
     u8 pad[36];
 } GameVar;
+
+typedef struct {
+    int x0, x1, xc, width, halfWidth;
+    int y0, y1, yc;
+} IgmWindow;
+
+extern IgmWindow window;
+#ifndef VERSION_US_1_1
+extern char **languages[];
+extern int cur_language;
+#else
+extern const char igmPauseText[];
+#endif
+int textSelect(int font);
+int textWidth(const char *text);
+void textOutline(int x, int y, const char *text, u32 colour, u32 outline);
 
 extern GameVar gv_config;
 extern GameVar gv_invlook;
@@ -200,9 +223,7 @@ PageDef main_page __asm__("main_page__0032ab10") __attribute__((section(".data")
 #endif
 
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/menu/ingame.c.0/rodata.0000_04a8.s\"");
-#else
-__asm__(".include \"asm/data/menu/ingame.c.0/rodata.s\"");
+__asm__(".include \"asm/data/menu/ingame.c.0/rodata.0000_01f0.s\"");
 #endif
 __asm__(".include \"asm/data/menu/ingame.c.0/sdata.s\"");
 #if !defined(VERSION_US_1_1) && !defined(VERSION_EU)
@@ -228,7 +249,49 @@ void outPage(int player, IgmItem *item) {
 }
 __asm__(".include \"asm/fn/ingame_menutick.s\"");
 __asm__(".include \"asm/fn/drawRankingsTable.s\"");
-__asm__(".include \"asm/fn/controlOnChange.s\"");
+extern GameVar gv_controls[];
+extern int controlsorder[];
+extern int gc_buttons[];
+
+void controlOnChange(GameVar *var) {
+    int control = controlsorder[var - gv_controls];
+    int button;
+
+    switch (control) {
+    case 10:
+    case 12:
+    case 14:
+    case 16:
+        button = var->value ? 3 : 1;
+        break;
+    case 11:
+    case 13:
+    case 15:
+    case 17:
+        button = var->value ? 2 : 0;
+        break;
+    default:
+        button = gc_buttons[var->value];
+        break;
+    }
+    ((IgmPlayer *)currentplayer)->bindings[control] = button;
+    if (gv_config.value == 0) {
+        IgmControlConfig *controls = (IgmControlConfig *)((IgmPlayer *)currentplayer)->controls;
+        controls->bindings[control] = button;
+    }
+}
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/menu/ingame.c.0/rodata.0210_04a8.s\"");
+__asm__(
+    "\t.pushsection .rodata,\"a\",@progbits\n"
+    "\t.globl igmPauseText\n"
+    "igmPauseText:\n"
+    "\t.popsection\n"
+);
+__asm__(".include \"asm/data/menu/ingame.c.0/rodata.04a8_09b0.s\"");
+#else
+__asm__(".include \"asm/data/menu/ingame.c.0/rodata.0020_0120.s\"");
+#endif
 #ifndef VERSION_US_1_1
 __asm__(".include \"asm/fn/customcontrols_makemenu.s\"");
 #endif
@@ -377,34 +440,17 @@ static void mainsetup_pageTick(MenuPage *page) {
     ingame_menutick(page, m);
     p[3] += std_menumake(p[2], m);
 }
-typedef struct {
-    int x0, x1, xc, w, hw;
-    int y0, y1, yc, h, hh;
-} Window;
-
-extern Window window;
-extern char **languages[];
-extern int cur_language;
-int textSelect(int font);
-int textWidth(const char *s);
-void textOutline(int x, int y, const char *s, unsigned int fg, unsigned int outline);
-
 void drawPause(void) {
-    int oldfont = textSelect(ilinkGetNumLocalPlayers() > 1 ? 0 : 2);
+    int font = textSelect(ilinkGetNumLocalPlayers() > 1 ? 0 : 2);
 #ifdef VERSION_US_1_1
-    char *s = "Game Paused";
+    const char *message = igmPauseText;
 #else
-    char *s = languages[cur_language][1121];
+    const char *message = languages[cur_language][1121];
 #endif
-    int w = textWidth(s);
-
-    textOutline(window.xc - w / 2, window.yc - 10, s, 0x40787880, 0x5080);
-    textSelect(oldfont);
+    int width = textWidth(message);
+    textOutline(window.xc - width / 2, window.yc - 10, message, 0x40787880, 0x5080);
+    textSelect(font);
 }
-#ifdef VERSION_US_1_1
-/* The rest of the unit's .rodata follows the string above. */
-__asm__(".include \"asm/data/menu/ingame.c.0/rodata.04b4_09b0.s\"");
-#endif
 void pause_pageGfx(void) {
     drawPause();
 }

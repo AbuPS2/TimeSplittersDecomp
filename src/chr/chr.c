@@ -20,8 +20,24 @@ typedef struct {
     short losses[2296];
 } ChrLossEntry;
 
+typedef struct {
+    unsigned char pad0[16];
+    int homeTeam;
+} ChrFlag;
+
+typedef struct {
+    unsigned char pad0[352];
+    ChrLossEntry *chr;
+} ChrTeamProp;
+
+typedef struct {
+    unsigned char pad0[352];
+    ChrFlag *flag;
+} ChrFlagProp;
+
 extern int chrinfo;
 extern int curgameparms[];
+extern int teamflag[5];
 extern int lvnumplayers;
 extern int numactivechars;
 extern ChrDef chrs[];
@@ -74,7 +90,7 @@ typedef struct {
     ChrMine *mines[20];
 } ChrGunClear;
 
-void updateTeamFlags(void *prop, void *bagprop, int a2);
+void updateTeamFlags(ChrTeamProp *prop, ChrFlagProp *bagprop, int pickedUp);
 void propDrop(void *prop, ChrGunClear *chr, void *hand);
 
 __asm__(".include \"asm/data/chr/chr.c.0/data.s\"");
@@ -206,7 +222,49 @@ void chrClearGuns(ChrGunClear *chr) {
     }
 }
 __asm__(".include \"asm/fn/chrSelectDeathAnim.s\"");
-__asm__(".include \"asm/fn/updateTeamFlags.s\"");
+void updateTeamFlags(ChrTeamProp *prop, ChrFlagProp *bagprop, int pickedUp) {
+    int team = prop->chr->team;
+    int homeTeam = bagprop->flag->homeTeam;
+    int i;
+
+    if (pickedUp == 0) {
+        if (team != homeTeam) {
+            for (i = 0; i < 5; i++) {
+                if (i == team) {
+                    teamflag[i] &= ~1;
+                } else {
+                    teamflag[i] &= ~4;
+                }
+            }
+        } else {
+            for (i = 0; i < 5; i++) {
+                if (i == team) {
+                    teamflag[i] &= ~2;
+                } else {
+                    teamflag[i] &= ~8;
+                }
+            }
+        }
+    } else if (pickedUp == 1) {
+        if (team != homeTeam) {
+            for (i = 0; i < 5; i++) {
+                if (i == team) {
+                    teamflag[i] |= 1;
+                } else {
+                    teamflag[i] |= 4;
+                }
+            }
+        } else {
+            for (i = 0; i < 5; i++) {
+                if (i == team) {
+                    teamflag[i] |= 2;
+                } else {
+                    teamflag[i] |= 8;
+                }
+            }
+        }
+    }
+}
 int chrCountKills(ChrLossEntry *c) {
     int sum = 0;
     int i;
