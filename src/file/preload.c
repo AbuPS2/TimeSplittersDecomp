@@ -17,7 +17,11 @@ typedef struct PreloadPass2 {
 
 extern int fileGetSector(void *name);
 extern int strcmp(const char *s1, const char *s2);
-extern void emLoadTextureNum(int num, int arg1, int loaded);
+extern void emLoadTextureNum(int num, unsigned char *tex, int *outid);
+extern void emLoadTextureName(char *name, void *tex, int *outid);
+extern void obPreloadTextures(int id);
+extern int fileLoadTo(const char *name, void *dst, int size);
+extern void *fileLoad(const char *name, int flags, int *size);
 
 int numpreload __attribute__((section(".sdata"))) = 0;
 int numpreloadpass2 __attribute__((section(".sbss")));
@@ -155,9 +159,70 @@ Preload *preloadGetTexNum(int num)
 	return 0;
 }
 
-__asm__(".include \"asm/fn/preloadExec.s\"");
+void preloadExec(void)
+{
+	Preload *entry;
 
-__asm__(".include \"asm/fn/preloadPass2Insert.s\"");
+	for (entry = preloadhead; entry; entry = entry->next) {
+		switch (entry->type) {
+		case 0:
+			if (entry->arg) {
+				entry->loaded = fileLoadTo(entry->name, entry->arg, 0x02000000);
+			} else {
+				entry->arg = fileLoad(entry->name, 1, &entry->loaded);
+			}
+			break;
+		case 1:
+			if (entry->arg) {
+				entry->loaded = fileLoadTo(entry->name, entry->arg, 0x02000000);
+			} else {
+				entry->arg = fileLoad(entry->name, 1, &entry->loaded);
+			}
+			obPreloadTextures((int)entry->name);
+			break;
+		case 2:
+			emLoadTextureName(entry->name, entry->arg, &entry->loaded);
+			break;
+		case 3:
+			emLoadTextureNum((int)entry->name, entry->arg, &entry->loaded);
+			break;
+		}
+	}
+}
+
+void preloadPass2Insert(PreloadPass2 *entry)
+{
+	PreloadPass2 *head = preloadpass2head;
+	PreloadPass2 *prev;
+	PreloadPass2 *next;
+	int inserted = 0;
+
+	if (!head) {
+		preloadpass2head = entry;
+		return;
+	}
+	if (entry->texnum <= head->texnum) {
+		entry->next = head;
+		preloadpass2head = entry;
+		return;
+	}
+	prev = head;
+	next = prev->next;
+	while (next && !inserted) {
+		if (entry->texnum <= next->texnum) {
+			entry->next = next;
+			inserted = 1;
+			prev->next = entry;
+			continue;
+		}
+		prev = next;
+		next = prev->next;
+	}
+	if (!inserted) {
+		entry->next = 0;
+		prev->next = entry;
+	}
+}
 
 void preloadPass2AddTexNum(int texnum, int arg1, int arg2)
 {
@@ -175,7 +240,7 @@ void preloadPass2Exec(void)
 {
 	PreloadPass2 *p = preloadpass2head;
 	while (p) {
-		emLoadTextureNum(p->texnum, p->arg1, p->arg2);
+		emLoadTextureNum(p->texnum, (unsigned char *)p->arg1, (int *)p->arg2);
 		p = p->next;
 	}
 }

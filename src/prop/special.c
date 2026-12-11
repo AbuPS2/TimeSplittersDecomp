@@ -12,12 +12,12 @@ typedef struct {
 typedef struct {
     unsigned char pad0[32];
     SpecialOb *ob;
-    float unk24;
+    float baseX;
     float baseY;
-    float unk2c;
-    float unk30;
+    float baseZ;
+    float x;
     float y;
-    float unk38;
+    float z;
     unsigned char pad3c[12];
     float rx;
     float ry;
@@ -263,9 +263,9 @@ __asm__(".include \"asm/data/prop/special.c.0/lit4.00c4_00e4.s\"");
 #endif
 __asm__(".include \"asm/fn/spaceship1PropTick.s\"");
 void spaceship2PropTick(SpecialProp *p) {
-    p->unk30 = p->unk24 + g_SinTable[(int)(gameframe * 0.005f * 325.94931f + 0.5f) & 2047] * 3.0f;
+    p->x = p->baseX + g_SinTable[(int)(gameframe * 0.005f * 325.94931f + 0.5f) & 2047] * 3.0f;
     p->y = p->baseY + g_SinTable[(int)(gameframe * 0.003f * 325.94931f + 0.5f) & 2047];
-    p->unk38 = p->unk2c + g_SinTable[(int)(gameframe * 0.01f * 325.94931f + 0.5f) & 2047] * 10.0f;
+    p->z = p->baseZ + g_SinTable[(int)(gameframe * 0.01f * 325.94931f + 0.5f) & 2047] * 10.0f;
 }
 #ifdef VERSION_US_1_1
 __asm__(".include \"asm/data/prop/special.c.0/lit4.00f8_0144.s\"");

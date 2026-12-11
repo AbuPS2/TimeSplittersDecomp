@@ -120,7 +120,61 @@ RankEntry ranktableteam[54] __attribute__((section(".bss")));
 RankEntry ranktablechr[54] __attribute__((section(".bss")));
 GameParms deferedgameparms __attribute__((section(".bss")));
 
-__asm__(".include \"asm/fn/gameGetTeamName.s\"");
+typedef struct {
+#ifdef VERSION_US_1_1
+    char *name;
+#else
+    short textid;
+    short pad;
+#endif
+    int colour;
+} TeamName;
+
+extern TeamName teamNames[];
+extern char teamNameFormat[];
+char *vafmt(char *fmt, ...);
+__asm__(".set teamNames, teamdata - 8");
+
+#ifdef VERSION_US_1_1
+extern char teamNameFirst[];
+extern char teamNameSecond[];
+__asm__(".pushsection .rodata\n.set teamNameFirst, . - 600\n.set teamNameSecond, . - 584\n.popsection\n");
+__asm__(".pushsection .sdata\n.set teamNameFormat, . - 56\n.popsection\n");
+#elif defined(VERSION_EU)
+__asm__(".pushsection .sdata\n.set teamNameFormat, . - 64\n.popsection\n");
+#else
+__asm__(".pushsection .sdata\n.set teamNameFormat, . - 48\n.popsection\n");
+#endif
+
+#ifndef VERSION_US_1_1
+extern int cur_language;
+extern char **languages[];
+#endif
+
+char *gameGetTeamName(int team) {
+    if (curgameparms.gametype == 4) {
+        if (team == 1) {
+#ifdef VERSION_US_1_1
+            return teamNameFirst;
+#else
+            return languages[cur_language][423];
+#endif
+        }
+        if (team == 2) {
+#ifdef VERSION_US_1_1
+            return teamNameSecond;
+#else
+            return languages[cur_language][424];
+#endif
+        }
+    }
+#ifdef VERSION_US_1_1
+    return vafmt(teamNameFormat, teamNames[team].name);
+#else
+    return vafmt(teamNameFormat, languages[cur_language][706],
+                 languages[cur_language][teamNames[team].textid]);
+#endif
+}
 __asm__(".include \"asm/fn/gameFormatBagTagTime.s\"");
 __asm__(".include \"asm/fn/gameFormatTime.s\"");
 __asm__(".include \"asm/fn/gameModeDisplayRank.s\"");

@@ -482,7 +482,39 @@ __asm__(".include \"asm/fn/bgPortalBackFaceTest.s\"");
 __asm__(".include \"asm/fn/bgPortalCalcBackFace.s\"");
 __asm__(".include \"asm/fn/bgPortalCalcRoomDepth.s\"");
 __asm__(".include \"asm/fn/bgRoomCalcClip.s\"");
-__asm__(".include \"asm/fn/bgPortalCalcOutCode.s\"");
+typedef struct {
+    float x;
+    float y;
+    float z;
+    float w;
+    int code;
+} BgClipVertex;
+
+extern float leftfrac;
+extern float rightfrac;
+extern float topfrac;
+extern float bottomfrac;
+unsigned long long fptodp(float value);
+int dpcmp(unsigned long long lhs, unsigned long long rhs);
+
+void bgPortalCalcOutCode(BgClipVertex *v) {
+    v->code = 0;
+    if (dpcmp(fptodp(v->w), 0) < 0) {
+        v->code |= 16;
+    }
+    if (v->x < v->w * leftfrac) {
+        v->code |= 4;
+    }
+    if (v->x > v->w * rightfrac) {
+        v->code |= 8;
+    }
+    if (-v->y < v->w * topfrac) {
+        v->code |= 1;
+    }
+    if (-v->y > v->w * bottomfrac) {
+        v->code |= 2;
+    }
+}
 __asm__(".include \"asm/fn/bgPortalPlaneClip.s\"");
 __asm__(".include \"asm/fn/bgPortalCalcPos.s\"");
 __asm__(".include \"asm/fn/bgPortalTick.s\"");

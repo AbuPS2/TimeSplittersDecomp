@@ -45,9 +45,18 @@ __asm__(".include \"asm/data/game/stats.c.0/data.s\"");
 __asm__(".include \"asm/data/game/stats.c.0/rodata.0000_02b0.s\"");
 #endif
 __asm__(".include \"asm/data/game/stats.c.0/lit4.s\"");
+/* The original linker placed these two limits with signon data in US 2.0. */
 #ifndef VERSION_US_2_0
 __asm__(".include \"asm/data/game/stats.c.0/sdata.s\"");
+#ifdef VERSION_US_1_1
+__asm__(".pushsection .sdata\n.set statsFloatLimits, . - 16\n.popsection\n");
+#else
+__asm__(".pushsection .sdata\n.set statsFloatLimits, . - 12\n.popsection\n");
 #endif
+#else
+__asm__(".set statsFloatLimits, signonarray + 4");
+#endif
+extern const float statsFloatLimits[];
 
 void StatsReset(void) {
     int i;
@@ -122,8 +131,28 @@ int StatsGetMax(int stat, int count) {
     }
     return bestidx;
 }
-__asm__(".include \"asm/fn/StatsGetMin.s\"");
-__asm__(".include \"asm/fn/StatsGetAverage.s\"");
+int StatsGetMin(int stat, int count) {
+    int bestidx = -1;
+    float best = statsFloatLimits[1];
+    int i;
+    for (i = 0; i < count; i++) {
+        if (StatsGet(stat, i) < best) {
+            bestidx = i;
+            best = StatsGet(stat, i);
+        }
+    }
+    return bestidx;
+}
+float StatsGetAverage(int stat, int count) {
+    float sum = 0.0f;
+    int i;
+    for (i = 0; i < count; i++) {
+        sum += StatsGet(stat, i);
+    }
+    /* Keep the division in the shared return path. */
+    __asm__ volatile ("" ::: "memory");
+    return sum / count;
+}
 __asm__(".include \"asm/fn/StatsCalc.s\"");
 __asm__(".include \"asm/fn/StatsCalcMedals.s\"");
 
@@ -141,9 +170,26 @@ void StatsAdd(int stat, int chr, float val) {
     }
 }
 
-__asm__(".include \"asm/fn/StatsGet.s\"");
-__asm__(".include \"asm/fn/StatsGetGun.s\"");
-__asm__(".include \"asm/fn/StatsGetChar.s\"");
+float StatsGet(int stat, int chr) {
+    if (STATS_VALID_CHR(chr)) {
+        return matchstats[chr].vals[stat];
+    }
+    return 0.0f;
+}
+
+float StatsGetGun(int stat, int chr, int gun) {
+    if (STATS_VALID_CHR(chr) && gun < 33) {
+        return matchstats[chr].gunstats[gun][stat];
+    }
+    return 0.0f;
+}
+
+float StatsGetChar(int stat, int chr, int other) {
+    if (STATS_VALID_CHR(chr) && STATS_VALID_CHR(other)) {
+        return matchstats[chr].charstats[other][stat];
+    }
+    return 0.0f;
+}
 
 void StatsSetGun(int stat, int chr, int gun, float val) {
     if (STATS_VALID_CHR(chr) && gun < 33) {
