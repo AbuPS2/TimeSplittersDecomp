@@ -105,8 +105,24 @@ __asm__(".include \"asm/data/ob/ob.c.0/lit4.s\"");
 __asm__(".include \"asm/data/ob/ob.c.0/sdata.s\"");
 __asm__(".include \"asm/data/ob/ob.c.0/bss.s\"");
 
-__asm__(".include \"asm/fn/v3Normalize.s\"");
-__asm__(".include \"asm/fn/v3NormalizeFaster.s\"");
+float sqrtf(float x);
+
+void v3Normalize(float *out, float *in) {
+    float length = sqrtf(in[0] * in[0] + in[1] * in[1] + in[2] * in[2]);
+
+    out[0] = in[0] / length;
+    out[1] = in[1] / length;
+    out[2] = in[2] / length;
+}
+
+void v3NormalizeFaster(float *out, float *in) {
+    float inverseLength = 1.0f / sqrtf(in[0] * in[0] + in[1] * in[1] + in[2] * in[2]);
+
+    out[0] = in[0] * inverseLength;
+    out[1] = in[1] * inverseLength;
+    out[2] = in[2] * inverseLength;
+}
+
 void bglightRestart(void) {
 }
 
