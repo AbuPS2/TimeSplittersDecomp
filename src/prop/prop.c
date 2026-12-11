@@ -65,7 +65,9 @@ typedef struct Prop {
     unsigned char pad24[12];
     float pos[3];
     float fpos[3];
-    unsigned char pad48[20];
+    unsigned char pad48[4];
+    float yaw;
+    unsigned char pad50[12];
     float unk5c;
     float roll;
     unsigned char pad64[40];
@@ -205,6 +207,15 @@ __asm__(".pushsection .sdata,\"aw\",@progbits\n.set propKillDamage, . + 0xe10\n.
 #else
 __asm__(".pushsection .sdata,\"aw\",@progbits\n.set propKillDamage, . + 0xe00\n.popsection");
 #endif
+__asm__(".pushsection .sdata,\"aw\",@progbits\n"
+#if defined(VERSION_US_1_1)
+        ".set pivotPi, . - 0x1e74\n"
+#elif defined(VERSION_EU)
+        ".set pivotPi, . - 0x3658\n"
+#else
+        ".set pivotPi, . - 0x1f78\n"
+#endif
+        ".popsection");
 __asm__(".include \"asm/data/prop/prop.c.0/sdata.s\"");
 __asm__(".include \"asm/data/prop/prop.c.0/sbss.s\"");
 __asm__(".include \"asm/data/prop/prop.c.0/bss.s\"");
@@ -295,7 +306,38 @@ void propAddPreLoad(int type) {
     PropDef *def = &proptable[type];
     preloadAddOb(def->obnum, 0);
 }
-__asm__(".include \"asm/fn/propGetAimProp.s\"");
+typedef struct {
+    unsigned char pad0[152];
+    float origin[3];
+    unsigned char pada4[220];
+    Prop *prop;
+} AimPlayer;
+
+extern AimPlayer *currentplayer;
+int hittestLineBox(float *origin, float *direction, float *min, float *max);
+
+Prop *propGetAimProp(void) {
+    float min[3], max[3];
+    Prop *aimProp = 0;
+    int i;
+    float radius = 0.5f;
+
+    for (i = 0; i < num_props; i++) {
+        unsigned int offset = i * sizeof(Prop);
+        Prop *p = (Prop *)(offset + (unsigned int)levelprops);
+        min[0] = p->pos[0] - radius;
+        min[1] = p->pos[1] - radius;
+        min[2] = p->pos[2] - radius;
+        max[0] = p->pos[0] + radius;
+        max[1] = p->pos[1] + radius;
+        max[2] = p->pos[2] + radius;
+        if (hittestLineBox(currentplayer->origin,
+                (float *)((unsigned char *)currentplayer->prop->door + 2976), min, max)) {
+            aimProp = &levelprops[i];
+        }
+    }
+    return aimProp;
+}
 __asm__(".include \"asm/fn/propCalculateWalls.s\"");
 __asm__(".include \"asm/fn/propCalculateFloors.s\"");
 __asm__(".include \"asm/fn/propCalculateWallsFloorsOriginal.s\"");
@@ -404,7 +446,24 @@ int remoteGetPivoteOffset(Prop *p) {
     }
     return part->offset + 12;
 }
-__asm__(".include \"asm/fn/remoteGetPivotePos.s\"");
+extern const float pivotPi;
+void matrixRotY(float matrix[4][4], float angle);
+void matrixVecRotAligned(float matrix[4][4], float *vector);
+
+void remoteGetPivotePos(Prop *p, float *result) {
+    float offset[3];
+    float matrix[4][4];
+    const float *pivot = (const float *)remoteGetPivoteOffset(p);
+
+    offset[0] = pivot[0];
+    offset[1] = pivot[1];
+    offset[2] = pivot[2];
+    matrixRotY(matrix, p->yaw * pivotPi / 180.0f);
+    matrixVecRotAligned(matrix, offset);
+    result[0] = offset[0] + p->pos[0];
+    result[1] = offset[1] + p->pos[1];
+    result[2] = offset[2] + p->pos[2];
+}
 __asm__(".include \"asm/fn/remotePropNew.s\"");
 __asm__(".include \"asm/fn/doorNewInVolume.s\"");
 void doorActivate(Prop *p) {

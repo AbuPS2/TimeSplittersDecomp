@@ -10,7 +10,9 @@ typedef struct {
 } SpecialOb;
 
 typedef struct {
-    unsigned char pad0[32];
+    unsigned char pad0[12];
+    int room;
+    unsigned char pad10[16];
     SpecialOb *ob;
     float baseX;
     float baseY;
@@ -49,8 +51,14 @@ void swingProp(SpecialProp *p, int part, float stiffness, float damping, float l
 void *memAlloc(int size, int align);
 void *memset(void *s, int c, unsigned int n);
 void propDelete(SpecialProp *p);
+int soundStart(int sound, float *pos);
 
 __asm__(".include \"asm/data/prop/special.c.0/data.s\"");
+__asm__(".pushsection .rodata,\"a\",@progbits\n"
+        ".set swingAxisX, . + 0x438\n"
+        ".set swingAxisY, . + 0x448\n"
+        ".set swingAxisZ, . + 0x468\n"
+        ".popsection");
 __asm__(".include \"asm/data/prop/special.c.0/rodata.s\"");
 #ifdef VERSION_US_1_1
 __asm__(".include \"asm/data/prop/special.c.0/lit4.0000_00bc.s\"");
@@ -68,6 +76,8 @@ __asm__(".pushsection .sdata,\"aw\",@progbits\n"
         ".set specialLiterals, . - 0x2b10\n"
 #endif
         ".set boatSignDamping, specialLiterals + 0x60\n"
+        ".set pubSignDamping, specialLiterals + 0x58\n"
+        ".set pubSignPi, specialLiterals + 0x5c\n"
         ".set boatSignPi, specialLiterals + 0x64\n"
         ".set gongDamping, specialLiterals + 0x68\n"
         ".set gongPi, specialLiterals + 0x6c\n"
@@ -223,13 +233,102 @@ static void mallclockPropTick(SpecialProp *p) {
     }
 }
 __asm__(".include \"asm/fn/getSwingDirectionMultiplier.s\"");
-__asm__(".include \"asm/fn/pubsignDamage.s\"");
-__asm__(".include \"asm/fn/boatsignDamage.s\"");
-__asm__(".include \"asm/fn/gongDamage.s\"");
+typedef struct {
+    float x, y, z;
+} SwingVector;
+
+extern const SwingVector swingAxisX, swingAxisY, swingAxisZ;
+float getSwingDirectionMultiplier(const float *direction, SwingVector *axis, SwingVector *angle);
+
+void pubsignDamage(SpecialProp *p, float damage, void *source, const float *pos,
+        int hitPart, int hitType, const float *direction) {
+    SwingVector axis = swingAxisX;
+    SwingVector angle;
+    float *data;
+
+    memset(&angle, 0, sizeof(angle));
+    data = (float *)p->data;
+    data[5] += getSwingDirectionMultiplier(direction, &axis, &angle) * damage * 24.0f;
+    soundStart(34, &p->x);
+}
+
+void boatsignDamage(SpecialProp *p, float damage, void *source, const float *pos,
+        int hitPart, int hitType, const float *direction) {
+    SwingVector axis = swingAxisX;
+    SwingVector angle;
+    float *data;
+
+    memset(&angle, 0, sizeof(angle));
+    data = (float *)p->data;
+    data[5] += getSwingDirectionMultiplier(direction, &axis, &angle) * damage * 18.0f;
+}
+
+void gongDamage(SpecialProp *p, float damage, void *source, const float *pos,
+        int hitPart, int hitType, const float *direction) {
+    SwingVector axis = swingAxisX;
+    SwingVector angle;
+    float *data;
+
+    memset(&angle, 0, sizeof(angle));
+    data = (float *)p->data;
+    data[5] += getSwingDirectionMultiplier(direction, &axis, &angle) * damage * 9.0f;
+    soundStart(14, &p->x);
+}
+
 __asm__(".include \"asm/fn/bannerDamage.s\"");
-__asm__(".include \"asm/fn/lanternDamage.s\"");
-__asm__(".include \"asm/fn/chandelierDamage.s\"");
-__asm__(".include \"asm/fn/pubsignPropTick.s\"");
+
+void lanternDamage(SpecialProp *p, float damage, void *source, const float *pos,
+        int hitPart, int hitType, const float *direction) {
+    SwingVector axisX = swingAxisX;
+    SwingVector axisZ = swingAxisZ;
+    SwingVector angle;
+    float *data;
+    float scale;
+
+    memset(&angle, 0, sizeof(angle));
+    scale = 18.0f;
+    data = (float *)p->data;
+    data[5] += getSwingDirectionMultiplier(direction, &axisX, &angle) * damage * scale;
+    data[7] += getSwingDirectionMultiplier(direction, &axisZ, &angle) * damage * scale;
+}
+
+void chandelierDamage(SpecialProp *p, float damage, void *source, const float *pos,
+        int hitPart, int hitType, const float *direction) {
+    SwingVector axisX = swingAxisX;
+    SwingVector axisZ = swingAxisZ;
+    SwingVector angle;
+    float *data;
+    float scale;
+
+    memset(&angle, 0, sizeof(angle));
+#ifdef VERSION_US_1_1
+    scale = 24.0f;
+#else
+    scale = 10.0f;
+#endif
+    data = (float *)p->data;
+    data[5] += getSwingDirectionMultiplier(direction, &axisX, &angle) * damage * scale;
+    data[7] += getSwingDirectionMultiplier(direction, &axisZ, &angle) * damage * scale;
+}
+extern const float pubSignDamping, pubSignPi;
+float weatherCalcWindStrengthInDir(float *pos, int room, float *direction);
+
+void pubsignPropTick(SpecialProp *p) {
+#ifndef VERSION_US_1_1
+    float *data = (float *)p->data;
+    SwingVector direction = swingAxisY;
+#endif
+    int frame;
+
+    sceVu0UnitMatrix(p->ob->mtx);
+#ifndef VERSION_US_1_1
+    data[5] += weatherCalcWindStrengthInDir(&p->x, p->room, &direction.x) * 0.25f * updateframesf;
+#endif
+    for (frame = 0; frame < updateframesi; frame++) {
+        swingProp(p, 0, 3.0f, pubSignDamping, 0.0f);
+    }
+    matrixRotX(p->ob->mtx + 16, ((float *)p->data)[2] * pubSignPi / 180.0f);
+}
 extern const float boatSignDamping, boatSignPi;
 extern const float gongDamping, gongPi;
 
