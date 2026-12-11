@@ -151,6 +151,15 @@ class MultiVersionHelpers(unittest.TestCase):
         lines = ["\tmfc1\t$4,$f0", "\tjal\tfoo"]
         self.assertEqual(div_nops(lines), ["\tmfc1\t$4,$f0", "\t.set\tnoreorder", "\tjal\tfoo", "\tnop", "\t.set\treorder"])
 
+    def test_div_nops_moves_mtc1_out_of_a_noreorder_branch_slot(self):
+        lines = ["\t.set\tnoreorder", "\tbeq\t$3,$0,$L9", "\tmtc1\t$2,$f0", "\t.set\treorder"]
+        self.assertEqual(div_nops(lines), ["\t.set\tnoreorder", "\tmtc1\t$2,$f0", "\tbeq\t$3,$0,$L9", "\tnop",
+                                           "\t.set\treorder"])
+
+    def test_div_nops_leaves_mtc1_after_a_reorder_branch(self):
+        lines = ["\t.set\treorder", "\tbeq\t$3,$0,$L9", "\tmtc1\t$2,$f0", "\tcvt.s.w\t$f0,$f0"]
+        self.assertEqual(div_nops(lines), lines)
+
     def test_div_nops_pads_sqrt_s_with_two_nops(self):
         lines = ["\tadd.s\t$f0,$f1,$f2", "\tsqrt.s\t$f0,$f0"]
         self.assertEqual(div_nops(lines), ["\tadd.s\t$f0,$f1,$f2", "\tnop", "\tnop", "\tsqrt.s\t$f0,$f0"])
