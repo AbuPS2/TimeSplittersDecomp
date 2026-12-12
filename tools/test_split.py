@@ -5,7 +5,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from cc import branch_div, compare_nops, compare_slots, div_nops, ee_compare, gp_rel_la, hazards, likely_div, lis_slots, lui_constant, r5900_mult  # noqa: E402
+from cc import branch_div, compare_nops, compare_slots, div_nops, ee_compare, gp_rel_la, hazards, likely_div, lis_slots, lui_constant, r5900_hilo_div, r5900_mult, r5900_sqrt  # noqa: E402
 from elf import find_rom  # noqa: E402
 from report import active_source  # noqa: E402
 from split import code_words, data_asm, function_asm, vu_words  # noqa: E402
@@ -145,10 +145,42 @@ class MultiVersionHelpers(unittest.TestCase):
         self.assertEqual(r5900_mult("\tdiv.s\t$f0,$f2,$f4"), "\tdiv.s\t$f0,$f2,$f4")
         self.assertEqual(r5900_mult("\tdiv\t$2,$3,$4"), "\tdiv\t$2,$3,$4")
 
-    def test_r5900_mult_encodes_sqrt_s_in_ft_field(self):
-        self.assertEqual(r5900_mult("\tsqrt.s\t$f0,$f12"), "\t.word\t0x460c0004")
-        self.assertEqual(r5900_mult("\tsqrt.s\t$f20,$f12"), "\t.word\t0x460c0504")
-        self.assertEqual(r5900_mult("\tsqrt.s\t$f4,$f12"), "\t.word\t0x460c0104")
+    def test_r5900_sqrt_encodes_ft_field_and_respects_inline_macro(self):
+        lines = [
+            "\tsqrt.s\t$f0,$f12",
+            "\t.macro sqrt.s destination, source",
+            "\tsqrt.s\t$f7,$f12",
+            "\t.purgem sqrt.s",
+            "\tsqrt.s\t$f20,$f12",
+            "\tsqrt.s\t$f4,$f12",
+        ]
+        self.assertEqual(
+            r5900_sqrt(lines),
+            [
+                "\t.word\t0x460c0004",
+                "\t.macro sqrt.s destination, source",
+                "\tsqrt.s\t$f7,$f12",
+                "\t.purgem sqrt.s",
+                "\t.word\t0x460c0504",
+                "\t.word\t0x460c0104",
+            ],
+        )
+
+    def test_r5900_hilo_div_wraps_div_after_mflo_or_mfhi_only(self):
+        lines = [
+            "\tdiv\t$0,$4,$3",
+            "\tmflo\t$6",
+            "\tmfhi\t$8",
+            "\t#comment",
+            "\tdiv\t$0,$6,$3",
+            "\taddiu\t$2,$2,1",
+            "\taddiu\t$3,$3,1",
+            "\tdivu\t$0,$8,$2",
+        ]
+        got = r5900_hilo_div(lines)
+        self.assertEqual(got[0], "\tdiv\t$0,$4,$3")
+        self.assertIn(".set\tarch=r5900", got[4])
+        self.assertEqual(got[7], "\tdivu\t$0,$8,$2")
 
     def test_gp_rel_la_rewrites_small_extern_to_addiu(self):
         lines = ["\t.extern foo, 4", "\t.section .sdata", "bar:", "\t.text", "\tla\t$4,foo", "\tla\t$6,bar", "\tla\t$5,big"]
@@ -345,8 +377,8 @@ class MultiVersionHelpers(unittest.TestCase):
         self.assertEqual(r5900_mult("\tc.lt.s\t$f0,$f1"), "\tc.lt.s\t$f0,$f1")
 
     def test_sqrt_s_encoding_leaves_other_lines_alone(self):
-        for line in ("\tdiv.s\t$f0,$f2,$f4", ".macro sqrt.s destination, source", "\tsqrt.d\t$f0,$f2"):
-            self.assertEqual(r5900_mult(line), line)
+        lines = ["\tdiv.s\t$f0,$f2,$f4", "\tsqrt.d\t$f0,$f2"]
+        self.assertEqual(r5900_sqrt(lines), lines)
 
 
 class Hazards(unittest.TestCase):

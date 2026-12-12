@@ -444,18 +444,63 @@ def gp_rel_la(lines):
     return out
 
 
+def r5900_hilo_div(body):
+    """Under -march=mips4, GNU as inserts two hazard nops when div or divu follows mflo or mfhi within two
+    instructions. On the R5900 HI/LO is interlocked, so assemble that div or divu under r5900."""
+    out = []
+    for line in body:
+        i = insn(line)
+        if i and i[0] in ("div", "divu") and len(i[1]) == 3 and i[1][0] == "$0":
+            seen = 0
+            needs_r5900 = False
+            k = len(out) - 1
+            while k >= 0 and seen < 2:
+                prev = insn(out[k])
+                if out[k].strip().endswith(":"):
+                    break
+                if prev:
+                    seen += 1
+                    if prev[0] in ("mflo", "mfhi"):
+                        needs_r5900 = True
+                        break
+                    if BRANCH.match(prev[0]):
+                        break
+                k -= 1
+            if needs_r5900:
+                out.append("\t.set\tpush\n\t.set\tarch=r5900\n%s\n\t.set\tpop" % line)
+                continue
+        out.append(line)
+    return out
+
+
+def r5900_sqrt(body):
+    """The R5900 encodes sqrt.s with its source register in ft (bits 20:16), whereas GNU as places it in fs (bits 15:11).
+    Leave sqrt.s untouched while an inline .macro sqrt.s is active."""
+    out = []
+    macro_active = False
+    for line in body:
+        if re.search(r"(^|\s)\.macro\s+sqrt\.s\b", line):
+            macro_active = True
+        elif re.search(r"(^|\s)\.purgem\s+sqrt\.s\b", line):
+            macro_active = False
+        elif not macro_active:
+            m = re.match(r"^(\s*)sqrt\.s\s+\$f(\d+),\s*\$f(\d+)(?:\s*(#.*))?$", line)
+            if m:
+                fd, ft = int(m.group(2)), int(m.group(3))
+                if 0 <= fd <= 31 and 0 <= ft <= 31:
+                    out.append("%s.word\t0x%08x" % (m.group(1), 0x46000004 | (ft << 16) | (fd << 6)))
+                    continue
+        out.append(line)
+    return out
+
+
 def r5900_mult(line):
     """The three operand mult, multu, mult1 and multu1 and the pipe 1 div1, divu1, mflo1, mfhi1, mtlo1 and mthi1 of the R5900 need its architecture in the GNU assembler.
     Only that line is assembled for it, so no nop follows mtc1 and mflo. The Sony assembler writes break N in
-    the second code field. The R5900 encodes sqrt.s with its source register in ft (bits 20:16), whereas GNU as places it in fs (bits 15:11).
+    the second code field.
     The compiler writes div and divu as div $0,rs,rt. For mips4 the GNU assembler puts nops between mflo or mfhi
     and a div that comes within two instructions. The R5900 needs none, and the programs never have a nop there
     (54 mflo or mfhi to div or mult pairs in us-2.0, 54 in eu), so these are assembled for it too."""
-    m = re.match(r"^(\s*)sqrt\.s\s+\$f(\d+),\s*\$f(\d+)(?:\s*(#.*))?$", line)
-    if m:
-        fd, ft = int(m.group(2)), int(m.group(3))
-        if 0 <= fd <= 31 and 0 <= ft <= 31:
-            return "%s.word\t0x%08x" % (m.group(1), 0x46000004 | (ft << 16) | (fd << 6))
     if re.match(r"^\s*(mult|multu)1?\t\$\w+,\$\w+,\$\w+$", line) or re.match(
             r"^\s*(div|divu)1\t|^\s*(div|divu)\t\$0,|^\s*(mflo|mfhi|mtlo|mthi)1\t", line):
         return "\t.set\tpush\n\t.set\tarch=r5900\n%s\n\t.set\tpop" % line
@@ -488,6 +533,8 @@ def main():
     body = branch_div(likely_div(body))
     body = compare_slots(lis_slots(div_nops(hazards(label_nops(compare_nops(body)) if "/lib/" in src or src.startswith("lib/") else compare_nops(body)))))
     body = gp_rel_la(ext + body)[len(ext):]
+    body = r5900_hilo_div(body)
+    body = r5900_sqrt(body)
     body = [ee_compare(r5900_mult(re.sub(r"^(\s*)break\t(\d+)$", r"\1break\t0,\2", l))) for l in body]
     open(s, "w").write("\n".join(ext + body))
     subprocess.run(asm + [s, "-o", out], check=True)
