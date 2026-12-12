@@ -71,7 +71,38 @@ int SCEECdSearchFile(int result[2], const char *path)
 	}
 	return -3;
 }
-__asm__(".include \"asm/fn/IsFileInDir.s\"");
+
+int strcmp(const char *a, const char *b);
+
+int IsFileInDir(int *lba, int *sectors, const char *name)
+{
+	char buf[16];
+	int i;
+	for (i = 0; i < *sectors; i++) {
+		int sector = *lba + i;
+		unsigned char *dir = &loadbuf[(sector - 16) * 2048];
+		int off = 0;
+		while (dir[off] != 0) {
+			unsigned char *entry = &dir[off];
+			int j;
+			int k = 0;
+			int len = entry[32] + 32;
+			for (j = off + 33; j <= off + len; j++) {
+				buf[k++] = dir[j];
+			}
+			buf[k] = 0;
+			if (strcmp(buf, name) == 0) {
+				long long start = makeInt(sector, off + 2);
+				long long size = makeInt(sector, off + 10);
+				*lba = start;
+				*sectors = size >> 11;
+				return size;
+			}
+			off += entry[0];
+		}
+	}
+	return 0;
+}
 
 int makeInt(int sector, int offset)
 {
