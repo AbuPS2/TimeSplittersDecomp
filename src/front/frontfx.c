@@ -23,6 +23,10 @@ extern float frontbgtranslatey1;
 extern float frontbgtranslatey2;
 extern float frontbgtranslatex1;
 extern float frontbgtranslatex3;
+#ifdef VERSION_US_1_1
+extern float frontbgtranslatey3;
+int joyNewBut(int joy);
+#endif
 extern unsigned char frontfxalpha[512];
 extern float frontfxgoodiestime;
 extern int frontfxlpos;
@@ -90,14 +94,16 @@ int frontfxFinished(int layer)
 	}
 	return 1;
 }
-#ifdef VERSION_US_2_0
-__asm__(".include \"asm/data/front/frontfx.c.0/rodata.0000_0200.s\"");
-#else
-__asm__(".include \"asm/data/front/frontfx.c.0/rodata.s\"");
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/front/frontfx.c.0/lit4.0004_0098.s\"");
+__asm__(".include \"asm/data/front/frontfx.c.0/rodata.s\"");
 #else
-__asm__(".include \"asm/data/front/frontfx.c.0/lit4.0004_0090.s\"");
+__asm__(".include \"asm/data/front/frontfx.c.0/rodata.0000_0200.s\"");
+#endif
+#ifndef VERSION_US_2_0
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/front/frontfx.c.0/lit4.0004_0060.s\"");
+#else
+__asm__(".include \"asm/data/front/frontfx.c.0/lit4.0004_005c.s\"");
 #endif
 #endif
 __asm__(".include \"asm/fn/frontfxTick.s\"");
@@ -182,7 +188,52 @@ void frontfxPageOut(void)
 {
 }
 #endif
-__asm__(".include \"asm/fn/frontfxBgTick.s\"");
+#ifdef VERSION_US_1_1
+void frontfxBgTick(void)
+{
+	if (joyNewBut(0) & 8) {
+		frontfxPageIn();
+	}
+	frontbgtranslatey1 += 0.0008f;
+	frontbgtime += (1.0f / 60.0f);
+	if (frontbgtranslatey1 >= 1.0f) {
+		frontbgtranslatey1 -= 1.0f;
+	}
+	frontbgtranslatey2 += 0.00035f;
+	if (frontbgtranslatey2 >= 1.0f) {
+		frontbgtranslatey2 -= 1.0f;
+	}
+	frontbgtranslatex1 = 0.2f;
+	frontbgtranslatex3 += 0.04f;
+	frontbgtranslatey3 += 0.04f;
+	if (frontbgtranslatey3 >= 1.0f) {
+		frontbgtranslatey3 -= 1.0f;
+	}
+}
+#else
+void frontfxBgTick(void)
+{
+	frontbgtranslatey1 += 0.00096f;
+	frontbgtime += (1.0f / 50.0f);
+	if (frontbgtranslatey1 >= 1.0f) {
+		frontbgtranslatey1 -= 1.0f;
+	}
+	frontbgtranslatey2 += 0.00042f;
+	if (frontbgtranslatey2 >= 1.0f) {
+		frontbgtranslatey2 -= 1.0f;
+	}
+	frontbgtranslatex1 = 0.2f;
+	frontbgtranslatex3 -= (double)(1.0f / 25.0f);
+	if (frontbgtranslatex3 <= -1.0f) {
+		frontbgtranslatex3 = -1.0f;
+	}
+}
+#endif
+#ifdef VERSION_EU
+__asm__(".include \"asm/data/front/frontfx.c.0/lit4.006c_0090.s\"");
+#else
+__asm__(".include \"asm/data/front/frontfx.c.0/lit4.0074_0098.s\"");
+#endif
 #endif
 
 __asm__(".include \"asm/fn/frontfxWaveyTexture.s\"");
