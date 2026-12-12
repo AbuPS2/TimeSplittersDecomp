@@ -1,7 +1,10 @@
 /* TimeSplitters (USA) v2.00, file/preload.c. */
 typedef struct Preload {
 	int type;
-	struct Preload *next;
+	/* An int, not a pointer: in preloadInsert the program reloads entry->sector after the store to
+	   prev->next, so that store is in int's alias set. With a pointer type the compiler keeps the
+	   value in a register. */
+	int next;
 	int sector;
 	void *name;
 	void *arg;
@@ -50,7 +53,39 @@ void preloadReset(void)
 	preloadpass2head = 0;
 }
 
-__asm__(".include \"asm/fn/preloadInsert.s\"");
+void preloadInsert(Preload *entry)
+{
+	Preload *head = preloadhead;
+	Preload *prev;
+	Preload *next;
+	int inserted = 0;
+
+	if (!head) {
+		preloadhead = entry;
+		return;
+	}
+	if (entry->sector <= head->sector) {
+		entry->next = (int)head;
+		preloadhead = entry;
+		return;
+	}
+	prev = head;
+	next = (Preload *)prev->next;
+	while (next && !inserted) {
+		if (entry->sector <= next->sector) {
+			entry->next = (int)next;
+			inserted = 1;
+			prev->next = (int)entry;
+			continue;
+		}
+		prev = next;
+		next = (Preload *)prev->next;
+	}
+	if (!inserted) {
+		entry->next = 0;
+		prev->next = (int)entry;
+	}
+}
 
 void preloadAddFile(void *name, void *arg)
 {
@@ -163,7 +198,7 @@ void preloadExec(void)
 {
 	Preload *entry;
 
-	for (entry = preloadhead; entry; entry = entry->next) {
+	for (entry = preloadhead; entry; entry = (Preload *)entry->next) {
 		switch (entry->type) {
 		case 0:
 			if (entry->arg) {
