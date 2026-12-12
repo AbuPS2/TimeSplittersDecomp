@@ -132,11 +132,6 @@ static const double rodata_03 __attribute__((section(".rodata"))) = (double)0.3f
 static const double rodata_035 __attribute__((section(".rodata"))) = (double)0.35f;
 #endif
 static const float lit4_06 __attribute__((section(".lit4"))) = 0.6f;
-#ifdef VERSION_EU
-static const float lit4_tick __attribute__((section(".lit4"))) = 1.0f / 50.0f;
-#else
-static const float lit4_tick __attribute__((section(".lit4"))) = 1.0f / 60.0f;
-#endif
 
 void weatherCalcWindAtTime(float *out, float time);
 __asm__(".include \"asm/fn/weatherCalcWindAtTime.s\"");
@@ -153,7 +148,28 @@ float weatherCalcWindStrengthInDir(float *pos, int unused, float *dir)
 	return wind[0] * dir[0] + wind[1] * dir[1] + wind[2] * dir[2];
 }
 
-__asm__(".include \"asm/fn/weatherTick.s\"");
+void weatherTick(void)
+{
+#ifdef VERSION_EU
+	weather.time += updateframesf * (1.0f / 50.0f);
+#else
+	weather.time += updateframesf * (1.0f / 60.0f);
+#endif
+	weatherCalcWindAtTime(&weather.xscale, weather.time);
+	weather.xscale *= 14.0f;
+	weather.zscale *= 14.0f;
+	if (weather.xscale >= 0.0f) {
+		weather.xscale = weather.xscale < 9.0f ? 9.0f : weather.xscale;
+	} else {
+		weather.xscale = weather.xscale > -9.0f ? -9.0f : weather.xscale;
+	}
+	weather.yscale = weather.yscale < 9.0f ? 9.0f : weather.yscale;
+	if (weather.xscale >= 0.0f) {
+		weather.zscale = weather.zscale < 9.0f ? 9.0f : weather.zscale;
+	} else {
+		weather.zscale = weather.zscale > -9.0f ? -9.0f : weather.zscale;
+	}
+}
 #endif
 
 void weatherGfx(void)
