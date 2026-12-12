@@ -141,7 +141,28 @@ int mmfileLoadBuiltinMap(int n)
 	return 1;
 }
 
-__asm__(".include \"asm/fn/mmfileGetInfo.s\"");
+void *mmfileGetInfo(char *buf)
+{
+	char *start = buf;
+	int *c;
+	if (((MapHeader *)buf)->magic != 0x1324626 || ((MapHeader *)buf)->version != 114) {
+		return 0;
+	}
+	buf += 8;
+	while (buf < start + 8188) {
+		c = (int *)buf;
+		buf += 8;
+		if (c[0] == 0x1324629) {
+			break;
+		}
+		if (c[0] == 0x1324627) {
+			return buf;
+		}
+		buf += c[1];
+	}
+	return 0;
+}
+
 __asm__(".include \"asm/fn/mmfileGetItemCount.s\"");
 
 int mmfileDirSize(void)
