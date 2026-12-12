@@ -1,0 +1,270 @@
+/* TimeSplitters (USA) v2.00, fx/specialfx.c. */
+
+void specialfxRestart(void);
+void spawnfxTick(void);
+void specialfxGroupsTick(void);
+
+typedef struct {
+    unsigned char pad0[8];
+    int type;
+} SpecialFxProp;
+
+typedef struct {
+    int type;
+    unsigned char pad4[8];
+    float pos[3];
+    float dir[3];
+    float vel[3];
+    float time;
+    unsigned char pad34[4];
+    SpecialFxProp *props[4];
+    void *particles[2];
+    unsigned char pad50[12];
+} SpecialFxGroup;
+
+void propDelete(SpecialFxProp *p);
+void specialPropDelete(SpecialFxProp *p);
+void propDeleteCorpse(SpecialFxProp *p);
+void particleFree(void *p);
+
+extern SpecialFxGroup fxgroups[];
+extern const char tsElectricTexture[];
+extern const char tsBlastTexture[];
+void propAddPreLoad(int type);
+void preloadAddTexName(const char *name, int flags);
+typedef struct {
+    int type;
+    unsigned char pad[28];
+} SpawnFxGroup;
+
+typedef struct {
+    unsigned char pad[20];
+    int texnum;
+} SpecialFxTexture;
+
+extern SpawnFxGroup spawngroups[];
+extern int tselecnum;
+extern int tsblastnum;
+SpecialFxTexture *preloadGetTexName(const char *name);
+void *memset(void *dest, int value, unsigned int size);
+typedef struct {
+    float x, y, z;
+} SpecialFxVector;
+
+extern const SpecialFxVector outdoorsDirection;
+int bgLineTest(int room, SpecialFxVector *start, SpecialFxVector *end, int type,
+    float *distance, float *normal, int index, int flags, int arg8, int arg9);
+void specialfxTimeSplitterHandsGfx(int idx);
+void *bgGetWalls(int room);
+float DistFromWallSq(SpecialFxVector *pos, void *wall, int a2, float a3, float a4);
+void specialfxTimeSplitterRadiusGfx(int idx);
+
+__asm__(".include \"asm/data/fx/specialfx.c.0/data.s\"");
+#ifdef VERSION_US_1_1
+__asm__(".pushsection .rodata,\"a\",@progbits\n.set outdoorsDirection, . + 0x150\n.popsection");
+#else
+__asm__(".pushsection .rodata,\"a\",@progbits\n.set outdoorsDirection, . + 0x170\n.popsection");
+#endif
+__asm__(".pushsection .rodata,\"a\",@progbits\n.set tsElectricTexture, .\n.set tsBlastTexture, . + 0x20\n.popsection");
+__asm__(".include \"asm/data/fx/specialfx.c.0/rodata.s\"");
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/fx/specialfx.c.0/lit4.0000_00ac.s\"");
+#else
+/* The last word, 1.2f, is the constant specialfxCalcDistSqFromWall loads; the compiler emits it there. */
+__asm__(".include \"asm/data/fx/specialfx.c.0/lit4.0000_00b0.s\"");
+#endif
+__asm__(".include \"asm/data/fx/specialfx.c.0/sbss.s\"");
+
+void specialfxPreload(void) {
+    propAddPreLoad(294);
+    propAddPreLoad(295);
+    propAddPreLoad(296);
+    propAddPreLoad(297);
+    propAddPreLoad(298);
+    propAddPreLoad(299);
+    propAddPreLoad(300);
+    propAddPreLoad(301);
+    propAddPreLoad(302);
+    propAddPreLoad(303);
+    propAddPreLoad(304);
+    propAddPreLoad(305);
+    propAddPreLoad(306);
+    propAddPreLoad(307);
+    preloadAddTexName(tsElectricTexture, 0);
+    preloadAddTexName(tsBlastTexture, 0);
+}
+void specialfxRestart(void) {
+    int i;
+    memset(fxgroups, 0, 56 * sizeof(*fxgroups));
+    for (i = 55; i >= 0; i--) {
+        fxgroups[i].type = -1;
+    }
+    __asm__ volatile(".set push\n.set noreorder\n.set pop");
+    memset(spawngroups, 0, 14 * sizeof(*spawngroups));
+    for (i = 13; i >= 0; i--) {
+        spawngroups[i].type = -1;
+    }
+    __asm__ volatile(".set push\n.set noreorder\n.set pop");
+    tselecnum = preloadGetTexName(tsElectricTexture)->texnum;
+    tsblastnum = preloadGetTexName(tsBlastTexture)->texnum;
+}
+void specialfxReset(void) {
+    specialfxRestart();
+}
+
+void specialfxFree(int idx);
+void specialfxEnd(void) {
+    int i;
+    for (i = 0; i < 56; i++) {
+        specialfxFree(i);
+    }
+}
+__asm__(".include \"asm/fn/specialfxCreate.s\"");
+__asm__(".include \"asm/fn/specialfxNew.s\"");
+void specialfxFreePtr(void *p) {
+    int i;
+    if (p != 0) {
+        for (i = 0; i < 56; i++) {
+            if (p == &fxgroups[i]) {
+                specialfxFree(i);
+                return;
+            }
+        }
+    }
+}
+void specialfxFree(int idx) {
+    int i;
+    for (i = 0; i < 4; i++) {
+        SpecialFxProp *p = fxgroups[idx].props[i];
+        if (p != 0) {
+            switch (p->type) {
+            case 128:
+                specialPropDelete(p);
+                break;
+            case 4096:
+                propDeleteCorpse(p);
+                break;
+            default:
+                propDelete(p);
+                break;
+            }
+            fxgroups[idx].props[i] = 0;
+        }
+    }
+    for (i = 0; i < 2; i++) {
+        if (fxgroups[idx].particles[i] != 0) {
+            particleFree(fxgroups[idx].particles[i]);
+            fxgroups[idx].particles[i] = 0;
+        }
+    }
+    fxgroups[idx].type = -1;
+}
+__asm__(".include \"asm/fn/quadRenderAligned.s\"");
+__asm__(".include \"asm/fn/specialfxTimeSplitterRadiusGfx.s\"");
+__asm__(".include \"asm/fn/specialfxTimeSplitterHandsGfx.s\"");
+__asm__(".include \"asm/fn/specialfxBlastRadius.s\"");
+void specialfxGfx(void) {
+    int i;
+    for (i = 0; i < 56; i++) {
+        int type = fxgroups[i].type;
+        if (type == -1) {
+            continue;
+        }
+        switch (type) {
+        case 10:
+            specialfxTimeSplitterHandsGfx(i);
+            break;
+        case 11:
+            specialfxTimeSplitterRadiusGfx(i);
+            break;
+        }
+    }
+}
+__asm__(".include \"asm/fn/spawnfxTick.s\"");
+__asm__(".include \"asm/fn/specialfxBlastShardTick.s\"");
+__asm__(".include \"asm/fn/specialfxOccasionalRocketSmokeTick.s\"");
+__asm__(".include \"asm/fn/specialfxPlanetSpawnTick.s\"");
+void specialfxPlanetSpawnGlowTick(int idx) {
+    SpecialFxProp *p = fxgroups[idx].props[0];
+    if (p && fxgroups[idx].time > 1.7f) {
+        specialPropDelete(p);
+        fxgroups[idx].props[0] = 0;
+    }
+    if (fxgroups[idx].time > 4.0f) {
+        specialfxFree(idx);
+    }
+}
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/fx/specialfx.c.0/lit4.00b0_00f0.s\"");
+#else
+__asm__(".include \"asm/data/fx/specialfx.c.0/lit4.00b4_00fc.s\"");
+#endif
+__asm__(".include \"asm/fn/specialfxRotateSpawnTick.s\"");
+__asm__(".include \"asm/fn/specialfxBlastSpawnTick.s\"");
+__asm__(".include \"asm/fn/specialfxRingSpawnTick.s\"");
+__asm__(".include \"asm/fn/specialfxSphereSpawnTick.s\"");
+__asm__(".include \"asm/fn/specialfxPickupSpawnTick.s\"");
+__asm__(".include \"asm/fn/specialfxTimesplitterRadiusTick.s\"");
+__asm__(".include \"asm/fn/specialfxTimesplitterHandsTick.s\"");
+__asm__(".include \"asm/fn/specialfxGroupsTick.s\"");
+void specialfxTick(void) {
+    spawnfxTick();
+    specialfxGroupsTick();
+}
+
+__asm__(".include \"asm/fn/specialfxNewSpawn.s\"");
+void specialfxFreeSpawn(int *p) {
+    if (p != 0) {
+        *p = -1;
+    }
+}
+
+int specialfxIsOutdoors(SpecialFxVector *position, int room) {
+    SpecialFxVector direction = outdoorsDirection;
+    return !bgLineTest(room, position, &direction, 1, 0, 0, 0, 4089, 0, 0);
+}
+#ifndef VERSION_US_1_1
+float specialfxCalcDistSqFromWall(SpecialFxVector *pos, int room) {
+    float best = 4.0f;
+    void **walls = bgGetWalls(room);
+    void **p;
+    void *w;
+    float d;
+    if (walls != 0) {
+        w = *walls;
+        p = walls + 1;
+        while (w) {
+            d = DistFromWallSq(pos, w, 0, 1.2f, 4.0f);
+            if (d < best) {
+                best = d;
+            }
+            w = *p++;
+        }
+    } else {
+        return 0.0f;
+    }
+    return best;
+}
+#endif
+__asm__(".include \"asm/fn/specialfxIsSpace.s\"");
+__asm__(".include \"asm/fn/specialfxGetBestSpawnType.s\"");
+void specialfxUpdatePos(SpecialFxGroup *g, float *pos, float *dir, float *vel) {
+    int i;
+    if (g == 0) {
+        return;
+    }
+    for (i = 0; i < 56; i++) {
+        if (g == &fxgroups[i]) {
+            fxgroups[i].pos[0] = pos[0];
+            fxgroups[i].pos[1] = pos[1];
+            fxgroups[i].pos[2] = pos[2];
+            fxgroups[i].dir[0] = dir[0];
+            fxgroups[i].dir[1] = dir[1];
+            fxgroups[i].dir[2] = dir[2];
+            fxgroups[i].vel[0] = vel[0];
+            fxgroups[i].vel[1] = vel[1];
+            fxgroups[i].vel[2] = vel[2];
+            return;
+        }
+    }
+}

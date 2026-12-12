@@ -1,0 +1,1010 @@
+/* TimeSplitters (USA) v2.00, bg/bg.c. */
+
+typedef struct {
+    float hp;
+    int tex;
+} BgGlass;
+
+typedef struct {
+    void *ob;
+    int *portals;
+    void *floors;
+    void *walls;
+    BgGlass **glass;
+    float bbmin[3];
+    float bbmax[3];
+} BgRoom;
+
+typedef struct {
+    int count;
+    int pad4;
+    float verts[1][3];
+} BgFloorList;
+
+typedef struct {
+    int flags;
+    float v1[3];
+    float h1;
+    float v2[3];
+    float h2;
+} BgWall;
+
+typedef struct {
+    unsigned char pad0[12];
+    int count;
+    unsigned char items[1][40];
+} BgGlassList;
+
+typedef struct {
+    int r1;
+    int r2;
+    float normal[3];
+    short numverts;
+    unsigned short flags;
+    float verts[1][3];
+} BgPortal;
+
+typedef struct {
+    int id;
+    int room;
+    unsigned char pad8[36];
+} BgTileVolume;
+
+typedef struct {
+    int r1;
+    int r2;
+} BgTilePortal;
+
+typedef struct {
+    int id;
+    unsigned char pad4[4];
+    float pos[3];
+    float dir[3];
+    unsigned char pad20[4];
+    float ang;
+    unsigned char pad28[4];
+} BgVolume;
+
+typedef struct {
+    unsigned char pad0[8];
+    float y;
+    unsigned char padc[4];
+    int rot;
+} BgTransformTile;
+
+typedef struct {
+    int level;
+    int minx;
+    int unk8;
+    int maxx;
+    int unk10;
+} RoomData;
+
+typedef struct {
+    BgRoom *rooms;
+    BgTilePortal **portals;
+    unsigned char pad8[4];
+    BgTileVolume *volumes;
+    int numrooms;
+    int numportals;
+    unsigned char pad18[4];
+    int numvolumes;
+    int roombase;
+    int portalbase;
+    int texbase;
+    unsigned char pad2c[8];
+    unsigned short seal;
+} BgTile;
+
+typedef struct {
+    unsigned char pad0[292];
+    unsigned short flags;
+} BgRoomOb;
+
+typedef struct {
+    unsigned char pad0[12];
+    int room;
+    unsigned char pad10[16];
+    BgRoomOb *ob;
+    unsigned char pad24[100];
+    int unk88;
+    int unk8c;
+} BgRoomProp;
+
+typedef struct {
+    int count;
+    BgRoomProp *props[1];
+} BgRoomProps;
+
+typedef struct {
+    float bbmin[3];
+    float bbmax[3];
+    float wallbbmin[3];
+    float wallbbmax[3];
+} BgRoomBB;
+
+extern int restart;
+extern int lvnumplayers;
+extern int bgNumRooms;
+extern BgRoomBB *roombb;
+extern void *portaldata;
+extern BgRoomProps *roomprops;
+extern void *roomstack;
+
+extern RoomData *roomdata[];
+extern void *leveltextures;
+extern int *currentplayer;
+extern BgRoom *levelrooms;
+extern BgPortal **levelportals;
+extern BgVolume *levelvolumes;
+extern int bgNumVolumes;
+extern float tilerotang[];
+extern unsigned short roomseals[];
+
+int bgAmountGlassLeft(void);
+int bgGetPortalFromRooms(int r1, int r2);
+BgRoomProp *propNew(int id, float x, float y, float z, float rot);
+void propSetOb(int id, void *ob);
+void obSetTexList(void *ob, void *texs, int base);
+void matrixVecMul(void *m, float *v);
+void matrixVecRot(void *m, float *v);
+
+__asm__(".include \"asm/data/bg/bg.c.0/data.s\"");
+__asm__(".include \"asm/data/bg/bg.c.0/rodata.s\"");
+__asm__(".include \"asm/data/bg/bg.c.0/lit4.s\"");
+__asm__(".include \"asm/data/bg/bg.c.0/sdata.s\"");
+__asm__(".include \"asm/data/bg/bg.c.0/sbss.s\"");
+__asm__(".include \"asm/data/bg/bg.c.0/bss.s\"");
+
+__asm__(".include \"asm/fn/bgLoad.s\"");
+int isroomvisible(int room) {
+    if (roomdata[*currentplayer][room].maxx >= 0 && roomdata[*currentplayer][room].minx < 640 &&
+        roomdata[*currentplayer][room].minx < roomdata[*currentplayer][room].maxx) {
+        return 1;
+    }
+    return 0;
+}
+
+int isRoomVisibleByAnyPlayer(int room) {
+    int i;
+    for (i = 0; i < lvnumplayers; i++) {
+        if (roomdata[i][room].maxx >= 0 && roomdata[i][room].minx < 640 &&
+            roomdata[i][room].minx < roomdata[i][room].maxx) {
+            return 1;
+        }
+    }
+    return 0;
+}
+int bgRoomBBIntersectionNumRooms(float *bb) {
+    int i;
+    int count = 0;
+    for (i = 0; i < bgNumRooms; i++) {
+        BgRoom *r = &levelrooms[i + 1];
+        if (bb[3] < r->bbmin[0] || r->bbmax[0] < bb[0] ||
+            r->bbmin[1] > bb[4] || r->bbmax[1] < bb[1] ||
+            r->bbmin[2] > bb[5] || r->bbmax[2] < bb[2]) {
+            continue;
+        }
+        count++;
+    }
+    return count;
+}
+void bgCalcRoomArray(int *rooms, float minx, float maxx, float miny, float maxy, float minz, float maxz) {
+    int i;
+    for (i = 0; i < bgNumRooms; i++) {
+        BgRoom *r = &levelrooms[i + 1];
+        rooms[i] = !(maxx < r->bbmin[0] || r->bbmax[0] < minx ||
+                     maxy < r->bbmin[1] || r->bbmax[1] < miny ||
+                     maxz < r->bbmin[2] || r->bbmax[2] < minz);
+    }
+}
+int bgIsAnyRoomsVisibleByPlayer(int *rooms, int player) {
+    int i;
+    for (i = 0; i < bgNumRooms; i++) {
+        if (rooms[i] && roomdata[player][i + 1].maxx >= 0 &&
+            roomdata[player][i + 1].minx < 640 &&
+            roomdata[player][i + 1].minx < roomdata[player][i + 1].maxx) {
+            return 1;
+        }
+    }
+    return 0;
+}
+void bgVolumeTransform(BgVolume *v, BgTransformTile *t, void *m) {
+    matrixVecMul(m, v->pos);
+    matrixVecRot(m, v->dir);
+    v->ang += tilerotang[t->rot];
+    if (v->ang >= 360.0f) {
+        v->ang -= 360.0f;
+    }
+}
+void bgFloorTransform(BgFloorList *f, void *m) {
+    unsigned int i;
+    for (i = 0; i < (unsigned int)f->count; i++) {
+        matrixVecMul(m, f->verts[i]);
+    }
+}
+
+void bgWallTransform(BgWall *w, BgTransformTile *t, void *m) {
+    matrixVecMul(m, w->v1);
+    matrixVecMul(m, w->v2);
+    w->h1 += t->y;
+    w->h2 += t->y;
+}
+
+void bgGlassTransform(BgGlassList *g, void *m) {
+    unsigned int i;
+    for (i = 0; i < (unsigned int)g->count; i++) {
+        matrixVecMul(m, (float *)g->items[i]);
+    }
+}
+typedef struct {
+    int pad;
+    float x;
+    float y;
+    float z;
+    int rotation;
+} BgRoomTransform;
+
+void bgRoombbTransform(float *bounds, const BgRoomTransform *tile) {
+    float original[6];
+
+    original[0] = bounds[0];
+    original[2] = bounds[2];
+    original[3] = bounds[3];
+    original[5] = bounds[5];
+
+    switch (tile->rotation) {
+    case 0:
+        bounds[0] = original[0] + tile->x;
+        bounds[1] += tile->y;
+        bounds[2] = original[2] + tile->z;
+        bounds[3] = original[3] + tile->x;
+        bounds[4] += tile->y;
+        bounds[5] = original[5] + tile->z;
+        break;
+    case 1:
+        bounds[0] = -original[5] + tile->x;
+        bounds[1] += tile->y;
+        bounds[2] = original[0] + tile->z;
+        bounds[3] = -original[2] + tile->x;
+        bounds[4] += tile->y;
+        bounds[5] = original[3] + tile->z;
+        break;
+    case 2:
+        bounds[0] = -original[3] + tile->x;
+        bounds[1] += tile->y;
+        bounds[2] = -original[5] + tile->z;
+        bounds[3] = -original[0] + tile->x;
+        bounds[4] += tile->y;
+        bounds[5] = -original[2] + tile->z;
+        break;
+    case 3:
+        bounds[0] = original[2] + tile->x;
+        bounds[1] += tile->y;
+        bounds[2] = -original[3] + tile->z;
+        bounds[3] = original[5] + tile->x;
+        bounds[4] += tile->y;
+        bounds[5] = -original[0] + tile->z;
+        break;
+    }
+}
+
+void bgPortalTransform(BgPortal *p, void *m) {
+    int i;
+    for (i = 0; i < p->numverts; i++) {
+        matrixVecMul(m, p->verts[i]);
+    }
+    matrixVecRot(m, p->normal);
+}
+__asm__(".include \"asm/fn/bgTileLoad.s\"");
+void bgTileSetRoomNums(BgTile *t) {
+    int i;
+    for (i = 0; i < t->numportals; i++) {
+        BgTilePortal *p = t->portals[i + 1];
+        if (p->r1 >= 0) {
+            p->r1 += t->roombase;
+        }
+        if (p->r2 >= 0) {
+            p->r2 += t->roombase;
+        }
+    }
+    for (i = 0; i < t->numvolumes; i++) {
+        t->volumes[i].room += t->roombase;
+    }
+    for (i = 0; i < t->numrooms; i++) {
+        int id = i + 513;
+        propSetOb(t->roombase + id, t->rooms[i + 1].ob);
+        roomseals[t->roombase + i] = t->seal;
+    }
+}
+void bgTileSetPortalNums(BgTile *t) {
+    int i, j;
+    for (i = 0; i < t->numrooms; i++) {
+        int *rp = t->rooms[i + 1].portals;
+        int n = rp[0];
+        for (j = 0; j < n; j++) {
+            rp[j + 1] += t->portalbase;
+        }
+    }
+}
+void bgTileSetTextureNums(BgTile *t) {
+    int i, j;
+    for (i = 0; i < t->numrooms; i++) {
+        BgRoom *r = &t->rooms[i + 1];
+        obSetTexList(r->ob, leveltextures, t->texbase);
+        if (r->glass != 0) {
+            for (j = 0; r->glass[j] != 0; j++) {
+                r->glass[j]->tex += t->texbase;
+            }
+        }
+    }
+}
+__asm__(".include \"asm/fn/bgTileLoadLevel.s\"");
+__asm__(".include \"asm/fn/bgRoomInitBB.s\"");
+__asm__(".include \"asm/fn/bgPortalInitBB.s\"");
+__asm__(".include \"asm/fn/bgPreload.s\"");
+__asm__(".include \"asm/fn/bgPreloadTextures.s\"");
+void bgCreateRoomProps(void) {
+    int i;
+    ((BgRoomProp **)roomprops)[0] = 0;
+    for (i = 0; i < bgNumRooms; i++) {
+        BgRoomProp *p = propNew(i + 513, 0.0f, 0.0f, 0.0f, 0.0f);
+        ((BgRoomProp **)roomprops)[i + 1] = p;
+        p->room = i + 1;
+        p->unk8c = 0;
+        p->unk88 = 0;
+    }
+}
+void bgTileSetCreateRoomProps(void) {
+    int i;
+    ((BgRoomProp **)roomprops)[0] = 0;
+    for (i = 0; i < bgNumRooms; i++) {
+        BgRoomProp *p = propNew(i + 513, 0.0f, 0.0f, 0.0f, 0.0f);
+        ((BgRoomProp **)roomprops)[i + 1] = p;
+        p->room = i + 1;
+        p->unk8c = 0;
+        p->unk88 = 0;
+        p->ob->flags = roomseals[i];
+    }
+}
+typedef struct {
+    float hp;
+    unsigned char pad4[172];
+    int marks[4];
+} BgRoomGlassState;
+
+extern int lvlevelnum;
+
+void bgRestart(void) {
+    int room;
+    if (lvlevelnum == 100) {
+        bgTileSetCreateRoomProps();
+    } else {
+        bgCreateRoomProps();
+    }
+    for (room = 0; room < bgNumRooms; room++) {
+        BgGlass **list = levelrooms[room].glass;
+        int i;
+        if (list) {
+            for (i = 0; list[i]; i++) {
+                BgRoomGlassState *glass = (BgRoomGlassState *)list[i];
+                int mark = -1;
+                int j;
+                glass->hp = 0.0f;
+                for (j = 3; j >= 0; j--) {
+                    glass->marks[j] = mark;
+                }
+            }
+        }
+    }
+}
+__asm__(".include \"asm/fn/bgReset.s\"");
+void bgEnd(void) {
+    if (!restart) {
+        roombb = 0;
+        roomdata[0] = 0;
+        roomdata[1] = 0;
+        roomdata[2] = 0;
+        roomdata[3] = 0;
+        roomstack = 0;
+        portaldata = 0;
+        roomprops = 0;
+    }
+}
+__asm__(".include \"asm/fn/bgGfx.s\"");
+__asm__(".include \"asm/fn/bgGetRoomsTick.s\"");
+int bgRoomGetLevel(int room) {
+    return roomdata[*currentplayer][room].level;
+}
+int bgRoomBBIntersection(float *bb, int *rooms, int max) {
+    int count = 0;
+    int done = 0;
+    int i;
+    for (i = 0; i < bgNumRooms && !done; i++) {
+        BgRoom *r = &levelrooms[i + 1];
+        if (bb[3] < r->bbmin[0] || r->bbmax[0] < bb[0] ||
+            r->bbmin[1] > bb[4] || r->bbmax[1] < bb[1] ||
+            r->bbmin[2] > bb[5] || r->bbmax[2] < bb[2]) {
+            continue;
+        }
+        rooms[count++] = i + 1;
+        if (count == max) {
+            done = 1;
+        }
+    }
+    return count;
+}
+int bgFloorBBIntersection(float *bb, int *rooms, int max) {
+    int count = 0;
+    int done = 0;
+    int i;
+    for (i = 0; i < bgNumRooms && !done; i++) {
+        BgRoomBB *r = &roombb[i + 1];
+        if (bb[3] < r->bbmin[0] || r->bbmax[0] < bb[0] ||
+            r->bbmin[1] > bb[4] || r->bbmax[1] < bb[4] ||
+            r->bbmin[2] > bb[5] || r->bbmax[2] < bb[2]) {
+            continue;
+        }
+        rooms[count++] = i + 1;
+        if (count == max) {
+            done = 1;
+        }
+    }
+    return count;
+}
+int bgFloorBBIntersectionXZ(float *bb, int *rooms, int max) {
+    int count = 0;
+    int done = 0;
+    int i;
+    for (i = 0; i < bgNumRooms && !done; i++) {
+        BgRoomBB *r = &roombb[i + 1];
+        if (bb[3] < r->bbmin[0] || r->bbmax[0] < bb[0] ||
+            r->bbmin[1] > bb[4] || r->bbmin[2] > bb[5] || r->bbmax[2] < bb[2]) {
+            continue;
+        }
+        rooms[count++] = i + 1;
+        if (count == max) {
+            done = 1;
+        }
+    }
+    return count;
+}
+int bgWallBBIntersection(float *bb, int *rooms, int max) {
+    int count = 0;
+    int done = 0;
+    int i;
+    for (i = 0; i < bgNumRooms && !done; i++) {
+        BgRoomBB *r = &roombb[i + 1];
+        if (bb[3] < r->wallbbmin[0] || r->wallbbmax[0] < bb[0] ||
+            r->wallbbmin[1] > bb[4] || r->wallbbmax[1] < bb[1] ||
+            r->wallbbmin[2] > bb[5] || r->wallbbmax[2] < bb[2]) {
+            continue;
+        }
+        rooms[count++] = i + 1;
+        if (count == max) {
+            done = 1;
+        }
+    }
+    return count;
+}
+typedef struct {
+    float min[3];
+    float max[3];
+    int pad[6];
+} BgPortalBounds;
+
+extern int bgNumPortals;
+
+int bgPortalBBIntersection(float *bb, int *rooms, int max) {
+    int i, count = 0;
+    for (i = 0; i < bgNumPortals; i++) {
+        BgPortalBounds *portalBounds = &((BgPortalBounds *)portaldata)[i + 1];
+        int j, hasFirst, hasSecond;
+        BgPortal *portal;
+        int first, second;
+        if (bb[3] < portalBounds->min[0] || portalBounds->max[0] < bb[0] ||
+            portalBounds->min[1] > bb[4] || portalBounds->max[1] < bb[1] ||
+            portalBounds->min[2] > bb[5] || portalBounds->max[2] < bb[2]) {
+            continue;
+        }
+        portal = levelportals[i + 1];
+        first = portal->r1;
+        second = portal->r2;
+        hasFirst = 0;
+        hasSecond = 0;
+        for (j = 0; j < count; j++) {
+            if (rooms[j] == first) {
+                hasFirst = 1;
+            }
+            if (rooms[j] == second) {
+                hasSecond = 1;
+            }
+        }
+        if (!hasFirst && count < max) {
+            rooms[count++] = first;
+        }
+        if (!hasSecond && count < max) {
+            rooms[count++] = second;
+        }
+    }
+    return count;
+}
+
+int bgGetNeighbours(int room, int *neighbours, int max) {
+    int *rp = levelrooms[room].portals;
+    int n = rp[0];
+    int count = 0;
+    int i, j;
+    if (max < n) {
+        n = max;
+    }
+    for (i = 0; i < n; i++) {
+        BgPortal *portal = levelportals[rp[i + 1]];
+        int other = portal->r1;
+        int found;
+        if (other == room) {
+            other = portal->r2;
+        }
+        found = 0;
+        for (j = 0; j < count; j++) {
+            if (neighbours[j] == other) {
+                found = 1;
+            }
+        }
+        if (!found) {
+            neighbours[count++] = other;
+        }
+    }
+    return count;
+}
+void *bgGetFloors(int room) {
+    return levelrooms[room].floors;
+}
+
+void *bgGetWalls(int room) {
+    return levelrooms[room].walls;
+}
+
+void *bgGetGlass(int room) {
+    return levelrooms[room].glass;
+}
+
+BgVolume *bgGetVolume(int id) {
+    int i;
+    for (i = 0; i < bgNumVolumes; i++) {
+        if (levelvolumes[i].id == id) {
+            return &levelvolumes[i];
+        }
+    }
+    return 0;
+}
+
+typedef struct {
+    int pad[6];
+    int left;
+    int top;
+    int right;
+    int bottom;
+    int needsClip;
+    int unk2c;
+} BgPortalClip;
+
+extern int maxlevel[];
+
+void bgPortalCalcInit(void) {
+    int i;
+    for (i = 0; i < bgNumPortals; i++) {
+        BgPortalClip *clip = &((BgPortalClip *)portaldata)[i] + 1;
+        clip->unk2c = 0;
+        clip->needsClip = 1;
+        clip->left = 640;
+#ifdef VERSION_EU
+        clip->top = 256;
+#else
+        clip->top = 224;
+#endif
+        clip->right = -1;
+        clip->bottom = -1;
+    }
+    for (i = 0; i < bgNumRooms; i++) {
+        roomdata[*currentplayer][i + 1].level = -1;
+        roomdata[*currentplayer][i + 1].maxx = -1;
+        ((int *)roomstack)[i + 1] = 0;
+    }
+    maxlevel[*currentplayer] = -1;
+}
+
+void bgPortalDisable(int portal) {
+    levelportals[portal]->flags |= 1;
+}
+
+void bgPortalEnable(int portal) {
+    levelportals[portal]->flags &= ~1;
+}
+
+int bgGetPortalFromRooms(int r1, int r2) {
+    int *rp = levelrooms[r1].portals;
+    int n = rp[0];
+    int i;
+    for (i = 0; i < n; i++) {
+        int p = rp[i + 1];
+        BgPortal *portal = levelportals[p];
+        int other = portal->r1;
+        if (other == r1) {
+            other = portal->r2;
+        }
+        if (other == r2) {
+            return p;
+        }
+    }
+    return -1;
+}
+void bgPortalDisableFromRooms(int r1, int r2) {
+    bgPortalDisable(bgGetPortalFromRooms(r1, r2));
+}
+
+void bgPortalEnableFromRooms(int r1, int r2) {
+    bgPortalEnable(bgGetPortalFromRooms(r1, r2));
+}
+__asm__(".set push\n.set arch=r5900");
+int bgPortalBackFaceTest(int room, const float pos[3], const BgPortal *portal) {
+    float delta[3];
+    float distance;
+
+    delta[0] = pos[0] - portal->verts[0][0];
+    delta[1] = pos[1] - portal->verts[0][1];
+    delta[2] = pos[2] - portal->verts[0][2];
+    distance = delta[0] * portal->normal[0]
+        + delta[1] * portal->normal[1]
+        + delta[2] * portal->normal[2];
+    if (portal->r1 == room) {
+        /* Retain the scheduled coprocessor comparison on R5900. */
+        __asm__ volatile (".set noreorder");
+        return distance > 0.0f;
+    } else {
+        return distance < 0.0f;
+    }
+}
+__asm__(".set pop");
+
+typedef struct {
+    int pad[10];
+    int needsClip;
+    int unk2c;
+} BgPortalBackFaceState;
+
+void bgPortalCalcBackFace(int room) {
+    int *portals = levelrooms[room].portals;
+    int count = portals[0];
+    int *visited = roomstack;
+    int *entry;
+    int remaining;
+    if (visited[room]) {
+        return;
+    }
+    visited[room] = 1;
+    if (count <= 0) {
+        return;
+    }
+    entry = portals + 1;
+    remaining = count;
+    do {
+        int index = *entry;
+        BgPortal *portal = levelportals[index];
+        BgPortalBackFaceState *state = &((BgPortalBackFaceState *)portaldata)[index];
+        int other = portal->r1;
+        if (room == other) {
+            other = portal->r2;
+        }
+        if (!bgPortalBackFaceTest(room, (const float *)(currentplayer + 221), portal) &&
+            !(portal->flags & 1)) {
+            bgPortalCalcBackFace(other);
+            state->needsClip = 0;
+        }
+    } while (entry++, --remaining != 0);
+}
+
+__asm__(".include \"asm/fn/bgPortalCalcRoomDepth.s\"");
+__asm__(".include \"asm/fn/bgRoomCalcClip.s\"");
+typedef struct {
+    float x;
+    float y;
+    float z;
+    float w;
+    int code;
+} BgClipVertex;
+
+extern float leftfrac;
+extern float rightfrac;
+extern float topfrac;
+extern float bottomfrac;
+unsigned long long fptodp(float value);
+int dpcmp(unsigned long long lhs, unsigned long long rhs);
+
+void bgPortalCalcOutCode(BgClipVertex *v) {
+    v->code = 0;
+    if (dpcmp(fptodp(v->w), 0) < 0) {
+        v->code |= 16;
+    }
+    if (v->x < v->w * leftfrac) {
+        v->code |= 4;
+    }
+    if (v->x > v->w * rightfrac) {
+        v->code |= 8;
+    }
+    if (-v->y < v->w * topfrac) {
+        v->code |= 1;
+    }
+    if (-v->y > v->w * bottomfrac) {
+        v->code |= 2;
+    }
+}
+
+typedef struct {
+    BgClipVertex *vertices[20];
+    int count;
+} BgClipPolygon;
+
+extern BgClipVertex *tpd;
+extern int freepointindex;
+
+void bgPortalPlaneClip(const BgClipPolygon *input, BgClipPolygon *output,
+                       int axis, int mask, float axisScale, float wScale) {
+    int i;
+
+    if (input->count > 0) {
+        output->count = 0;
+        i = 0;
+        if (i < input->count) {
+            unsigned int axisOffset = axis * sizeof(float);
+            do {
+                BgClipVertex *first = input->vertices[i];
+                BgClipVertex *second = input->vertices[i + 1];
+
+                if ((first->code & mask) != (second->code & mask)) {
+                    float firstSide = axisScale * *(float *)((unsigned int)first + axisOffset) + first->w * wScale;
+                    float secondSide = axisScale * *(float *)((unsigned int)second + axisOffset) + second->w * wScale;
+                    BgClipVertex *crossing = &tpd[freepointindex++];
+                    float part;
+
+                    output->vertices[output->count++] = crossing;
+                    part = firstSide / (firstSide - secondSide);
+                    crossing->x = first->x + part * (second->x - first->x);
+                    crossing->y = first->y + part * (second->y - first->y);
+                    crossing->z = first->z + part * (second->z - first->z);
+                    crossing->w = first->w + part * (second->w - first->w);
+                    bgPortalCalcOutCode(crossing);
+                }
+                if (!(second->code & mask)) {
+                    output->vertices[output->count++] = second;
+                }
+            } while (++i < input->count);
+        }
+        output->vertices[output->count] = output->vertices[0];
+    }
+}
+
+__asm__(".include \"asm/fn/bgPortalCalcPos.s\"");
+
+typedef float BgPortalMatrix[4][4];
+
+typedef struct {
+    unsigned char pad00[896];
+    int viewRoom;
+    int fallbackRoom;
+    unsigned char pad388[856];
+    BgPortalMatrix *viewMatrix;
+    BgPortalMatrix *projectionMatrix;
+} BgPortalView;
+
+void sceVu0MulMatrix(BgPortalMatrix out, const BgPortalMatrix first, const BgPortalMatrix second);
+void bgPortalCalcRoomDepth(int room, int depth);
+void bgRoomCalcClip(int room);
+void bgPortalCalcPos(int room, BgPortalMatrix matrix);
+
+void bgPortalTick(void) {
+    BgPortalMatrix matrix;
+    BgPortalView *view = (BgPortalView *)currentplayer;
+    int startRoom = view->viewRoom;
+    int clear;
+    int depth;
+
+    if (startRoom == 0) {
+        startRoom = view->fallbackRoom;
+    }
+    sceVu0MulMatrix(matrix, *view->viewMatrix, *view->projectionMatrix);
+    bgPortalCalcInit();
+    bgPortalCalcBackFace(startRoom);
+    for (clear = 0; clear < bgNumRooms; clear++) {
+        ((int *)roomstack)[clear + 1] = 0;
+    }
+    bgPortalCalcRoomDepth(startRoom, 0);
+
+    for (depth = 0; depth <= maxlevel[*currentplayer]; depth++) {
+        int room;
+        for (room = 1; room < bgNumRooms + 1; room++) {
+            if (roomdata[*currentplayer][room].level == depth) {
+                bgRoomCalcClip(room);
+                bgPortalCalcPos(room, matrix);
+            }
+        }
+    }
+}
+
+void bgPortalGfx(void) {
+}
+
+void bgPortalGfxRoom(void) {
+}
+
+void bgPortalRectGfx(void) {
+}
+
+void bgPortalRectGfxRoom(void) {
+}
+
+void bgVolumeGfx(void) {
+}
+
+void bgFloorGfx(void) {
+}
+
+void bgFloorGfxRoom(void) {
+}
+
+void bgWallGfx(void) {
+}
+
+void bgWallGfxRoom(void) {
+}
+
+__asm__(".include \"asm/fn/bgGlassGfxRoom.s\"");
+__asm__(".include \"asm/fn/bgPortalCrossed.s\"");
+__asm__(".include \"asm/fn/bgLineTest.s\"");
+__asm__(".include \"asm/fn/bgHittestDistGlass.s\"");
+
+typedef struct {
+    float position[3];
+    unsigned char pad0c[28];
+} BgSmashVertex;
+
+typedef struct {
+    float hp;
+    int texture;
+    int material;
+    int pad0c;
+    BgSmashVertex vertices[4];
+    unsigned char padb0[16];
+    unsigned int flags;
+} BgSmashPane;
+
+unsigned int newrnd(void);
+int soundStart(int sound, float *position);
+void particleNewGlass(int mode, unsigned int flags, int texture, int material,
+                      const BgSmashVertex *first, const BgSmashVertex *second,
+                      const BgSmashVertex *third, const BgSmashVertex *fourth,
+                      const float uv[2], const float direction[3], int room,
+                      const float normal[3], float intensity);
+
+void bgSmashGlass(BgSmashPane *pane, const float position[3], const float normal[3],
+                  const float direction[3], int room, float intensity) {
+    int sound = newrnd() & 3;
+    BgSmashVertex *corner = &pane->vertices[0];
+    float edgeA[3];
+    float edgeB[3];
+    float offset[3];
+    float uv[2];
+
+    edgeA[0] = pane->vertices[0].position[0] - pane->vertices[1].position[0];
+    edgeA[1] = pane->vertices[0].position[1] - pane->vertices[1].position[1];
+    edgeA[2] = pane->vertices[0].position[2] - pane->vertices[1].position[2];
+    edgeB[0] = pane->vertices[2].position[0] - pane->vertices[1].position[0];
+    edgeB[1] = pane->vertices[2].position[1] - pane->vertices[1].position[1];
+    edgeB[2] = pane->vertices[2].position[2] - pane->vertices[1].position[2];
+    offset[0] = position[0] - pane->vertices[1].position[0];
+    offset[1] = position[1] - pane->vertices[1].position[1];
+    offset[2] = position[2] - pane->vertices[1].position[2];
+    uv[0] = (edgeA[0] * offset[0] + edgeA[1] * offset[1] + edgeA[2] * offset[2]) /
+            (edgeA[0] * edgeA[0] + edgeA[1] * edgeA[1] + edgeA[2] * edgeA[2]);
+    uv[1] = (edgeB[0] * offset[0] + edgeB[1] * offset[1] + edgeB[2] * offset[2]) /
+            (edgeB[0] * edgeB[0] + edgeB[1] * edgeB[1] + edgeB[2] * edgeB[2]);
+    particleNewGlass(0, pane->flags, ((int (*)[4])leveltextures)[pane->texture][0], pane->material,
+                     &pane->vertices[1], corner, &pane->vertices[2], &pane->vertices[3],
+                     uv, direction, room, normal, intensity);
+    pane->hp = -60.0f;
+    switch (sound) {
+    case 0:
+        soundStart(201, corner->position);
+        break;
+    case 1:
+        soundStart(202, corner->position);
+        break;
+    case 2:
+        soundStart(203, corner->position);
+        break;
+    case 3:
+        soundStart(204, corner->position);
+        break;
+    }
+}
+
+__asm__(".include \"asm/fn/bgGlassSwipeTestRoom.s\"");
+__asm__(".include \"asm/fn/bgGlassMoveTestRoom.s\"");
+__asm__(".include \"asm/fn/bgGlassLineTestRoom.s\"");
+__asm__(".include \"asm/fn/bgProcessGlasshits.s\"");
+int bgAmountGlassLeft(void) {
+    int i, j;
+    int count = 0;
+    for (i = 0; i < bgNumRooms; i++) {
+        BgGlass **glass = levelrooms[i + 1].glass;
+        if (glass != 0) {
+            for (j = 0; glass[j] != 0; j++) {
+                if (glass[j]->hp >= 0.0f) {
+                    count++;
+                }
+            }
+        }
+    }
+    return count;
+}
+int bgAllGlassBroken(void) {
+    return bgAmountGlassLeft() == 0;
+}
+
+typedef struct {
+    unsigned char pad00[72];
+    int gametype;
+    int pad4c;
+    unsigned int flags;
+} BgGameParms;
+
+extern BgGameParms curgameparms;
+extern float updateframesf;
+void decalRemoveDecal(int decal);
+void decalSetAlphaScale(int decal, float alpha);
+
+void bgTick(void) {
+#ifdef VERSION_EU
+    float elapsed = updateframesf / 50.0f;
+#else
+    float elapsed = updateframesf / 60.0f;
+#endif
+    int room;
+
+    for (room = 0; room < bgNumRooms; room++) {
+        BgGlass **glass = levelrooms[room + 1].glass;
+        int i;
+
+        if (!glass) {
+            continue;
+        }
+        for (i = 0; glass[i]; i++) {
+            BgRoomGlassState *state = (BgRoomGlassState *)glass[i];
+            float hp = state->hp;
+            if (hp < 0.0f) {
+                float age = hp + 60.0f;
+                int mark;
+                if (age < 0.5f ||
+                    (curgameparms.gametype != 7 && !(curgameparms.flags & 0x40))) {
+                    state->hp = hp + elapsed;
+                    if (state->hp > 0.0f) {
+                        state->hp = 0.0f;
+                    }
+                }
+                for (mark = 0; mark < 4; mark++) {
+                    int decal = ((BgRoomGlassState *)glass[i])->marks[mark];
+                    if (decal != -1) {
+                        if (age >= 0.5f) {
+                            decalRemoveDecal(decal);
+                            ((BgRoomGlassState *)glass[i])->marks[mark] = -1;
+                        } else {
+                            decalSetAlphaScale(decal, 1.0f - (age + age));
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+__asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");

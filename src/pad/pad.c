@@ -1,0 +1,455 @@
+/* TimeSplitters (USA) v2.00, pad/pad.c. */
+
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef unsigned int u32;
+
+typedef struct {
+    int extref;
+    int flags;
+    short hall;
+    u8 padA[2];
+    float pos[3];
+    int unk18;
+} Pad;
+
+typedef struct {
+    int flags;
+    int from;
+    int to;
+    int padc;
+    int pad10;
+} Link;
+
+typedef struct {
+    short next;
+    short parent;
+    short unk4;
+    short dest;
+    float g;
+    float f;
+} Route;
+
+typedef struct {
+    u8 pad0[72];
+    int gametype;
+} GameParms;
+
+extern int restart;
+extern int lvlevelnum;
+extern GameParms curgameparms;
+
+int sprintf(char *s, const char *fmt, ...);
+void *memAlloc(int size, int align);
+void *memset(void *dst, int val, unsigned int size);
+void preloadAddFile(const char *name, int flag);
+int hr_calcestcost(int from, int to);
+int r_calcestcost(int from, int to);
+void generatepad(Pad *p);
+void printpadinfo(Pad *p);
+
+__asm__(".include \"asm/data/pad/pad.c.0/lit4.s\"");
+
+int pad_rev __attribute__((section(".sdata"))) = 1;
+Pad *levelpads __attribute__((section(".sdata"))) = 0;
+Link *levellinks __attribute__((section(".sdata"))) = 0;
+void *levelpadsextra __attribute__((section(".sdata"))) = 0;
+int lastroutecost __attribute__((section(".sdata"))) = 0;
+int lasthallroutecost __attribute__((section(".sdata"))) = 0;
+int plmode __attribute__((section(".sdata"))) = 1;
+int linkmode __attribute__((section(".sdata"))) = 0;
+int padflagmode __attribute__((section(".sdata"))) = 0;
+int aimpad __attribute__((section(".sdata"))) = 0;
+int lastpad __attribute__((section(".sdata"))) = 0;
+int curpad __attribute__((section(".sdata"))) = 0;
+int curpadnum __attribute__((section(".sdata"))) = -1;
+int lastpadnum __attribute__((section(".sdata"))) = -1;
+int curhall __attribute__((section(".sdata"))) = 0;
+__asm__(".include \"asm/data/pad/pad.c.0/sdata.003c_0060.s\"");
+int numpads __attribute__((section(".sdata"))) = 0;
+int numlinks __attribute__((section(".sdata"))) = 0;
+int halls __attribute__((section(".sdata"))) = 0;
+int numhalls __attribute__((section(".sdata"))) = 0;
+
+int numactivepads __attribute__((section(".sbss")));
+int numactiveintlinks __attribute__((section(".sbss")));
+int numactivehalllinks __attribute__((section(".sbss")));
+static int pad_sbss_pad0 __attribute__((section(".sbss")));
+int hr_openlist __attribute__((section(".sbss")));
+static int pad_sbss_pad1 __attribute__((section(".sbss")));
+int hr_closedlist __attribute__((section(".sbss")));
+static int pad_sbss_pad2 __attribute__((section(".sbss")));
+int hr_freelist __attribute__((section(".sbss")));
+int hr_destpadnum __attribute__((section(".sbss")));
+int hr_desthallnum __attribute__((section(".sbss")));
+static int pad_sbss_pad3 __attribute__((section(".sbss")));
+int r_openlist __attribute__((section(".sbss")));
+static int pad_sbss_pad4 __attribute__((section(".sbss")));
+int r_closedlist __attribute__((section(".sbss")));
+static int pad_sbss_pad5 __attribute__((section(".sbss")));
+int r_freelist __attribute__((section(".sbss")));
+int r_destpadnum __attribute__((section(".sbss")));
+
+char padfileinname[64] __attribute__((section(".bss")));
+char padfileoutname[64] __attribute__((section(".bss")));
+Route hr_routes[1000] __attribute__((section(".bss")));
+Route r_routes[1000] __attribute__((section(".bss")));
+
+char *padFileInName(void) {
+    if (lvlevelnum == 27 && (
+            curgameparms.gametype == 1 || curgameparms.gametype == 2 || curgameparms.gametype == 3 ||
+            curgameparms.gametype == 5 || curgameparms.gametype == 6)) {
+        sprintf(padfileinname, "host0:pad/data/level%d_reduced.raw", lvlevelnum);
+    } else {
+        sprintf(padfileinname, "host0:pad/data/level%d.raw", lvlevelnum);
+    }
+    return padfileinname;
+}
+
+char *padFileOutName(void) {
+    sprintf(padfileoutname, "host0:pad/data/level%d.dsm", lvlevelnum);
+    return padfileoutname;
+}
+
+void padMake(void) {
+}
+
+void padPreload(void) {
+    levelpads = (Pad *)memAlloc(0x10680, 1);
+    memset(levelpads, 0, 0x10680);
+    levellinks = (Link *)memAlloc(0x157c0, 1);
+    memset(levellinks, 0, 0x157c0);
+    levelpadsextra = memAlloc(0x10680, 1);
+    memset(levelpadsextra, 0, 0x10680);
+    if (lvlevelnum == 100) {
+        numpads = 0;
+        numlinks = 0;
+        numactivepads = 0;
+        numactiveintlinks = 0;
+        numactivehalllinks = 0;
+        numhalls = 0;
+    } else {
+        preloadAddFile(padFileInName(), 0);
+    }
+}
+
+void padRestart(void) {
+    int i;
+    for (i = 0; i < numpads; i++) {
+        levelpads[i].flags &= ~0x10000;
+    }
+}
+
+__asm__(".include \"asm/fn/padReset.s\"");
+
+void padEnd(void) {
+    if (!restart) {
+        levelpads = 0;
+        levellinks = 0;
+    }
+}
+
+void padOnePadLabelGfx(void) {
+}
+
+void padOnePadLabelExtrefGfx(void) {
+}
+
+void padPadExtrefGfx(void) {
+}
+
+void padOnePadGfx(void) {
+}
+
+void padDrawLineGfx(void) {
+}
+
+void padOneLinkGfx(void) {
+}
+
+void printpadinfo(Pad *p) {
+}
+
+__asm__(".include \"asm/fn/generatepad.s\"");
+void createpad(void) {
+    int idx = numpads++;
+    Pad *p = &levelpads[idx];
+    generatepad(p);
+    if (numpads == 1) {
+        p->extref = 1001;
+    } else {
+        p->extref = levelpads[numpads - 2].extref + 1;
+    }
+    numactivepads++;
+    printpadinfo(p);
+}
+void deletelink(Link *l) {
+    int h1 = levelpads[l->from].hall;
+    int h2 = levelpads[l->to].hall;
+    l->flags &= ~1U;
+    if (h1 == h2) {
+        numactiveintlinks--;
+    } else {
+        numactivehalllinks--;
+    }
+}
+void deletepad(Pad *p) {
+    int idx = p - levelpads;
+    int i;
+    for (i = 0; i < numlinks; i++) {
+        Link *l = &levellinks[i];
+        if ((l->flags & 1) && (l->from == idx || l->to == idx)) {
+            deletelink(l);
+        }
+    }
+    p->flags &= ~1U;
+    numactivepads--;
+}
+Link *newlink(void) {
+    int idx = -1;
+    int i;
+    for (i = 0; idx < 0 && i < numlinks; i++) {
+        if (levellinks[i].flags == 0) {
+            idx = i;
+        }
+    }
+    if (idx < 0) {
+        idx = numlinks++;
+    }
+    return &levellinks[idx];
+}
+Link *findlink(Pad *p1, Pad *p2) {
+    int n1 = p1 - levelpads;
+    int n2 = p2 - levelpads;
+    int i;
+    for (i = 0; i < numlinks; i++) {
+        Link *l = &levellinks[i];
+        if (l->flags & 1) {
+            if ((l->from == n1 && l->to == n2) ||
+                (l->from == n2 && l->to == n1)) {
+                return l;
+            }
+        }
+    }
+    return 0;
+}
+int padGetLinkNum(int extref1, int extref2) {
+    int p1 = padNumFromExtref(extref1);
+    int p2 = padNumFromExtref(extref2);
+    int i;
+    for (i = 0; i < numlinks; i++) {
+        Link *l = &levellinks[i];
+        if ((l->from == p1 && l->to == p2) || (l->from == p2 && l->to == p1)) {
+            return i;
+        }
+    }
+    return 0;
+}
+int findpadslinked2pad(int pad, int *out, int max) {
+    int i;
+    int count = 0;
+    for (i = 0; i < numlinks; i++) {
+        Link *l = &levellinks[i];
+        if (l->flags & 1) {
+            if (l->from == pad) {
+                out[count++] = l->to;
+            }
+            if (l->to == pad && !(l->flags & 2)) {
+                out[count++] = l->from;
+            }
+        }
+        if (count >= max) {
+            return count;
+        }
+    }
+    return count;
+}
+
+int padvalid(Pad *p) {
+    int ok = 0;
+    if (p && (p->flags & 1) && p->extref != -1) {
+        ok = 1;
+    }
+    return ok;
+}
+
+__asm__(".include \"asm/fn/createlink.s\"");
+int counthallpads(int hall) {
+    int i;
+    int count = 0;
+    for (i = 0; i < numpads; i++) {
+        if (levelpads[i].hall == hall) {
+            count += levelpads[i].flags & 1;
+        }
+    }
+    return count;
+}
+__asm__(".include \"asm/fn/padFlagsToString.s\"");
+
+void padTogglePadFlag(Pad *p, int flag) {
+    if (p->flags & flag) {
+        p->flags &= ~flag;
+    } else {
+        p->flags |= flag;
+    }
+}
+
+__asm__(".include \"asm/fn/padInfoGfx.s\"");
+
+void padDisplayPads(void) {
+}
+
+void padGfx(void) {
+}
+
+int padNumFromExtref(int extref) {
+    int i;
+    for (i = 0; i < numpads; i++) {
+        if (levelpads[i].extref == extref) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+void linkEnable(int idx) {
+    levellinks[idx].flags |= 1;
+}
+
+void linkDisable(int idx) {
+    levellinks[idx].flags &= 0xfffffffe;
+}
+
+__asm__(".include \"asm/fn/findTwinPlugPad.s\"");
+__asm__(".include \"asm/fn/padLinkTileSetPads.s\"");
+__asm__(".include \"asm/fn/padAddTilePads.s\"");
+__asm__(".include \"asm/fn/padLoad.s\"");
+__asm__(".include \"asm/fn/padSetRoomNums.s\"");
+__asm__(".include \"asm/fn/padCheckLinks.s\"");
+__asm__(".include \"asm/fn/padSave.s\"");
+__asm__(".include \"asm/fn/editTranslate.s\"");
+__asm__(".include \"asm/fn/editRotate.s\"");
+
+void hr_initroutes(void) {
+    int i;
+    for (i = 0; i < 999; i++) {
+        hr_routes[i].next = i + 1;
+    }
+    hr_routes[999].next = -1;
+    hr_openlist = -1;
+    hr_closedlist = -1;
+    hr_freelist = 0;
+}
+
+__asm__(".include \"asm/fn/hr_addroute.s\"");
+
+int hr_findroute(int *head, int dest) {
+    int r = *head;
+    while (r >= 0) {
+        if (hr_routes[r].dest == dest) {
+            return r;
+        }
+        r = hr_routes[r].next;
+    }
+    return -1;
+}
+
+int hr_findroutetohall(int *head, int hall) {
+    int r = *head;
+    while (r >= 0) {
+        if (levelpads[hr_routes[r].unk4].hall == hall) {
+            return hr_routes[r].dest;
+        }
+        r = hr_routes[r].next;
+    }
+    return -1;
+}
+
+void hr_deleteroute(int *head, int r) {
+    if (*head == r) {
+        *head = hr_routes[r].next;
+    } else {
+        int cur = *head;
+        int found = 0;
+        while (cur >= 0 && !found) {
+            int nxt = hr_routes[cur].next;
+            if (nxt == r) {
+                hr_routes[cur].next = hr_routes[r].next;
+                found = 1;
+            } else {
+                cur = nxt;
+            }
+        }
+    }
+    hr_routes[r].next = hr_freelist;
+    hr_freelist = r;
+}
+__asm__(".include \"asm/fn/hr_calcestcost.s\"");
+
+int hr_calclinkcost(int *link) {
+    return hr_calcestcost(link[1], link[2]);
+}
+
+__asm__(".include \"asm/fn/hr_addnewroutes.s\"");
+__asm__(".include \"asm/fn/hallrouteCalc.s\"");
+
+void r_initroutes(void) {
+    int i;
+    for (i = 0; i < 999; i++) {
+        r_routes[i].next = i + 1;
+    }
+    r_routes[999].next = -1;
+    r_openlist = -1;
+    r_closedlist = -1;
+    r_freelist = 0;
+}
+
+__asm__(".include \"asm/fn/r_addroute.s\"");
+
+int r_findroute(int *head, int dest) {
+    int r = *head;
+    while (r >= 0) {
+        if (r_routes[r].dest == dest) {
+            return r;
+        }
+        r = r_routes[r].next;
+    }
+    return -1;
+}
+
+void r_deleteroute(int *head, int r) {
+    if (*head == r) {
+        *head = r_routes[r].next;
+    } else {
+        int cur = *head;
+        int found = 0;
+        while (cur >= 0 && !found) {
+            int nxt = r_routes[cur].next;
+            if (nxt == r) {
+                r_routes[cur].next = r_routes[r].next;
+                found = 1;
+            } else {
+                cur = nxt;
+            }
+        }
+    }
+    r_routes[r].next = r_freelist;
+    r_freelist = r;
+}
+__asm__(".include \"asm/fn/r_calcestcost.s\"");
+
+int r_calclinkcost(int *link) {
+    return r_calcestcost(link[1], link[2]);
+}
+
+__asm__(".include \"asm/fn/r_addnewroutes.s\"");
+__asm__(".include \"asm/fn/routeCalc.s\"");
+__asm__(".include \"asm/fn/closestpad.s\"");
+__asm__(".include \"asm/fn/closestpadinlist.s\"");
+__asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");
+__asm__(
+    "\t.pushsection .rodata,\"a\",@progbits\n"
+    "\t.align 3\n"
+    "\t.popsection\n"
+    ".include \"asm/data/pad/pad.c.0/rodata.0068_0180.s\""
+);

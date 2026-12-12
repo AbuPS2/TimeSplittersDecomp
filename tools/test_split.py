@@ -1,0 +1,252 @@
+"""Unit test of the code word count and multi-version helpers: python3 -I tools/test_split.py"""
+import os
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from cc import div_nops, gp_rel_la, hazards, lis_slots, lui_constant, r5900_hilo_div, r5900_mult, r5900_sqrt  # noqa: E402
+from elf import find_rom  # noqa: E402
+from report import active_source  # noqa: E402
+from split import code_words, data_asm, function_asm, vu_words  # noqa: E402
+
+
+class CodeWords(unittest.TestCase):
+    def test_counts_code_words_by_section(self):
+        lines = ["glabel:", "\taddiu\t$sp,$sp,-16", "\t.word\t0x4a0003bc", "\t.word\t0x000002ff", "\tjr\t$ra"]
+        linemap = {2: (".text", 0x100), 3: (".text", 0x104), 4: (".vutext", 0x0), 5: (".text", 0x108)}
+        self.assertEqual(code_words(lines, linemap), {".text": 1, ".vutext": 1})
+
+    def test_data_words_are_not_counted(self):
+        lines = ["\t.word\t0x00000001, 0x00000002", "\tnop"]
+        linemap = {2: (".text", 0x0)}
+        self.assertEqual(code_words(lines, linemap), {})
+
+    def test_no_word_gives_zero(self):
+        self.assertEqual(sum(code_words(["\tnop"], {1: (".text", 0)}).values()), 0)
+
+
+class VuWords(unittest.TestCase):
+    def test_counts_every_word_of_vutext_alone(self):
+        pieces = [(".text", ".text", 0x0, 0x40), (".vutext", ".vutext", 0x0, 0x20),
+                  (".vutext.p1", ".vutext", 0x0, 0x8), (".data", ".data", 0x0, 0x10)]
+        self.assertEqual(vu_words(pieces), 10)
+
+
+class FunctionAssembly(unittest.TestCase):
+    def test_function_body_has_scoped_labels_and_restores_assembler_state(self):
+        insn = {0x100: ("beq", "$2,$3,108"), 0x104: ("nop", ""),
+                0x108: ("jr", "$ra"), 0x10c: ("nop", "")}
+        lines = function_asm("sample", 0x100, 0x110, insn, {}, {}, lambda _addr: 0)
+        self.assertIn("\t.set arch=r5900", lines)
+        self.assertIn("\t.pushsection .text,\"ax\",@progbits", lines)
+        self.assertIn("\t.p2align 3", lines)
+        self.assertIn(".Lsample_00000108:", lines)
+        self.assertIn("\t.set noreorder", lines)
+        self.assertEqual(lines[-4:], ["\t.popsection", "\t.set pop", "\t.set reorder", "\t.set at"])
+
+    def test_unrecognized_instruction_keeps_its_word(self):
+        lines = function_asm("odd", 0x200, 0x204, {0x200: ("(bad)", "")}, {}, {},
+                             lambda _addr: 0x12345678)
+        self.assertIn("\t.word\t0x12345678", lines)
+
+    def test_r5900_instruction_uses_r5900_architecture(self):
+        lines = function_asm("pipe", 0x300, 0x304, {0x300: ("mult", "$4,$4,$3")}, {}, {},
+                             lambda _addr: 0)
+        self.assertIn("\t.set arch=r5900", lines)
+        self.assertIn("\tmult\t$4,$4,$3", lines)
+        self.assertEqual(lines[-4:], ["\t.popsection", "\t.set pop", "\t.set reorder", "\t.set at"])
+
+
+class DataAssembly(unittest.TestCase):
+    def test_data_asm_wraps_slice_in_pushsection(self):
+        class Stub:
+            def __init__(self):
+                self.sec_addr = {".data": 0x1000}
+                self.sec_bytes = {".data": b"\x01\x00\x00\x00\x02\x00\x00\x00"}
+                self.symbols = {0x1000: ["tbl"]}
+                self.auto = {}
+
+            def label_cuts(self, a, b):
+                return []
+
+            def labels_at(self, addr):
+                return self.symbols.get(addr, [])
+
+            def emit_labels(self, lines, addr):
+                for n in self.labels_at(addr):
+                    lines.extend(["\t.globl " + n, n + ":"])
+
+            def word(self, sec, addr):
+                o = addr - self.sec_addr[sec]
+                return int.from_bytes(self.sec_bytes[sec][o:o + 4], "little")
+
+            def emit_data(self, lines, sec, a, b):
+                lines.append("\t.word\t0x%08x" % self.word(sec, a))
+
+        lines = data_asm(Stub(), ".data", ".data", 0x1000, 0x1008, 0x1000, 0x1004)
+        self.assertIn('\t.pushsection .data,"aw",@progbits', lines)
+        self.assertEqual(lines[-2:], ["\t.popsection", "\t.set pop"])
+
+
+class MultiVersionHelpers(unittest.TestCase):
+    def test_find_rom_prefers_version_dir_and_falls_back_for_us_2_0(self):
+        cfg = {"version": {"us-2.0": {"disc_id": "SLUS_200.90"}, "eu": {"disc_id": "SLES_500.78"}}}
+        with tempfile.TemporaryDirectory() as tmp:
+            legacy = os.path.join(tmp, "roms", "SLUS_200.90")
+            os.makedirs(os.path.dirname(legacy), exist_ok=True)
+            open(legacy, "wb").close()
+            self.assertEqual(find_rom(tmp, cfg, "us-2.0"), legacy)
+            us_new = os.path.join(tmp, "roms", "us-2.0", "SLUS_200.90")
+            os.makedirs(os.path.dirname(us_new), exist_ok=True)
+            open(us_new, "wb").close()
+            self.assertEqual(find_rom(tmp, cfg, "us-2.0"), us_new)
+            self.assertEqual(find_rom(tmp, cfg, "eu"), os.path.join(tmp, "roms", "eu", "SLES_500.78"))
+
+    def test_active_source_filters_version_ifdefs(self):
+        src = (
+            "#ifdef VERSION_US_1_1\n"
+            ".include \"asm/data/lv/lv.c.0/rodata.01a8_0400.s\"\n"
+            "#elif !defined(VERSION_EU)\n"
+            "int x = 60;\n"
+            "#else\n"
+            "int x = 50;\n"
+            "#endif\n"
+        )
+        self.assertIn("rodata.01a8_0400.s", active_source(src, "us-1.1"))
+        self.assertNotIn("rodata.01a8_0400.s", active_source(src, "us-2.0"))
+        self.assertNotIn("rodata.01a8_0400.s", active_source(src, "eu"))
+        self.assertIn("int x = 60;", active_source(src, "us-2.0"))
+        self.assertNotIn("int x = 50;", active_source(src, "us-2.0"))
+        self.assertIn("int x = 50;", active_source(src, "eu"))
+        self.assertNotIn("int x = 60;", active_source(src, "eu"))
+
+    def test_active_source_compound_boolean_expressions(self):
+        src = (
+            "#if defined(VERSION_US_1_1) || defined(VERSION_EU)\n"
+            "int shared = 1;\n"
+            "#else\n"
+            "int us_only = 2;\n"
+            "#endif\n"
+        )
+        self.assertIn("shared", active_source(src, "us-1.1"))
+        self.assertIn("shared", active_source(src, "eu"))
+        self.assertNotIn("shared", active_source(src, "us-2.0"))
+        self.assertIn("us_only", active_source(src, "us-2.0"))
+
+    def test_r5900_mult_handles_named_registers(self):
+        self.assertIn(".set\tarch=r5900", r5900_mult("\tmult\t$7,$19,$fp"))
+        self.assertIn(".set\tarch=r5900", r5900_mult("\tmultu1\t$sp,$4,$ra"))
+        self.assertEqual(r5900_mult("\tmult\t$4,$3"), "\tmult\t$4,$3")
+
+    def test_r5900_sqrt_encodes_ft_field_and_respects_inline_macro(self):
+        lines = [
+            "\tsqrt.s\t$f0,$f12",
+            "\t.macro sqrt.s destination, source",
+            "\tsqrt.s\t$f7,$f12",
+            "\t.purgem sqrt.s",
+            "\tsqrt.s\t$f20,$f12",
+            "\tsqrt.s\t$f4,$f12",
+        ]
+        self.assertEqual(
+            r5900_sqrt(lines),
+            [
+                "\t.word\t0x460c0004",
+                "\t.macro sqrt.s destination, source",
+                "\tsqrt.s\t$f7,$f12",
+                "\t.purgem sqrt.s",
+                "\t.word\t0x460c0504",
+                "\t.word\t0x460c0104",
+            ],
+        )
+
+    def test_r5900_hilo_div_wraps_div_after_mflo_or_mfhi_only(self):
+        lines = [
+            "\tdiv\t$0,$4,$3",
+            "\tmflo\t$6",
+            "\tmfhi\t$8",
+            "\t#comment",
+            "\tdiv\t$0,$6,$3",
+            "\taddiu\t$2,$2,1",
+            "\taddiu\t$3,$3,1",
+            "\tdivu\t$0,$8,$2",
+        ]
+        got = r5900_hilo_div(lines)
+        self.assertEqual(got[0], "\tdiv\t$0,$4,$3")
+        self.assertIn(".set\tarch=r5900", got[4])
+        self.assertEqual(got[7], "\tdivu\t$0,$8,$2")
+
+    def test_gp_rel_la_rewrites_small_extern_to_addiu(self):
+        lines = ["\t.extern foo, 4", "\t.section .sdata", "bar:", "\t.text", "\tla\t$4,foo", "\tla\t$6,bar", "\tla\t$5,big"]
+        self.assertEqual(
+            gp_rel_la(lines),
+            ["\t.extern foo, 4", "\t.section .sdata", "bar:", "\t.text",
+             "\taddiu\t$4,$28,%gp_rel(foo)", "\taddiu\t$6,$28,%gp_rel(bar)", "\tla\t$5,big"],
+        )
+
+    def test_div_nops_keeps_mfc1_out_of_jal_delay_slot(self):
+        lines = ["\tmfc1\t$4,$f0", "\tjal\tfoo"]
+        self.assertEqual(div_nops(lines), ["\tmfc1\t$4,$f0", "\t.set\tnoreorder", "\tjal\tfoo", "\tnop", "\t.set\treorder"])
+
+    def test_div_nops_moves_mtc1_out_of_a_noreorder_branch_slot(self):
+        lines = ["\t.set\tnoreorder", "\tbeq\t$3,$0,$L9", "\tmtc1\t$2,$f0", "\t.set\treorder"]
+        self.assertEqual(div_nops(lines), ["\t.set\tnoreorder", "\tmtc1\t$2,$f0", "\tbeq\t$3,$0,$L9", "\tnop",
+                                           "\t.set\treorder"])
+
+    def test_div_nops_leaves_mtc1_after_a_reorder_branch(self):
+        lines = ["\t.set\treorder", "\tbeq\t$3,$0,$L9", "\tmtc1\t$2,$f0", "\tcvt.s.w\t$f0,$f0"]
+        self.assertEqual(div_nops(lines), lines)
+
+    def test_div_nops_pads_sqrt_s_with_two_nops(self):
+        lines = ["\tadd.s\t$f0,$f1,$f2", "\tsqrt.s\t$f0,$f0"]
+        self.assertEqual(div_nops(lines), ["\tadd.s\t$f0,$f1,$f2", "\tnop", "\tnop", "\tsqrt.s\t$f0,$f0"])
+
+
+class Hazards(unittest.TestCase):
+    def test_puts_nop_between_mfc1_and_branch_that_reads_it(self):
+        lines = ["\tmfc1\t$2,$f0", "\tbne\t$18,$2,$L5"]
+        self.assertEqual(hazards(lines), ["\tmfc1\t$2,$f0", "\tnop", "\tbne\t$18,$2,$L5"])
+
+    def test_leaves_mfc1_before_other_readers_alone(self):
+        for reader in ("\tandi\t$2,$2,0x7ff", "\tsw\t$2,252($16)", "\tmult\t$2,$2,$20"):
+            lines = ["\tmfc1\t$2,$f0", reader]
+            self.assertEqual(hazards(lines), lines)
+
+    def test_leaves_mfc1_before_branch_that_does_not_read_it_alone(self):
+        lines = ["\tmfc1\t$2,$f0", "\tbne\t$3,$0,$L5"]
+        self.assertEqual(hazards(lines), lines)
+
+
+class LiSSlots(unittest.TestCase):
+    SIX = "\tli.s\t$f0,6.00000000000000000000e0"
+
+    def test_keeps_li_s_out_of_return_delay_slot(self):
+        lines = [self.SIX, "\tj\t$31"]
+        self.assertEqual(lis_slots(lines), [self.SIX, "\t.set\tnoreorder", "\tj\t$31", "\tnop", "\t.set\treorder"])
+
+    def test_keeps_li_s_out_of_branch_delay_slot(self):
+        lines = [self.SIX, "", "\tbne\t$3,$2,$L3"]
+        self.assertEqual(lis_slots(lines),
+                         [self.SIX, "", "\t.set\tnoreorder", "\tbne\t$3,$2,$L3", "\tnop", "\t.set\treorder"])
+
+    def test_leaves_lit4_constants_alone(self):
+        lines = ["\tli.s\t$f0,1.10000002384185791016e0", "\tj\t$31"]
+        self.assertEqual(lis_slots(lines), lines)
+
+    def test_leaves_slots_the_compiler_filled_alone(self):
+        lines = [self.SIX, "\t.set\tnoreorder", "\tj\t$31", "\tadd.s\t$f0,$f13,$f0", "\t.set\treorder"]
+        self.assertEqual(lis_slots(lines), lines)
+
+    def test_leaves_li_s_before_other_instructions_alone(self):
+        lines = [self.SIX, "\tadd.s\t$f0,$f12,$f0", "\tj\t$31"]
+        self.assertEqual(lis_slots(lines), lines)
+
+    def test_only_round_nonzero_constants_use_lui(self):
+        self.assertTrue(lui_constant("6.00000000000000000000e0"))
+        self.assertTrue(lui_constant("-1.00000000000000000000e0"))
+        self.assertFalse(lui_constant("1.10000002384185791016e0"))
+        self.assertFalse(lui_constant("0.00000000000000000000e0"))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,203 @@
+typedef struct {
+	int unk00;
+	int sector;
+	int size;
+	int count;
+	unsigned char *mem;
+	void *entries;
+} PackFile;
+
+typedef struct {
+	char name[48];
+	int off;
+	int size;
+	int inflated;
+} PackEntry;
+
+extern void *malloc(unsigned int size);
+extern void *memAllocAlign64(int size, int flags);
+extern void exit(int code);
+extern int sceOpen(const char *name, int flags);
+extern int sceLseek(int fd, int off, int whence);
+extern int sceClose(int fd);
+extern int sceWrite(int fd, void *buf, int size);
+extern int fileInflate(void *src, int dst_off, void *dst);
+extern void *memcpy(void *dst, const void *src, unsigned int n);
+
+extern int displayallfileops;
+extern int lvlevelnum;
+extern int restart;
+
+static const char rodata_err[] __attribute__((section(".rodata"))) = "read failed - error=%08x\n";
+static const char rodata_r1[] __attribute__((section(".rodata"))) = "Read retry 1\n";
+static const char rodata_r2[] __attribute__((section(".rodata"))) = "Read retry 2\n";
+
+void *remember __attribute__((section(".sdata"))) = 0;
+static const char sdata_host0[] __attribute__((section(".sdata"))) = "host0:";
+
+static void *copybuffer __attribute__((section(".sbss")));
+unsigned char rmode[4] __attribute__((section(".sbss"), aligned(16)));
+int cdfp[2] __attribute__((section(".sbss"), aligned(16)));
+int numpackfiles __attribute__((section(".sbss")));
+int numlevelpackfiles __attribute__((section(".sbss")));
+PackFile *pakfilefound __attribute__((section(".sbss")));
+
+unsigned char oneblockbuffer[2048] __attribute__((section(".bss")));
+PackFile *packfiles[8] __attribute__((section(".bss")));
+
+void fileLoadCD(int sector, void *dst, int size);
+void packfileLoad(const char *name, int level, int flags);
+PackEntry *packfileSeek(const char *name);
+int fileLoadTo(const char *name, void *dst, int size);
+void pause(void);
+
+__asm__(".include \"asm/fn/fileLoadCD.s\"");
+__asm__(".include \"asm/fn/packfileLoad.s\"");
+__asm__(".include \"asm/fn/packfileSeek.s\"");
+
+void *fileGetMem(const char *name)
+{
+	if (numpackfiles) {
+		PackEntry *e = packfileSeek(name);
+		if (e && pakfilefound->mem && !e->inflated && !(e->off & 0xf)) {
+			return pakfilefound->mem + e->off;
+		}
+	}
+	return 0;
+}
+
+void pause(void)
+{
+}
+
+int fileGetSector(const char *name)
+{
+	PackEntry *e = packfileSeek(name);
+	if (e) {
+		return pakfilefound->sector + (e->off >> 11);
+	}
+	return 0;
+}
+
+int fileSize(const char *name)
+{
+	int fd;
+	int size;
+
+	if (numpackfiles) {
+		PackEntry *entry = packfileSeek(name);
+		if (entry) {
+			return entry->inflated ? entry->size + 256 : entry->size;
+		}
+	}
+	if (displayallfileops) {
+		pause();
+	}
+	fd = sceOpen(name, 1);
+	if (fd >= 0) {
+		size = sceLseek(fd, 0, 2);
+		if (displayallfileops) {
+			pause();
+		}
+		sceClose(fd);
+		return size;
+	}
+	return -1;
+}
+
+void *fileLoad(const char *name, int flags, int *psize)
+{
+	void *buf = 0;
+	int size = fileSize(name);
+	if (size > 0) {
+		buf = memAllocAlign64((size + 15) & 0xfffffff0U, flags);
+		fileLoadTo(name, buf, size);
+	}
+	if (psize) {
+		*psize = size;
+	}
+	return buf;
+}
+
+int fileLoadTo(const char *name, void *dst, int size)
+{
+	if (numpackfiles != 0) {
+		PackEntry *e = packfileSeek(name);
+		int ret;
+		if (e == 0) {
+			return 0;
+		}
+		ret = e->size;
+		if (e->inflated == 0) {
+			fileLoadCD(pakfilefound->sector + (e->off >> 11), dst, ret);
+			if (displayallfileops != 0) {
+				pause();
+			}
+		} else {
+			int sec = pakfilefound->sector + (e->off >> 11);
+			void *tmp = (unsigned char *)dst + (size & 0xfffffff0U) - ((e->inflated + 15) & 0xfffffff0U);
+			fileLoadCD(sec, tmp, e->inflated);
+			if (displayallfileops != 0) {
+				pause();
+			}
+			ret = fileInflate(tmp, e->inflated, dst);
+		}
+		return ret;
+	}
+	return 0;
+}
+
+void fileSave(const char *name, void *src, int size)
+{
+	int fd = sceOpen(name, 1538);
+	if (fd < 0) {
+		exit(0);
+	}
+	sceWrite(fd, src, size);
+	sceClose(fd);
+}
+
+void fileCopy(const char *src, const char *dst)
+{
+	int size = fileSize(src);
+	if (!copybuffer) {
+		copybuffer = malloc(0x400000);
+	}
+	if (size > 0) {
+		fileLoadTo(src, copybuffer, size);
+		fileSave(dst, copybuffer, size);
+	}
+}
+
+void packfileMake(void)
+{
+	numpackfiles = 0;
+	packfileLoad("cdrom0:\\PAK\\MISC.PAK;1", 0, 2);
+	packfileLoad("cdrom0:\\PAK\\BG.PAK;1", 0, 2);
+	packfileLoad("cdrom0:\\PAK\\OB.PAK;1", 0, 2);
+	packfileLoad("cdrom0:\\PAK\\SFX.PAK;1", 0, 2);
+}
+
+void packfileRestart(void)
+{
+}
+
+void packfileReset(void)
+{
+	numlevelpackfiles = 0;
+	if (lvlevelnum == 102) {
+		packfileLoad("cdrom0:\\PAK\\FRONTEND.PAK;1", 1, 1);
+	}
+}
+
+void packfileEnd(void)
+{
+	if (!restart) {
+		remember = 0;
+		numpackfiles -= numlevelpackfiles;
+	}
+}
+
+__asm__(".pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection");
+__asm__(".pushsection .rodata,\"a\",@progbits\n\t.p2align 3\n\t.quad 0\n\t.popsection");
+__asm__(".pushsection .sdata,\"aw\",@progbits\n\t.p2align 3\n\t.popsection");

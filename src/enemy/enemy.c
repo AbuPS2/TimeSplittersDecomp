@@ -1,0 +1,544 @@
+/* TimeSplitters (USA) v2.00, enemy/enemy.c. */
+
+typedef struct {
+    unsigned char pad0[16];
+    int team;
+} EnemyDropData;
+
+typedef struct {
+    unsigned char pad0[352];
+    EnemyDropData *data;
+} EnemyDropProp;
+
+typedef struct {
+    int unk0;
+    int unk4;
+} EnemyBase;
+
+extern int numBases;
+extern EnemyBase bases[];
+extern int numEscorts;
+extern void *escort[];
+typedef struct {
+    unsigned char pad0[16];
+    unsigned int flags;
+} EnemyProp;
+
+typedef struct {
+    unsigned char pad0[44];
+    int count;
+} EnemyGroup;
+
+typedef struct {
+    int idx;
+    short type;
+    short pad6;
+    int unk8;
+    unsigned char padc[12];
+    int team;
+    unsigned char pad1c[484 - 28];
+    int unk1e4;
+    unsigned char pad1e8[680 - 488];
+    int pad;
+    int nextpad;
+    unsigned char pad2b0[1000];
+    int unk698;
+    unsigned char pad69c[1000];
+    int unka84;
+    unsigned char pada88[8];
+    unsigned int unka90;
+    unsigned char pada94[8];
+    int unka9c;
+    int unkaa0;
+    int unkaa4;
+    unsigned char padaa8[60];
+    int unkae4;
+    unsigned char padaec[100];
+    int unkb4c;
+    unsigned char padb50[124];
+    EnemyProp *prop;
+    unsigned char padbd0[8];
+    EnemyGroup *group;
+    unsigned char padbdc[4624 - 3036];
+} EnemyChr;
+
+typedef struct {
+    unsigned char pad0[384];
+    int unk180;
+    unsigned char pad184[880 - 388];
+    float camptimer;
+    unsigned char pad374[24];
+    int numrooms;
+    int rooms[227];
+} EnemyPlayer;
+
+typedef struct {
+    unsigned char pad0[10];
+    short hall;
+    unsigned char padc[16];
+} EnemyPad;
+
+typedef struct {
+    int unk0;
+    int type;
+    unsigned char pad8[8];
+    unsigned int flags10;
+    unsigned char pad14[28];
+    float pos[3];
+    unsigned char pad3c[352 - 60];
+    EnemyChr *chr;
+    unsigned char pad164[4516 - 356];
+    int *spawnfx;
+} Enemy;
+
+extern EnemyChr *chrinfo;
+extern EnemyPlayer *players;
+extern EnemyPad *levelpads;
+extern int numactivechars;
+extern int lvnumplayers;
+extern int totactivespawnedchars;
+extern int curgameparms[];
+extern int story_state1;
+extern int updateframesi;
+void doorOpen(int door);
+void doorUnlock(int door);
+void bgPortalEnableFromRooms(int r1, int r2);
+int padGetLinkNum(int p1, int p2);
+void linkEnable(int link);
+void soundStart(int sound, int *pos);
+void soundDelayStartEx(int sfx, float *pos, int delay, int a3);
+void specialfxFreeSpawn(int *p);
+void chrClearGuns(EnemyChr *chr);
+void enemySetMoveMode(Enemy *e, int mode);
+void enemyFromSleepToAwake(Enemy *e);
+int closestpad(float *pos, float f);
+int findpadslinked2pad(int pad, int *out, int max);
+int closestpadinlist(float *pos, int n, int *pads);
+int padNumFromExtref(int extref);
+
+extern int numPickupWeapons;
+extern int numPickupBags;
+extern int numPickupHealth;
+extern int numPickupDrops;
+/* Type name unconfirmed. Each entry holds a pad number and the prop placed on it (see lvLevelSetup). */
+typedef struct {
+    int unk0;
+    void *unk4;
+} EnemySpawn;
+
+extern EnemySpawn weaponspawn[];
+extern EnemySpawn bagspawn[];
+extern EnemySpawn healthspawn[];
+extern EnemySpawn dropspawn[];
+
+void enemyRestart(void);
+
+__asm__(".include \"asm/data/enemy/enemy.c.0/data.s\"");
+__asm__(".include \"asm/data/enemy/enemy.c.0/rodata.s\"");
+__asm__(".include \"asm/data/enemy/enemy.c.0/lit4.s\"");
+__asm__(".include \"asm/data/enemy/enemy.c.0/sdata.s\"");
+__asm__(".include \"asm/data/enemy/enemy.c.0/sbss.s\"");
+__asm__(".include \"asm/data/enemy/enemy.c.0/bss.s\"");
+
+__asm__(".include \"asm/fn/enemyRestart.s\"");
+void enemyReset(void) {
+    enemyRestart();
+}
+
+__asm__(".include \"asm/fn/enemyPreload.s\"");
+__asm__(".include \"asm/fn/enemySetup.s\"");
+__asm__(".include \"asm/fn/aiTickBefore.s\"");
+__asm__(".include \"asm/fn/enemyTick.s\"");
+void enemyEnd(void) {
+}
+
+void enemyCheckSpawnfx(Enemy *e) {
+    int *fx = e->spawnfx;
+    if (fx != 0) {
+        switch (fx[1]) {
+        case 0:
+        case 1:
+            break;
+        case 2:
+            specialfxFreeSpawn(fx);
+            e->spawnfx = 0;
+            break;
+        }
+    }
+}
+__asm__(".include \"asm/fn/updatePos.s\"");
+__asm__(".include \"asm/fn/rotateChr.s\"");
+__asm__(".include \"asm/fn/setAnimation.s\"");
+__asm__(".include \"asm/fn/setZombieAnimation.s\"");
+__asm__(".include \"asm/fn/setTimeSplitterAnimation.s\"");
+__asm__(".include \"asm/fn/findNextPad.s\"");
+__asm__(".include \"asm/fn/updatePlayerPadPos.s\"");
+__asm__(".include \"asm/fn/enemyCheckValidPad.s\"");
+void updateNPCPadPos(Enemy *e) {
+    EnemyChr *c = e->chr;
+    int pads[20];
+    int n = findpadslinked2pad(c->pad, &pads[1], 19);
+    int best;
+    pads[0] = c->pad;
+    best = closestpadinlist(e->pos, n + 1, pads);
+    if (best != c->pad) {
+        c->pad = best;
+        c->unk698 = 0;
+        c->unka84 = 0;
+    }
+}
+__asm__(".include \"asm/fn/checkProgress.s\"");
+__asm__(".include \"asm/fn/enemyGunUpdate.s\"");
+__asm__(".include \"asm/fn/enemyDetonateMines.s\"");
+__asm__(".include \"asm/fn/trackTarget.s\"");
+__asm__(".include \"asm/fn/enemyDefend.s\"");
+__asm__(".include \"asm/fn/enemyCycleThroughTargets.s\"");
+__asm__(".include \"asm/fn/enemyChooseDefendPad.s\"");
+int enemyOnPad(Enemy *e, int pad) {
+    int i;
+    EnemyChr *c = e->chr;
+    for (i = 0; i < numactivechars; i++) {
+        if (i != c->idx && chrinfo[i].nextpad == pad) {
+            return i;
+        }
+    }
+    return 0;
+}
+__asm__(".include \"asm/fn/enemyReselectTarget.s\"");
+__asm__(".include \"asm/fn/enemyGetTargetPad.s\"");
+int selectDrop(Enemy *e) {
+    EnemyChr *chr = e->chr;
+    int i;
+    for (i = 0; i < numPickupDrops; i++) {
+        EnemyDropProp *p = (EnemyDropProp *)dropspawn[i].unk4;
+        if (p->data->team == chr->team) {
+            chr->unka90 = (chr->unka90 | 0x80) & ~0x40;
+            return dropspawn[i].unk0;
+        }
+    }
+    return -1;
+}
+__asm__(".include \"asm/fn/followTarget.s\"");
+__asm__(".include \"asm/fn/enemyReactTime.s\"");
+__asm__(".include \"asm/fn/attack.s\"");
+__asm__(".include \"asm/fn/enemyAttackObject.s\"");
+__asm__(".include \"asm/fn/enemyTimeSplitterAttack.s\"");
+__asm__(".include \"asm/fn/dying.s\"");
+__asm__(".include \"asm/fn/spawn.s\"");
+__asm__(".include \"asm/fn/findweapon.s\"");
+__asm__(".include \"asm/fn/selectWeaponPad.s\"");
+__asm__(".include \"asm/fn/enemyCheckHealth.s\"");
+__asm__(".include \"asm/fn/selectTarget.s\"");
+__asm__(".include \"asm/fn/suggestTarget.s\"");
+__asm__(".include \"asm/fn/findbearings.s\"");
+__asm__(".include \"asm/fn/findmypad.s\"");
+__asm__(".include \"asm/fn/awareOfTarget.s\"");
+__asm__(".include \"asm/fn/checkInFront.s\"");
+__asm__(".include \"asm/fn/checkInFrontOfPad.s\"");
+float checkInFrontOfDir(float *a, float *b, float dot) {
+    float d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    if (d > dot) {
+        return d;
+    }
+    return -1.0f;
+}
+__asm__(".include \"asm/fn/checkAimingFront.s\"");
+__asm__(".include \"asm/fn/checkSide.s\"");
+__asm__(".include \"asm/fn/enemyDie.s\"");
+__asm__(".include \"asm/fn/enemyInformHit.s\"");
+__asm__(".include \"asm/fn/robotAI.s\"");
+__asm__(".include \"asm/fn/drawLine.s\"");
+void enemyAddToWeaponList(void *prop, int pad) {
+    weaponspawn[numPickupWeapons].unk0 = pad;
+    weaponspawn[numPickupWeapons].unk4 = prop;
+    if (numPickupWeapons < 35) {
+        numPickupWeapons++;
+    }
+}
+
+void enemyAddToBagList(void *prop, int pad) {
+    bagspawn[numPickupBags].unk0 = pad;
+    bagspawn[numPickupBags].unk4 = prop;
+    if (numPickupBags < 6) {
+        numPickupBags++;
+    }
+}
+
+void enemyAddToHealthList(void *prop, int pad) {
+    healthspawn[numPickupHealth].unk0 = pad;
+    healthspawn[numPickupHealth].unk4 = prop;
+    if (numPickupHealth < 25) {
+        numPickupHealth++;
+    }
+}
+
+void enemyAddToDropList(void *prop, int pad) {
+    dropspawn[numPickupDrops].unk0 = pad;
+    dropspawn[numPickupDrops].unk4 = prop;
+    if (numPickupDrops < 20) {
+        numPickupDrops++;
+    }
+}
+/* The count is read once before the type test and again after closestpad; read only inside the test, it takes
+   another register. */
+void enemyAddToPropList(Enemy *p) {
+    int n = numBases;
+    if (p->type == 201 || p->type == 202) {
+        bases[n].unk4 = (int)p;
+        bases[numBases].unk0 = closestpad(p->pos, 0.0f);
+        if (numBases < 10) {
+            numBases++;
+        }
+    }
+}
+int enemyGetNumBases(void) {
+    return numBases;
+}
+
+int enemyGetBase(int idx) {
+    return bases[idx].unk4;
+}
+void enemyAddToEscortList(void *p) {
+    escort[numEscorts] = p;
+    if (numEscorts < 5) {
+        numEscorts++;
+    }
+}
+__asm__(".include \"asm/fn/enemySetRoom.s\"");
+__asm__(".include \"asm/fn/enemySetMoveMode.s\"");
+__asm__(".include \"asm/fn/enemyPatrol.s\"");
+__asm__(".include \"asm/fn/enemyAmbushRight.s\"");
+__asm__(".include \"asm/fn/enemyAmbushLeft.s\"");
+__asm__(".include \"asm/fn/enemyAmbushWallRight.s\"");
+__asm__(".include \"asm/fn/enemyAmbushWallLeft.s\"");
+__asm__(".include \"asm/fn/enemyTriggered.s\"");
+__asm__(".include \"asm/fn/enemyAmbushCrouch.s\"");
+__asm__(".include \"asm/fn/enemyPillarAlien.s\"");
+__asm__(".include \"asm/fn/enemySnipe1.s\"");
+__asm__(".include \"asm/fn/enemyWindow.s\"");
+__asm__(".include \"asm/fn/enemyNoRoute.s\"");
+void enemySleep(Enemy *e) {
+    if (e->chr->unkaa4 == 0x80000) {
+        enemySetMoveMode(e, 8);
+        enemySetMoveMode(e, 4);
+    } else {
+        enemySetMoveMode(e, 8);
+    }
+    if (e->flags10 & 0x0f000000) {
+        enemyFromSleepToAwake(e);
+    }
+}
+int suggestTarget(Enemy *e, int a1, int a2);
+void enemyFromSleepToAwake(Enemy *e) {
+    EnemyChr *chr = e->chr;
+    if ((curgameparms[20] & 0x20) && curgameparms[17] == 24) {
+        int prev = chr->unka9c;
+        chr->unka9c = 8;
+        chr->unkae4 = (int)chrinfo[0].prop;
+        chr->unkaa0 = prev;
+    } else {
+        int target = suggestTarget(e, players->unk180, 0);
+        e->flags10 &= ~0x80U;
+        chr->unkae4 = target;
+        if (chr->unkaa4 & 0x0069c000) {
+            int prev = chr->unka9c;
+            chr->unka9c = chr->unkaa4;
+            chr->unkaa0 = prev;
+            chr->unkaa4 = 0;
+        } else {
+            int prev = chr->unka9c;
+            chr->unka9c = 0x20000;
+            chr->unkaa0 = prev;
+        }
+    }
+    chr->unkb4c = 0;
+}
+__asm__(".include \"asm/fn/enemyAwake.s\"");
+void enemyPlayActivationSound(Enemy *e) {
+    EnemyChr *chr = e->chr;
+    if (updateframesi > 0) {
+        switch (chr->type) {
+        case 78:
+            soundDelayStartEx(816, e->pos, 20, 0);
+            break;
+        case 79:
+            soundDelayStartEx(655, e->pos, 20, 0);
+            break;
+        case 49:
+            soundStart(655, (int *)e->pos);
+            break;
+        default:
+            if (chr->unk8 == 0) {
+                soundStart(188, (int *)e->pos);
+            }
+            break;
+        }
+    }
+}
+__asm__(".include \"asm/fn/enemySetIdleAnimation.s\"");
+__asm__(".include \"asm/fn/enemyInformOthers.s\"");
+int enemyStoryPlayerAtPad(int extref) {
+    int i;
+    for (i = 0; i < lvnumplayers; i++) {
+        if (chrinfo[i].pad == padNumFromExtref(extref)) {
+            return 1;
+        }
+    }
+    return 0;
+}
+__asm__(".include \"asm/fn/enemyAIDefaultSpawnHandler1.s\"");
+void enemyAITombHandler1(void) {
+    if (story_state1 == 0) {
+        int i;
+        int found = 0;
+        for (i = 0; i < lvnumplayers; i++) {
+            if (chrinfo[i].unk1e4 != 0) {
+                found = 1;
+            }
+        }
+        if (found) {
+            if (curgameparms[19] == 2) {
+                doorOpen(6);
+                linkEnable(padGetLinkNum(1169, 1505));
+                doorOpen(1);
+                linkEnable(padGetLinkNum(1029, 1428));
+            }
+            story_state1 = 1;
+        }
+    }
+}
+
+void enemyAIChineseHandler1(void) {
+    if (story_state1 == 0) {
+        int i;
+        int found = 0;
+        for (i = 0; i < lvnumplayers; i++) {
+            if (chrinfo[i].unk1e4 != 0) {
+                found = 1;
+            }
+        }
+        if (found) {
+            if (curgameparms[19] == 0) {
+                bgPortalEnableFromRooms(30, 33);
+                doorUnlock(1);
+            }
+            if (curgameparms[19] == 1) {
+                bgPortalEnableFromRooms(36, 35);
+                doorUnlock(2);
+            }
+            story_state1 = 1;
+        }
+    }
+}
+void enemyAIMansionHandler1(void) {
+    if ((unsigned int)(curgameparms[19] - 1) < 2) {
+        if (story_state1 != 1) {
+            if (story_state1 < 2) {
+                if (story_state1 == 0 && totactivespawnedchars >= 2) {
+                    story_state1 = 1;
+                }
+            }
+        } else {
+            if (totactivespawnedchars < 2) {
+                story_state1 = 2;
+                doorOpen(14);
+                if (updateframesi > 0) {
+                    soundStart(43, 0);
+                }
+            }
+        }
+    }
+}
+void enemyAIDocksHandler1(void) {
+}
+
+__asm__(".include \"asm/fn/enemyAIScifiHandler1.s\"");
+void enemyAIVillageHandler1(void) {
+    if (story_state1 == 0) {
+        int i;
+        int found = 0;
+        for (i = 0; i < lvnumplayers; i++) {
+            if (chrinfo[i].unk1e4 != 0) {
+                found = 1;
+            }
+        }
+        if (found) {
+            bgPortalEnableFromRooms(18, 21);
+            doorOpen(1);
+            linkEnable(padGetLinkNum(1324, 1127));
+            story_state1 = 1;
+        }
+    }
+}
+__asm__(".include \"asm/fn/enemyAILaunchHandler1.s\"");
+__asm__(".include \"asm/fn/enemyFiredAt.s\"");
+void enemyDeleteNPC(Enemy *e) {
+    EnemyChr *chr = e->chr;
+    EnemyProp *prop;
+    EnemyGroup *group;
+    chr->unka9c = 0;
+    prop = chr->prop;
+    prop->flags = (prop->flags & ~0x21) | 0x80;
+    chrClearGuns(chr);
+    chr->pad = -1;
+    group = chr->group;
+    if (group != 0) {
+        chr->group = 0;
+        totactivespawnedchars--;
+        group->count--;
+    }
+}
+__asm__(".include \"asm/fn/enemyCreateNPC.s\"");
+__asm__(".include \"asm/fn/debugPrintStateInfo.s\"");
+__asm__(".include \"asm/fn/enemyAIFutureLastStandHandler.s\"");
+void aiEndTick(void) {
+}
+
+__asm__(".include \"asm/fn/enemyPreCalcEnemyRoutes.s\"");
+void enemyCheckAllRoutes(void) {
+}
+
+void enemyAddToExplosionList(void) {
+}
+
+void enemyRemoveFromExplosionList(void) {
+}
+
+__asm__(".include \"asm/fn/enemyExplosionNearby.s\"");
+__asm__(".include \"asm/fn/playerCampingDetection.s\"");
+int campingPad(int pad) {
+    int i, j;
+    for (i = 0; i < lvnumplayers; i++) {
+        if (players[i].camptimer > 4.0f) {
+            for (j = 0; j < players[i].numrooms; j++) {
+                if (players[i].rooms[j] == levelpads[pad].hall) {
+                    return 1;
+                }
+            }
+        }
+    }
+    return 0;
+}
+int enemyRoomDrawn(int room) {
+    int i, j;
+    for (i = 0; i < lvnumplayers; i++) {
+        for (j = 0; j < players[i].numrooms; j++) {
+            if (players[i].rooms[j] == room) {
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+EnemySpawn *enemyGetPadProp(int pad) {
+    int i;
+    for (i = 0; i < numPickupDrops; i++) {
+        if (dropspawn[i].unk0 == pad) {
+            return &dropspawn[i];
+        }
+    }
+    return 0;
+}
+__asm__(".include \"asm/fn/checkCoopTarget.s\"");
+
+__asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");

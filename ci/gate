@@ -1,0 +1,8 @@
+# The gate (`sh ci/gate`, run before every send). The tree check refuses game bytes; with a dump on the box the
+# whole program is built and checked against its SHA256.
+set -eu
+cd "$(dirname "$0")/.."
+make check CHECK=tree
+if [ -n "${TS_DUMP:-}" ] || ls roms/* >/dev/null 2>&1; then
+    make check
+fi

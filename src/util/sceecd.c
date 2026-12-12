@@ -1,0 +1,77 @@
+/* TimeSplitters (USA) v2.00, util/sceecd.c. */
+typedef struct {
+	unsigned char trycount;
+	unsigned char spindlctrl;
+	unsigned char datapattern;
+	unsigned char pad;
+} sceCdRMode;
+
+unsigned char loadbuf[0x5800] __attribute__((section(".data"))) = {0};
+static int readrootdir __attribute__((section(".sdata"))) = 0;
+sceCdRMode CDmode __attribute__((section(".sdata"))) = {0};
+
+int makeInt(int sector, int offset);
+void cd_read(long long sectors, long long lsn, void *buf);
+extern int sceCdRead(unsigned int lsn, unsigned int sectors, void *buf, sceCdRMode *mode);
+extern int sceCdSync(int mode);
+
+void cd_read(long long sectors, long long lsn, void *buf)
+{
+	CDmode.trycount = 20;
+	CDmode.spindlctrl = 1;
+	CDmode.datapattern = 0;
+	sceCdRead((int)lsn, (int)sectors, buf, &CDmode);
+	sceCdSync(0);
+}
+
+void GetRootDirDetails(int *lba, int *sectors)
+{
+	if (!readrootdir) {
+		cd_read(11, 16, loadbuf);
+		readrootdir = 1;
+	}
+	*lba = makeInt(16, 158);
+	*sectors = makeInt(16, 166) / 2048;
+}
+
+extern int IsFileInDir(int *lba, int *sectors, const char *name);
+
+int SCEECdSearchFile(int result[2], const char *path)
+{
+	char component[16];
+	int lba, sectors;
+	int depth;
+
+	if (*path != '\\') {
+		return 0;
+	}
+	GetRootDirDetails(&lba, &sectors);
+	for (depth = 0; depth < 8; depth++) {
+		char *end;
+		int bytes;
+		component[0] = 0;
+		path++;
+		end = component;
+		while (*path != '\\' && *path != '\0') {
+			*end++ = *path++;
+		}
+		*end = 0;
+		if (*path == '\0') {
+			bytes = IsFileInDir(&lba, &sectors, component);
+			if (bytes) {
+				result[1] = bytes;
+				result[0] = lba;
+				return 1;
+			}
+			return -1;
+		}
+		if (!IsFileInDir(&lba, &sectors, component)) {
+			return -2;
+		}
+	}
+	return -3;
+}
+__asm__(".include \"asm/fn/IsFileInDir.s\"");
+__asm__(".include \"asm/fn/makeInt.s\"");
+__asm__(".pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection");
+__asm__(".pushsection .sdata,\"aw\",@progbits\n\t.p2align 3\n\t.popsection");

@@ -1,0 +1,466 @@
+/* TimeSplitters (USA) v2.00, player/player.c. */
+
+extern int autoaimskipframes;
+extern int nexttestfrom;
+extern int nexttestto;
+
+void *memAlloc(int size, int flags);
+void *memset(void *dst, int c, unsigned int n);
+void *memcpy(void *dst, const void *src, unsigned int n);
+void propDelete(void *prop);
+void playerRestart(void);
+
+__asm__(".include \"asm/data/player/player.c.0/data.s\"");
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/player/player.c.0/rodata.0000_00a8.s\"");
+__asm__(
+    "\t.pushsection .rodata,\"a\",@progbits\n"
+    "\t.globl playerDeathFormat\n"
+    "playerDeathFormat:\n"
+    "\t.popsection\n"
+);
+__asm__(".include \"asm/data/player/player.c.0/rodata.00a8_0108.s\"");
+#else
+__asm__(".include \"asm/data/player/player.c.0/rodata.s\"");
+__asm__(".globl playerDeathFormat\n.set playerDeathFormat, playeranim - 8");
+#endif
+__asm__(".include \"asm/data/player/player.c.0/lit4.s\"");
+__asm__(".include \"asm/data/player/player.c.0/sdata.s\"");
+#ifndef VERSION_US_1_1
+__asm__(".include \"asm/data/player/player.c.0/sbss.s\"");
+#endif
+__asm__(".include \"asm/data/player/player.c.0/bss.s\"");
+
+void playerprintpos(void) {
+}
+
+typedef struct {
+    int index;
+    int x1;
+    int y1;
+    int x2;
+    int y2;
+} PlayerWin;
+
+typedef struct {
+    unsigned char pad0[48];
+    int *chrs;
+    int pad34;
+    int startgun;
+} PlayerChallengeSetup;
+
+typedef struct {
+    unsigned char pad0[260];
+    int combo;
+    unsigned char pad108[224];
+    int combos[33];
+} PlayerStartGunChr;
+
+typedef struct {
+    unsigned char pad0[352];
+    PlayerStartGunChr *chr;
+} PlayerStartGunProp;
+
+typedef struct {
+    unsigned char pad0[384];
+    PlayerStartGunProp *prop;
+} PlayerStartGun;
+
+typedef struct {
+    unsigned char pad0[116];
+    int chr;
+    unsigned char pad78[2936 - 120];
+} PlayerSignon;
+
+extern int lvnumplayers;
+extern int curgameparms[];
+extern PlayerSignon *signonarray;
+
+int ilinkGetNumLocalPlayers(void);
+int lvGetSkyPropNum(void);
+void propAddPreLoad(int prop);
+PlayerChallengeSetup *challengeGetSetup(void);
+int signonGet(int idx);
+void chrPreload(int chr, int head);
+int *lvGetGunComboNums(void);
+void gunSetAmmoToMax(PlayerStartGunChr *chr, int combo);
+
+void playerSetWindow(PlayerWin *w) {
+#ifdef VERSION_EU
+    const int h = 255;
+    const int hmid1 = 127;
+    const int hmid2 = 129;
+#else
+    const int h = 223;
+    const int hmid1 = 111;
+    const int hmid2 = 113;
+#endif
+    switch (ilinkGetNumLocalPlayers()) {
+        case 1:
+            w->x1 = 0;
+            w->y1 = 0;
+            w->x2 = 639;
+            w->y2 = h;
+            break;
+        case 2:
+            w->x1 = 0;
+            w->y1 = (w->index & 1) ? hmid2 : 0;
+            w->x2 = 639;
+            w->y2 = (w->index & 1) ? h : hmid1;
+            break;
+        case 3:
+        case 4:
+            w->x1 = (w->index & 1) ? 322 : 0;
+            w->y1 = (w->index & 2) ? hmid2 : 0;
+            w->x2 = (w->index & 1) ? 639 : 317;
+            w->y2 = (w->index & 2) ? h : hmid1;
+            break;
+    }
+}
+
+void playerSetStartGun(PlayerStartGun *p) {
+    PlayerStartGunChr *chr = p->prop->chr;
+    int combo = 0;
+    if (curgameparms[20] & 0x20) {
+        combo = challengeGetSetup()->startgun;
+    } else if (curgameparms[20] & 0x200) {
+        int g = lvGetGunComboNums()[0];
+        combo = 1;
+        if (g >= 1) {
+            combo = g;
+        }
+    }
+    if ((unsigned int)(combo - 1) < 32) {
+        chr->combos[combo] = 1;
+        chr->combo = combo;
+        gunSetAmmoToMax(chr, combo);
+    }
+}
+__asm__(".include \"asm/fn/playerSetStartPos.s\"");
+
+void playerPreload(void) {
+    int sky = lvGetSkyPropNum();
+    int i;
+    if (sky >= 0) {
+        propAddPreLoad(sky);
+    }
+    for (i = 0; i < lvnumplayers; i++) {
+        int chr;
+        if (curgameparms[20] & 0x2000) {
+            chr = 0;
+        } else if (curgameparms[20] & 0x20) {
+            chr = challengeGetSetup()->chrs[0];
+        } else {
+            chr = signonarray[signonGet(i)].chr;
+        }
+        chrPreload(chr, chr);
+    }
+    propAddPreLoad(427);
+    propAddPreLoad(428);
+    propAddPreLoad(429);
+    propAddPreLoad(430);
+}
+__asm__(".include \"asm/fn/playerSetControls.s\"");
+typedef struct {
+    unsigned char pad0[292];
+    int unk124;
+    unsigned char pad128[340 - 296];
+    int unk154;
+    unsigned char pad158[820 - 344];
+    void *unk334;
+    unsigned char pad338[1820 - 824];
+} PlayerPos;
+
+extern PlayerPos *players;
+extern int lvnumplayers;
+void playerSetStartPos(void *p);
+
+__asm__(".include \"asm/fn/playerRestart.s\"");
+void playerReset(void) {
+    int i;
+    players = memAlloc((lvnumplayers * 1820 + 15) & 0xfffffff0, 1);
+    for (i = 0; i < lvnumplayers; i++) {
+        PlayerPos *p = &players[i];
+        p->unk334 = memAlloc(1296, 1);
+    }
+    playerRestart();
+}
+typedef struct {
+    unsigned char pad0[260];
+    int combo;
+    unsigned char pad108[8];
+    int leftclip[15];
+    unsigned char pad140[48];
+    int rightclip[15];
+} PlayerClearChr;
+
+typedef struct {
+    unsigned char pad0[352];
+    PlayerClearChr *chr;
+} PlayerClearProp;
+
+typedef struct {
+    unsigned char pad0[384];
+    PlayerClearProp *prop;
+    unsigned char pad184[20];
+    int leftstate;
+    unsigned char pad19c[8];
+    void *leftgun;
+    unsigned char pad1a8[124];
+    void *leftsub1;
+    void *leftsub2;
+    unsigned char pad22c[44];
+    int rightstate;
+    unsigned char pad25c[8];
+    void *rightgun;
+    unsigned char pad268[124];
+    void *rightsub1;
+    void *rightsub2;
+} PlayerClear;
+
+void playerClearGuns(PlayerPos *player) {
+    PlayerClear *p = (PlayerClear *)player;
+    PlayerClearChr *chr = p->prop->chr;
+    if (p->leftgun != 0) {
+        if (p->leftsub1 != 0) {
+            propDelete(p->leftsub1);
+            p->leftsub1 = 0;
+        }
+        if (p->leftsub2 != 0) {
+            propDelete(p->leftsub2);
+            p->leftsub2 = 0;
+        }
+        propDelete(p->leftgun);
+        p->leftgun = 0;
+    }
+    if (p->rightgun != 0) {
+        if (p->rightsub1 != 0) {
+            propDelete(p->rightsub1);
+            p->rightsub1 = 0;
+        }
+        if (p->rightsub2 != 0) {
+            propDelete(p->rightsub2);
+            p->rightsub2 = 0;
+        }
+        propDelete(p->rightgun);
+        p->rightgun = 0;
+    }
+    p->rightstate = 0;
+    p->leftstate = 0;
+    chr->combo = 0;
+    memset(chr->leftclip, 0, sizeof(chr->leftclip));
+    memset(chr->rightclip, 0, sizeof(chr->rightclip));
+}
+
+void playerDirtyPosReset(void) {
+    int i;
+    for (i = 0; i < lvnumplayers; i++) {
+        PlayerPos *p = &players[i];
+        playerSetStartPos(p);
+        p->unk124 = 1;
+        p->unk154 = 1;
+    }
+}
+__asm__(".include \"asm/fn/playerRespawn.s\"");
+typedef struct PlayerDieProp PlayerDieProp;
+
+typedef struct {
+    int index;
+    unsigned char pad4[12];
+    const char *name;
+    unsigned char pad14[236];
+    PlayerDieProp *killer;
+    unsigned char pad104[2708 - 260];
+    int deathFlags;
+    unsigned char pada98[4520 - 2712];
+    void *spawnfx;
+} PlayerDieChr;
+
+struct PlayerDieProp {
+    unsigned char pad0[8];
+    int type;
+    unsigned char padc[20];
+    void *object;
+    unsigned char pad24[316];
+    PlayerDieChr *chr;
+};
+
+typedef struct {
+    int index;
+    unsigned char pad4[16];
+    int flags;
+    unsigned char pad18[272];
+    int unk128;
+    unsigned char pad12c[84];
+    PlayerDieProp *prop;
+} PlayerDie;
+
+extern const char playerDeathFormat[];
+#ifndef VERSION_US_1_1
+extern int cur_language;
+extern const char **languages[];
+#endif
+char *vafmt(const char *format, ...);
+void playerMessage(PlayerWin *player, const unsigned char *message);
+void hudMessage(int player, const char *message);
+
+void playerDeathMessage(PlayerDie *player) {
+    PlayerDieChr *victim = player->prop->chr;
+    PlayerDieProp *killer = victim->killer;
+
+    if (killer != 0 && killer->type == 8) {
+        PlayerDieChr *attacker = killer->chr;
+        if (attacker->index != victim->index) {
+#ifdef VERSION_US_1_1
+            char *message = vafmt(playerDeathFormat, attacker->name);
+#else
+            char *message = vafmt(playerDeathFormat, languages[cur_language][1141], attacker->name);
+#endif
+            playerMessage((PlayerWin *)player, (const unsigned char *)message);
+        } else {
+            playerMessage((PlayerWin *)player, 0);
+        }
+        hudMessage(player->prop->chr->index, 0);
+    }
+}
+
+void specialfxFreePtr(void *p);
+void StatsKillMade(PlayerDieChr *killer, PlayerDieChr *victim);
+void playerOnGroundDie(PlayerDie *p, int a1, int a2, int a3, int a4, int a5);
+
+void playerDie(PlayerDie *p, PlayerDieProp *killer, int a1, int a2, int a3, int a4, int a5) {
+    PlayerDieChr *chr = p->prop->chr;
+    if (chr->spawnfx != 0) {
+        specialfxFreePtr(chr->spawnfx);
+        chr->spawnfx = 0;
+    }
+    StatsKillMade((killer != 0 && killer->type == 8) ? killer->chr : 0, p->prop->chr);
+    if (p->unk128 != 2) {
+        playerOnGroundDie(p, a1, a2, a3, a4, a5);
+    }
+}
+void obInstResetOverride(void *object);
+void chrSelectDeathAnim(PlayerDieProp *prop, int a1, int a2, int a3, int a4, int a5);
+void chrClearGuns(PlayerDieChr *chr);
+void camSetMode(int mode);
+void ingamemenuStart(int player);
+
+void playerOnGroundDie(PlayerDie *p, int a1, int a2, int a3, int a4, int a5) {
+    p->unk128 = 4;
+    p->flags &= ~0x20;
+    obInstResetOverride(p->prop->object);
+    chrSelectDeathAnim(p->prop, a1, a2, a3, a4, a5);
+    p->prop->chr->deathFlags = 0x20;
+    playerDeathMessage(p);
+    chrClearGuns(p->prop->chr);
+    playerClearGuns((PlayerPos *)p);
+    camSetMode(7);
+    if (curgameparms[18] == 7) {
+        ingamemenuStart(p->index);
+    }
+}
+typedef struct {
+    char message[256];
+    unsigned char pad100[16];
+    int messageTimer;
+    unsigned char pad114[76];
+} PlayerHud;
+
+extern PlayerHud hudparms[];
+
+void playerMessage(PlayerWin *player, const unsigned char *message) {
+    if (message == 0) {
+        (player->index + hudparms)->messageTimer = 0;
+    } else {
+        int length = 0;
+        while (message[length] != '\0') {
+            length++;
+        }
+        memcpy(hudparms[player->index].message, message, length > 255 ? 256 : length + 1);
+        hudparms[player->index].message[255] = '\0';
+#ifdef VERSION_EU
+        hudparms[player->index].messageTimer = 150;
+#else
+        hudparms[player->index].messageTimer = 180;
+#endif
+    }
+}
+void playerAutoAimRestart(void) {
+#ifndef VERSION_US_1_1
+    autoaimskipframes = 0;
+#endif
+    nexttestfrom = 0;
+    nexttestto = 0;
+}
+__asm__(".include \"asm/fn/playerAutoAimCalc.s\"");
+__asm__(".include \"asm/fn/playerAutoAimTick.s\"");
+__asm__(".include \"asm/fn/playerDeathView.s\"");
+__asm__(".include \"asm/fn/playerTick.s\"");
+void playerFrustrumGfx(void) {
+}
+
+void playerHitPosGfx(void) {
+}
+
+typedef struct {
+    unsigned char pad0[80];
+    float x;
+    float y;
+    unsigned char pad58[344 - 88];
+    int animslot;
+} TestProp;
+
+typedef struct {
+    int pad;
+    unsigned char pad4[32];
+    int but1;
+    int but2;
+    unsigned char pad2c[276 - 44];
+    float val;
+    unsigned char pad118[384 - 280];
+    TestProp *prop;
+} TestPlayer;
+
+extern TestPlayer *currentplayer;
+extern int playanim;
+int joyNewBut(int pad);
+int curAnim(TestProp *p, int anim);
+void setAnim(TestProp *p, int anim, float f1, float f2);
+
+void testanims(void) {
+    TestProp *p = currentplayer->prop;
+    if (joyNewBut(currentplayer->pad) & currentplayer->but1) {
+        playanim++;
+        if (playanim >= 443) {
+            playanim = 223;
+        }
+    }
+    if (joyNewBut(currentplayer->pad) & currentplayer->but2) {
+        p->animslot++;
+        if (p->animslot >= 10) {
+            p->animslot = 0;
+        }
+    }
+    if (!curAnim(p, playanim)) {
+        setAnim(p, playanim, 0.0f, 1.0f);
+    }
+    p->x = currentplayer->val;
+    p->y = currentplayer->val;
+}
+__asm__(".include \"asm/fn/playerselectanim.s\"");
+void playerEnd(void) {
+}
+
+float anglediff(float a, float b) {
+    float d = b - a;
+    if (d < -180.0f) {
+        return d + 360.0f;
+    }
+    if (d > 180.0f) {
+        return d - 360.0f;
+    }
+    return d;
+}
+__asm__(".include \"asm/fn/debugtesthits.s\"");
+
+__asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");

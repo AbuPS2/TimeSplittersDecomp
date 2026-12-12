@@ -1,0 +1,319 @@
+/* TimeSplitters (USA) v2.00, anim/anim.c. */
+
+typedef struct {
+    int unk0;
+    int frameCount;
+    int unk8;
+    int prop;
+} AnimEntry;
+
+typedef struct {
+    int unk0[3];
+    int mode;
+} AnimCurUnk58;
+
+typedef struct {
+    unsigned char pad0[88];
+    AnimCurUnk58 *unk58;
+    int pad5c;
+    int slot1;
+    unsigned char pad64[40];
+    float speed;
+    unsigned char pad90[8];
+    int complete0;
+    int unk9c;
+    int flag;
+    unsigned char padA4[52];
+    int complete1;
+} CurAnim;
+
+typedef struct {
+    int pad0[2];
+    int unk8;
+} AnimChrSub;
+
+typedef struct {
+    unsigned char pad0[32];
+    CurAnim *cur;
+    unsigned char pad24[308];
+    int unk158;
+    int unk15c;
+    AnimChrSub *sub;
+} AnimChr;
+
+typedef struct {
+    void *p0;
+    void *p4;
+    int flag;
+    int idx;
+    int arg;
+} Skeleton;
+
+extern void *animMTXarray;
+extern int animMTX_stackpos;
+extern int animMTX_offset;
+extern float animMTX[][16];
+extern AnimEntry *pAnimations[];
+extern Skeleton skeletons[];
+
+extern int *currentplayer;
+void *memAlloc(int size, int align);
+void anim_SetModelview(void *mtx, int mode);
+void sceVu0UnitMatrix(float *m);
+
+__asm__(".include \"asm/data/anim/anim.c.0/data.s\"");
+__asm__(".include \"asm/data/anim/anim.c.0/rodata.s\"");
+#ifdef VERSION_EU
+__asm__(".include \"asm/data/anim/anim.c.0/lit4.0000_0028.s\"");
+#else
+__asm__(".include \"asm/data/anim/anim.c.0/lit4.0000_0020.s\"");
+#endif
+__asm__(".include \"asm/data/anim/anim.c.0/sdata.s\"");
+__asm__(".include \"asm/data/anim/anim.c.0/sbss.s\"");
+__asm__(".include \"asm/data/anim/anim.c.0/bss.s\"");
+
+typedef struct {
+    unsigned char pad0[8];
+    int unk8;
+} AnimUpdateChr;
+
+typedef struct {
+    int unk0;
+    int id;
+    int type;
+    unsigned char padc[340];
+    AnimUpdateChr *chr;
+} AnimUpdateProp;
+
+typedef struct {
+    int unk0;
+    int numparts;
+} AnimUpdateModel;
+
+typedef struct {
+    AnimUpdateModel *model;
+    float (*mtx)[16];
+    unsigned char pad8[88];
+    int unk60;
+    unsigned char pad64[144];
+    AnimUpdateProp *prop;
+} AnimUpdateOb;
+
+void calMatrices(AnimUpdateOb *ob);
+
+void animUpdate(AnimUpdateOb *ob) {
+    AnimUpdateProp *p;
+    int type;
+    int i;
+    if (ob->model == 0 || currentplayer[441] == 0 || ob->model->numparts == 0) {
+        return;
+    }
+    p = ob->prop;
+    type = p->type;
+    if ((type == 8 && p->chr->unk8 != 3) || (type == 16 && p->id < 80) ||
+        (type == 4096 && p->id < 80)) {
+        if (ob->mtx != 0) {
+            calMatrices(ob);
+            return;
+        }
+    }
+    if (ob->unk60 == 1) {
+        return;
+    }
+    for (i = 0; i < ob->model->numparts; i++) {
+        sceVu0UnitMatrix(ob->mtx[i]);
+    }
+}
+__asm__(".include \"asm/fn/calMatrices.s\"");
+__asm__(".include \"asm/fn/calPropMatrices.s\"");
+__asm__(".include \"asm/fn/loadAnimation.s\"");
+void setAnimProp(int idx, int prop) {
+    pAnimations[idx]->prop = prop;
+}
+
+AnimEntry *getAnimation(int idx) {
+    return pAnimations[idx];
+}
+typedef struct {
+    signed char type;
+    signed char mtxidx;
+    signed char pad2;
+    signed char child;
+    signed char next;
+    signed char pad5[75];
+} CalPart;
+
+typedef struct {
+    int numparts;
+} CalModel;
+
+typedef struct {
+    CalModel *model;
+} CalOb;
+
+void sceVu0MulMatrix(float *dst, float *m1, float *m2);
+
+void calGlobalMatrices(CalOb *ob, float (*mtx)[16], int idx, int parent) {
+    CalModel *model = ob->model;
+    CalPart *parts = (CalPart *)((unsigned char *)model - model->numparts * 80);
+    CalPart *p = &parts[idx];
+    int origparent = parent;
+    if (p->type == 0) {
+        if (parent >= 0) {
+            CalPart *par = &parts[parent];
+            sceVu0MulMatrix(mtx[p->mtxidx], mtx[par->mtxidx], mtx[p->mtxidx]);
+        }
+        parent = idx;
+    }
+    if (p->child >= 0 && p->type != 3) {
+        calGlobalMatrices(ob, mtx, p->child, parent);
+    }
+    if (p->next >= 0) {
+        calGlobalMatrices(ob, mtx, p->next, origparent);
+    }
+}
+void sceVu0CopyMatrix(float *dst, float *src);
+__asm__(".include \"asm/fn/calDoubleFillets.s\"");
+__asm__(".include \"asm/fn/calDoubleFilletTrans.s\"");
+__asm__(".include \"asm/fn/getKeyFrames.s\"");
+__asm__(".include \"asm/fn/setAnim.s\"");
+__asm__(".include \"asm/fn/extractAnimData.s\"");
+__asm__(".include \"asm/fn/extractAnimRoot.s\"");
+__asm__(".include \"asm/fn/extractAnimRootData.s\"");
+void anim_LoadMatrix(int idx) {
+    anim_SetModelview((char *)animMTXarray + (idx << 6), 2);
+}
+
+void anim_SetMatrixArray(void *arr) {
+    animMTXarray = arr;
+}
+
+void anim_SetModelview(void *mtx, int mode) {
+    int pos = animMTX_stackpos;
+    if (mode & 2) {
+        if (mode & 1) {
+            sceVu0MulMatrix(animMTX[pos + 1], animMTX[pos], (float *)mtx);
+            animMTX_offset = 0;
+            animMTX_stackpos++;
+        } else {
+            sceVu0MulMatrix(animMTX[pos + 1], animMTX[pos], (float *)mtx);
+            animMTX_offset = 1;
+        }
+    } else {
+        if (mode & 1) {
+            sceVu0CopyMatrix(animMTX[pos + 1], (float *)mtx);
+            animMTX_offset = 0;
+            animMTX_stackpos++;
+        } else {
+            sceVu0CopyMatrix(animMTX[pos], (float *)mtx);
+        }
+    }
+}
+void anim_PopModelview(void) {
+    animMTX_stackpos--;
+    animMTX_offset = 0;
+}
+
+float *anim_GetModelview(void) {
+    return animMTX[animMTX_stackpos + animMTX_offset];
+}
+int curAnim(AnimChr *a, int slot) {
+    if (a->sub != 0 && a->sub->unk8 == 0) {
+        if ((unsigned int)(slot - 3) < 11 || (unsigned int)(slot - 113) < 11) {
+            slot += a->unk158 * 11;
+        }
+    }
+    if ((unsigned int)(slot - 443) < 32) {
+        if (a->cur->unk58->mode == 1) {
+            slot += 38;
+        }
+    }
+    if (a->cur->slot1 == slot || a->cur->flag == slot) {
+        return 1;
+    }
+    return 0;
+}
+#ifndef VERSION_US_1_1
+__asm__(".include \"asm/fn/curAnimBases.s\"");
+#endif
+int curAnimSlot1(AnimChr *a, int slot) {
+    if (a->sub->unk8 == 0) {
+        if ((unsigned int)(slot - 3) < 11 || (unsigned int)(slot - 113) < 11) {
+            slot += a->unk158 * 11;
+        }
+    }
+    if ((unsigned int)(slot - 443) < 32) {
+        if (a->cur->unk58->mode == 1) {
+            slot += 38;
+        }
+    }
+    return a->cur->slot1 == slot;
+}
+
+int curAnimSlot2(AnimChr *a, int slot) {
+    if (a->sub->unk8 == 0) {
+        if ((unsigned int)(slot - 3) < 11 || (unsigned int)(slot - 113) < 11) {
+            slot += a->unk158 * 11;
+        }
+    }
+    if ((unsigned int)(slot - 443) < 32) {
+        if (a->cur->unk58->mode == 1) {
+            slot += 38;
+        }
+    }
+    return a->cur->flag == slot;
+}
+int curAnimComplete(CurAnim *a) {
+    if (!a->flag) {
+        return a->complete0;
+    }
+    return a->complete1;
+}
+void curAnimSpeed(CurAnim *a, float speed) {
+    if (a->speed < 0.0f) {
+        a->speed = 0.0f;
+    }
+    a->speed = speed;
+}
+typedef struct {
+    unsigned char pad[200];
+    float hitReactTime;
+} AnimHitReact;
+
+void animHitReact(AnimHitReact *anim) {
+    anim->hitReactTime = 0.3f;
+}
+#ifdef VERSION_EU
+__asm__(".include \"asm/data/anim/anim.c.0/lit4.002c_0048.s\"");
+#else
+__asm__(".include \"asm/data/anim/anim.c.0/lit4.0024_0040.s\"");
+#endif
+__asm__(".include \"asm/fn/animHitReactUpdate.s\"");
+void loadSkeleton(int idx, int arg) {
+    Skeleton *s = &skeletons[idx];
+    s->p0 = memAlloc(1152, 2);
+    s->p4 = memAlloc(512, 2);
+    s->flag = 1;
+    s->idx = idx;
+    s->arg = arg;
+}
+void animRestart(void) {
+}
+
+__asm__(".include \"asm/fn/animReset.s\"");
+__asm__(".include \"asm/fn/animMake.s\"");
+void extractAnimData(void *object, AnimEntry *animation, int firstFrame,
+                     int lastFrame, float *output, float fraction);
+
+void animTest(void *object) {
+    float output[7];
+    int index;
+
+    for (index = 3; index < 715; index++) {
+        AnimEntry *animation = pAnimations[index];
+        if (index == 565 || index == 586 || index == 607 || (unsigned int)(index - 498) < 15) {
+            continue;
+        }
+        extractAnimData(object, animation, 0, animation->frameCount - 1, output, 1.0f);
+    }
+}
