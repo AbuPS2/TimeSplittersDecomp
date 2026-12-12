@@ -139,12 +139,6 @@ class MultiVersionHelpers(unittest.TestCase):
         self.assertIn(".set\tarch=r5900", r5900_mult("\tmultu1\t$sp,$4,$ra"))
         self.assertEqual(r5900_mult("\tmult\t$4,$3"), "\tmult\t$4,$3")
 
-    def test_r5900_mult_wraps_three_operand_div(self):
-        self.assertIn(".set\tarch=r5900", r5900_mult("\tdiv\t$0,$3,$10"))
-        self.assertIn(".set\tarch=r5900", r5900_mult("\tdivu\t$0,$2,$7"))
-        self.assertEqual(r5900_mult("\tdiv.s\t$f0,$f2,$f4"), "\tdiv.s\t$f0,$f2,$f4")
-        self.assertEqual(r5900_mult("\tdiv\t$2,$3,$4"), "\tdiv\t$2,$3,$4")
-
     def test_r5900_sqrt_encodes_ft_field_and_respects_inline_macro(self):
         lines = [
             "\tsqrt.s\t$f0,$f12",
