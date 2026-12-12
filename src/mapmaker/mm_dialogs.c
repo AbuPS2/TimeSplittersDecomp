@@ -10,8 +10,14 @@ typedef struct {
     int mouse_y;
 } DialogFrontState;
 
+/* The cursor kind: mmDrawCursor switches over 17 of them (0 to 16). It is an enum, not an int: in
+   mmPushCursorPos and mmPopCursorPos the program moves the type loads and stores across the int stores
+   to front's mouse fields, which GCC 2.95 does only when the two types are in different alias sets. The
+   type and enumerator names are mine; nothing in the program names the kinds. */
+typedef enum { MMCURSOR_0 } MmCursorType;
+
 typedef struct {
-    int type;
+    MmCursorType type;
     int x;
     int y;
 } CursorPos;
@@ -39,6 +45,7 @@ extern unsigned int zoomdestframes;
 extern int firsttile;
 extern int curlightcol;
 extern int cursorstackpos;
+extern MmCursorType mmcursor;
 extern unsigned char lighttype;
 extern unsigned char lightphase;
 typedef struct {
@@ -89,8 +96,31 @@ void mmResetCursorPos(void) {
         cursorstack[i].y = front->mouse_y;
     }
 }
-__asm__(".include \"asm/fn/mmPushCursorPos.s\"");
-__asm__(".include \"asm/fn/mmPopCursorPos.s\"");
+void mmPushCursorPos(void) {
+    if (cursorstackpos < 10) {
+        cursorstack[cursorstackpos].x = front->mouse_x;
+        cursorstack[cursorstackpos].type = mmcursor;
+        cursorstack[cursorstackpos].y = front->mouse_y;
+        cursorstackpos++;
+        if (cursorstackpos < 10) {
+            front->mouse_x = cursorstack[cursorstackpos].x;
+            front->mouse_y = cursorstack[cursorstackpos].y;
+            mmcursor = cursorstack[cursorstackpos].type;
+        }
+    }
+}
+
+void mmPopCursorPos(void) {
+    if (cursorstackpos > 0) {
+        cursorstack[cursorstackpos].x = front->mouse_x;
+        cursorstack[cursorstackpos].type = mmcursor;
+        cursorstack[cursorstackpos].y = front->mouse_y;
+        cursorstackpos--;
+        front->mouse_x = cursorstack[cursorstackpos].x;
+        front->mouse_y = cursorstack[cursorstackpos].y;
+        mmcursor = cursorstack[cursorstackpos].type;
+    }
+}
 __asm__(".include \"asm/fn/mmDrawCursor.s\"");
 __asm__(".include \"asm/fn/zoomtilePreload.s\"");
 __asm__(".include \"asm/fn/zoomtileReset.s\"");
