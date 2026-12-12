@@ -231,7 +231,12 @@ def gp_rel_la(lines):
 def r5900_mult(line):
     """The three operand mult, multu, mult1 and multu1 and the pipe 1 div1, divu1, mflo1, mfhi1, mtlo1 and mthi1 of the R5900 need its architecture in the GNU assembler.
     Only that line is assembled for it, so no nop follows mtc1 and mflo. The Sony assembler writes break N in
-    the second code field."""
+    the second code field. The R5900 encodes sqrt.s with its source register in ft (bits 20:16), whereas GNU as places it in fs (bits 15:11)."""
+    m = re.match(r"^(\s*)sqrt\.s\s+\$f(\d+),\s*\$f(\d+)(?:\s*(#.*))?$", line)
+    if m:
+        fd, ft = int(m.group(2)), int(m.group(3))
+        if 0 <= fd <= 31 and 0 <= ft <= 31:
+            return "%s.word\t0x%08x" % (m.group(1), 0x46000004 | (ft << 16) | (fd << 6))
     if re.match(r"^\s*(mult|multu)1?\t\$\w+,\$\w+,\$\w+$", line) or re.match(
             r"^\s*(div|divu)1\t|^\s*(mflo|mfhi|mtlo|mthi)1\t|^\s*c\.\w+\.s\t", line):
         return "\t.set\tpush\n\t.set\tarch=r5900\n%s\n\t.set\tpop" % line

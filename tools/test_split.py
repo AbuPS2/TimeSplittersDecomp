@@ -139,6 +139,11 @@ class MultiVersionHelpers(unittest.TestCase):
         self.assertIn(".set\tarch=r5900", r5900_mult("\tmultu1\t$sp,$4,$ra"))
         self.assertEqual(r5900_mult("\tmult\t$4,$3"), "\tmult\t$4,$3")
 
+    def test_r5900_mult_encodes_sqrt_s_in_ft_field(self):
+        self.assertEqual(r5900_mult("\tsqrt.s\t$f0,$f12"), "\t.word\t0x460c0004")
+        self.assertEqual(r5900_mult("\tsqrt.s\t$f20,$f12"), "\t.word\t0x460c0504")
+        self.assertEqual(r5900_mult("\tsqrt.s\t$f4,$f12"), "\t.word\t0x460c0104")
+
     def test_gp_rel_la_rewrites_small_extern_to_addiu(self):
         lines = ["\t.extern foo, 4", "\t.section .sdata", "bar:", "\t.text", "\tla\t$4,foo", "\tla\t$6,bar", "\tla\t$5,big"]
         self.assertEqual(
