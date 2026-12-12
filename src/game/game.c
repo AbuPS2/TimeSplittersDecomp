@@ -183,8 +183,6 @@ char *gameGetTeamName(int team) {
                  languages[cur_language][teamNames[team].textid]);
 #endif
 }
-/* Use R5900 scheduling for the integer divides in this formatter. */
-__asm__(".set push\n.set arch=r5900");
 extern char bagTagTimeFormat[];
 
 #ifdef VERSION_US_1_1
@@ -216,8 +214,6 @@ char *gameFormatBagTagTime(int ticks) {
     }
     return vafmt(bagTagTimeFormat, minutes, seconds % 60, tenths);
 }
-
-__asm__(".set pop");
 
 __asm__(".include \"asm/fn/gameFormatTime.s\"");
 typedef struct {
