@@ -28,7 +28,19 @@ void mmClearTiles(void)
 	numtiles = 0;
 }
 
-__asm__(".include \"asm/fn/mmAllocTile.s\"");
+Tile *mmAllocTile(int w, int h, int d)
+{
+	int size = (w * h * d + 119) & 0xfffffffc;
+	Tile *t = (Tile *)(tilemem + tilemem_pos);
+	int i;
+	t->rows[0] = (unsigned char *)t + 116;
+	for (i = 1; i < d; i++) {
+		t->rows[i] = t->rows[i - 1] + w * h;
+	}
+	tilemem_pos += size;
+	return t;
+}
+
 __asm__(".include \"asm/fn/mmMakeTileRotations.s\"");
 __asm__(".include \"asm/fn/mmLoadTiles.s\"");
 __asm__(".pushsection .data,\"aw\",@progbits\n\t.p2align 3\n\t.popsection");
