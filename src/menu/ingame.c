@@ -24,7 +24,7 @@ typedef struct {
     u16 cur;
     u16 prev;
     u16 flags;
-    u16 padA;
+    u16 tabTimer;
     IgmItem *items[10];
     IgmItem *pending[10];
 } IgmParms;
@@ -37,6 +37,10 @@ typedef struct {
     int state;
     u8 pad1[1820 - 300];
 } IgmPlayer;
+
+typedef struct {
+    int values[19];
+} SavedControls;
 
 typedef struct {
     u16 preset;
@@ -64,12 +68,16 @@ extern int *front;
 extern GameParms curgameparms;
 typedef struct {
     int value;
-    u8 pad[36];
+    u8 pad[32];
+    int step;
 } GameVar;
 
 typedef struct {
     int x0, x1, xc, width, halfWidth;
     int y0, y1, yc;
+    u8 pad20[56];
+    int scaleShift;
+    int ywide;
 } IgmWindow;
 
 extern IgmWindow window;
@@ -152,7 +160,7 @@ void drawStoryNotCompleted(void);
 void ingamemenuExit(int a0);
 void challenge_pageGfx(void);
 void story_pageGfx(void);
-void main_pageGfx(void);
+void main_pageGfx(MenuPage *page);
 
 #ifdef VERSION_US_1_1
 __asm__(".include \"asm/data/menu/ingame.c.0/data.0000_0840.s\"");
@@ -174,7 +182,7 @@ PageDef story_page __asm__("story_page__0031f840") __attribute__((section(".data
 __asm__(".include \"asm/data/menu/ingame.c.0/data.08f0_0900.s\"");
 
 PageDef main_page __asm__("main_page__0031f860") __attribute__((section(".data"))) = {
-    (void (*)(void))main_pageTick, main_pageGfx, 0, 0
+    (void (*)(void))main_pageTick, (void (*)(void))main_pageGfx, 0, 0
 };
 #elif defined(VERSION_EU)
 __asm__(".include \"asm/data/menu/ingame.c.0/data.0000_0830.s\"");
@@ -196,7 +204,7 @@ PageDef story_page __asm__("story_page__0032ae70") __attribute__((section(".data
 __asm__(".include \"asm/data/menu/ingame.c.0/data.08e0_08f0.s\"");
 
 PageDef main_page __asm__("main_page__0032ae90") __attribute__((section(".data"))) = {
-    (void (*)(void))main_pageTick, main_pageGfx, 0, 0
+    (void (*)(void))main_pageTick, (void (*)(void))main_pageGfx, 0, 0
 };
 #else
 __asm__(".include \"asm/data/menu/ingame.c.0/data.0000_0830.s\"");
@@ -218,12 +226,15 @@ PageDef story_page __asm__("story_page__0032aaf0") __attribute__((section(".data
 __asm__(".include \"asm/data/menu/ingame.c.0/data.08e0_08f0.s\"");
 
 PageDef main_page __asm__("main_page__0032ab10") __attribute__((section(".data"))) = {
-    (void (*)(void))main_pageTick, main_pageGfx, 0, 0
+    (void (*)(void))main_pageTick, (void (*)(void))main_pageGfx, 0, 0
 };
 #endif
 
 #ifdef VERSION_US_1_1
 __asm__(".include \"asm/data/menu/ingame.c.0/rodata.0000_01f0.s\"");
+#endif
+#ifdef VERSION_US_1_1
+__asm__(".pushsection .sdata,\"aw\"\n.set igmQuitText, . + 0x140\n.popsection");
 #endif
 __asm__(".include \"asm/data/menu/ingame.c.0/sdata.s\"");
 #if !defined(VERSION_US_1_1) && !defined(VERSION_EU)
@@ -232,7 +243,40 @@ __asm__(".include \"asm/data/menu/ingame.c.0/sdata.p1.s\"");
 __asm__(".include \"asm/data/menu/ingame.c.0/sbss.s\"");
 __asm__(".include \"asm/data/menu/ingame.c.0/bss.s\"");
 
-__asm__(".include \"asm/fn/topmenuTick.s\"");
+extern unsigned int tickframesi;
+
+void topmenuTick(MenuPage *page) {
+    IgmParms *menu = &igmparms[*currentplayer];
+    int tab = menu->cur;
+    int previous;
+
+    menu->tabTimer += (u16)tickframesi;
+    if (joyNewBut(*currentplayer) & 0x8000) {
+        menu->tabTimer = 0;
+        previous = menu->cur;
+        do {
+            if (--tab < 0) {
+                tab = 9;
+            }
+        } while (((int)menu->unk0 >> tab) & 1);
+        ((IgmFront *)front)->joyflags &= ~0x10;
+    } else if (joyNewBut(*currentplayer) & 0x2000) {
+        menu->tabTimer = 0;
+        previous = menu->cur;
+        do {
+            if (++tab >= 10) {
+                tab = 0;
+            }
+        } while (((int)menu->unk0 >> tab) & 1);
+        ((IgmFront *)front)->joyflags &= ~0x20;
+    } else {
+        previous = menu->cur;
+    }
+    if (previous != tab) {
+        soundStart(140, 0);
+        menu->cur = tab;
+    }
+}
 __asm__(".include \"asm/fn/topmenuGfx.s\"");
 void inPage(int player, IgmItem *item) {
     IgmParms *p = &igmparms[player];
@@ -345,7 +389,37 @@ void setup_pageGfx(void) {
     setup_vars();
 }
 
-__asm__(".include \"asm/fn/setup_pageTick.s\"");
+typedef struct {
+    int count;
+    u16 scale;
+    u8 pad6[10];
+} SetupMenu;
+
+extern SetupMenu setup_menu;
+extern IgmItem setupcontrols_page[];
+extern SavedControls savecustomcontrols[];
+
+void setup_pageTick(MenuPage *page) {
+    int *fields = (int *)page;
+    int step;
+
+    setup_vars();
+    if ((joyNewBut(*currentplayer) & 0x40) && page->title == 1 && gv_config.value == 0) {
+        inPage(*currentplayer, setupcontrols_page);
+        savecustomcontrols[*currentplayer] = *(SavedControls *)(((IgmPlayer *)currentplayer)->controls + 2);
+    }
+    setup_menu.scale = (window.width >= 500 ? 128 : 24) << window.scaleShift;
+    if (ilinkGetNumLocalPlayers() >= 3) {
+        step = 16 >> window.scaleShift;
+        gv_config.step = step;
+        gv_invlook.step = step;
+        gv_aimmode.step = step;
+        gv_crouchmode.step = step;
+        gv_lookahead.step = step;
+    }
+    ingame_menutick(page, &setup_menu);
+    fields[3] += std_menumake(fields[2], &setup_menu);
+}
 void autoaim_onchange(int *val) {
     IgmPlayer *p = (IgmPlayer *)currentplayer;
     p->controls[1] &= ~0x80;
@@ -413,11 +487,120 @@ void prefs_pageGfx(void) {
 }
 
 __asm__(".include \"asm/fn/prefs_pageTick.s\"");
-__asm__(".include \"asm/fn/confirmendgame_pageTick.s\"");
-__asm__(".include \"asm/fn/endgame_pageTick.s\"");
+extern int confirmendgame_menu[];
+
+void confirmendgame_pageTick(MenuPage *page) {
+    int *fields = (int *)page;
+
+    if (joyNewBut(*currentplayer) & 0x40) {
+        if (page->title == 1) {
+            ingamemenuExit(*front);
+            return;
+        }
+        if (page->title == 2) {
+            int player;
+
+            pauseplayer = -1;
+            for (player = 0; player < lvnumplayers; player++) {
+                ingamemenuExit(player);
+            }
+            curgameparms.flags |= 0x20000000;
+            gameLevelCompleted();
+            return;
+        }
+    } else {
+        int *menu = confirmendgame_menu;
+
+        ingame_menutick(page, menu);
+        fields[3] += std_menumake(fields[2], menu);
+    }
+}
+extern IgmItem confirmendgame_page[];
+extern int endgame_menu[];
+extern const char *endgamemenu_items[];
+
+#ifdef VERSION_US_1_1
+__asm__(".set igmReturnToMapMakerText, igmPauseText - 0x1c8");
+__asm__(".set igmEndGameText, igmPauseText - 0x1a8");
+extern const char igmReturnToMapMakerText[];
+extern const char igmEndGameText[];
+#endif
+
+void endgame_pageTick(MenuPage *page) {
+    int *fields = (int *)page;
+    const char **items = endgamemenu_items;
+    const char *title;
+
+    if (curgameparms.flags & 0x40000) {
+#ifdef VERSION_US_1_1
+        title = igmReturnToMapMakerText;
+#else
+        title = languages[cur_language][447];
+#endif
+    } else {
+#ifdef VERSION_US_1_1
+        title = igmEndGameText;
+#else
+        title = languages[cur_language][446];
+#endif
+    }
+    items[0] = title;
+
+    if (joyNewBut(*currentplayer) & 0x40) {
+        if (curgameparms.flags & 0x40000) {
+            pauseplayer = -1;
+            gamestate = 4;
+            igmparms[0].flags |= 6;
+        } else {
+            inPage(*currentplayer, confirmendgame_page);
+        }
+    } else {
+        int *menu = endgame_menu;
+
+        ingame_menutick(page, menu);
+        fields[3] += std_menumake(fields[2], menu);
+    }
+}
 __asm__(".include \"asm/fn/drawStats.s\"");
 __asm__(".include \"asm/fn/drawAwards.s\"");
-__asm__(".include \"asm/fn/drawRetryQuit.s\"");
+typedef struct {
+    int pad[3];
+    int height;
+} IgmFont;
+
+extern unsigned char fontflags;
+extern IgmFont *curfont;
+
+#ifdef VERSION_US_1_1
+__asm__(".set igmRestartText, igmPauseText - 0x88");
+extern const char igmQuitText[];
+extern const char igmRestartText[];
+#endif
+
+void drawRetryQuit(int y) {
+    int gap;
+    int previousFont = textSelect(window.ywide ? 1 : 2);
+    const char *message;
+    int width;
+
+#ifdef VERSION_US_1_1
+    message = igmQuitText;
+#else
+    message = languages[cur_language][445];
+#endif
+    width = textWidth(message);
+    textOutline(window.xc - width / 2, y, message, menuitem_fgcol, menuitem_bgcol);
+    gap = 2 >> window.ywide;
+    y += ((fontflags & 1) ? (curfont->height >> 1) : curfont->height) + gap;
+#ifdef VERSION_US_1_1
+    message = igmRestartText;
+#else
+    message = languages[cur_language][444];
+#endif
+    width = textWidth(message);
+    textOutline(window.xc - width / 2, y, message, menuitem_fgcol, menuitem_bgcol);
+    textSelect(previousFont);
+}
 void tickRetryQuit(void) {
     if (gamestate == 4) {
         if (joyNewBut(0) & 0x40) {
@@ -573,7 +756,83 @@ static void scores_pageTick(void) {
         tickRetryQuit();
     }
 }
-__asm__(".include \"asm/fn/main_pageGfx.s\"");
+typedef struct {
+    void (*tick)(MenuPage *);
+    void (*draw)(MenuPage *);
+    u16 title;
+    u16 padA;
+    void (*overlay)(MenuPage *);
+} IgmDrawableItem;
+
+int dlSetBlend(int mode);
+int dlSetDitherMatrix(int mode);
+void dlFillRectangle(int x0, int y0, int x1, int y1, u32 colour);
+void menuitemHighlight(MenuPage *page);
+void drawStats(void);
+void drawAwards(void);
+void topmenuGfx(MenuPage *page);
+
+void main_pageGfx(MenuPage *page) {
+    IgmParms *parms = &igmparms[*currentplayer];
+    IgmDrawableItem *item;
+
+#ifdef VERSION_US_1_1
+    dlSetBlend(2);
+#else
+    dlSetBlend(1);
+#endif
+    menuitemHighlight(page);
+    if (pauseplayer >= 0 || (parms->flags & 4)) {
+        int dither = dlSetDitherMatrix(1);
+
+        dlFillRectangle(window.x0, window.y0, window.x1, window.y1, 0x40);
+        dlSetDitherMatrix(dither);
+    }
+    if (gamestate >= 5) {
+        return;
+    }
+    if (parms->flags & 2) {
+#ifdef VERSION_US_1_1
+        const char *message = igmPauseText + 0x350;
+#else
+        const char *message = languages[cur_language][422];
+#endif
+        int font = textSelect(1);
+        int width;
+
+        if (pauseplayer >= 0) {
+            drawPause();
+        }
+        width = textWidth(message);
+        textOutline(window.xc - width / 2, window.y1 - 30, message,
+                    menuitem_fgcol, menuitem_bgcol);
+        textSelect(font);
+        return;
+    }
+
+    topmenuGfx(page);
+    switch (parms->cur) {
+    case 0:
+        drawStats();
+        break;
+    case 9:
+        drawAwards();
+        break;
+    case 1:
+    case 2:
+        drawRankingsTable(parms->cur);
+        break;
+    }
+    item = (IgmDrawableItem *)parms->items[parms->cur];
+    if (item != 0) {
+        if (item->draw != 0) {
+            item->draw(page);
+        }
+        if (item->overlay != 0) {
+            item->overlay(page);
+        }
+    }
+}
 static void main_pageTick(MenuPage *page) {
     IgmParms *p = &igmparms[*currentplayer];
     if (gamestate < 5) {
@@ -643,7 +902,7 @@ void ingamemenuStart(int player) {
     if ((igmparms[player].flags & 3) == 3) {
         soundStart(222, 0);
     }
-    igmparms[player].padA = 0;
+    igmparms[player].tabTimer = 0;
     igmparms[player].flags = 1;
     ingamemenuRoot(player);
     frontSet(player);

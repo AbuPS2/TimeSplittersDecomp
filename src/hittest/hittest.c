@@ -224,6 +224,128 @@ float HitTestDistancePointToLineSegmentSquared(const float point[3],
     return offset[0] * offset[0] + offset[1] * offset[1] + offset[2] * offset[2];
 }
 
-__asm__(".include \"asm/fn/HitTestDistanceLineSegmentToPlane.s\"");
+/* On the R5900 the float compare can follow these zero moves immediately. */
+__asm__(".macro mtc1 source, destination\n"
+        ".ifnc \\source,$0\n.error \"unexpected plane zero source\"\n.endif\n"
+        ".ifc \\destination,$f0\n.word 0x44800000\n.endif\n"
+        ".ifc \\destination,$f1\n.word 0x44800800\n.endif\n"
+        ".ifc \\destination,$f2\n.word 0x44801000\n.endif\n"
+        ".ifc \\destination,$f3\n.word 0x44801800\n.endif\n"
+        ".endm");
+float HitTestDistanceLineSegmentToPlane(const float start[3], const float end[3],
+        const float planePoint[3], const float normal[3], float segmentHit[3],
+        float planeHit[3]) {
+    float endOffset[3];
+    float hit[3];
+    register float startZ __asm__("$f11") = start[2];
+    float startDistance;
+    float endDistance;
+    int startClosest = 0;
+    int endClosest = 0;
+
+    startDistance = (start[0] - planePoint[0]) * normal[0]
+                  + (start[1] - planePoint[1]) * normal[1]
+                  + (startZ - planePoint[2]) * normal[2];
+    endOffset[0] = end[0] - planePoint[0];
+    endOffset[1] = end[1] - planePoint[1];
+    endOffset[2] = end[2] - planePoint[2];
+    endDistance = endOffset[0] * normal[0] + endOffset[1] * normal[1] + endOffset[2] * normal[2];
+    if (startDistance <= 0.0f && endDistance <= 0.0f) {
+        if (endDistance < startDistance) {
+            startClosest = 1;
+        } else {
+            endClosest = 1;
+        }
+    } else if (startDistance >= 0.0f && endDistance >= 0.0f) {
+        if (startDistance < endDistance) {
+            startClosest = 1;
+        } else {
+            endClosest = 1;
+        }
+    }
+    if (startClosest) {
+        if (planeHit) {
+            planeHit[0] = start[0] - startDistance * normal[0];
+            planeHit[1] = start[1] - startDistance * normal[1];
+            planeHit[2] = start[2] - startDistance * normal[2];
+        }
+        if (segmentHit) {
+            segmentHit[0] = start[0];
+            segmentHit[1] = start[1];
+            segmentHit[2] = start[2];
+        }
+        return startDistance;
+    }
+    if (endClosest) {
+        if (planeHit) {
+            planeHit[0] = end[0] - endDistance * normal[0];
+            planeHit[1] = end[1] - endDistance * normal[1];
+            planeHit[2] = end[2] - endDistance * normal[2];
+        }
+        if (segmentHit) {
+            segmentHit[0] = end[0];
+            segmentHit[1] = end[1];
+            segmentHit[2] = end[2];
+        }
+        return endDistance;
+    }
+    if (segmentHit || planeHit) {
+        register float span __asm__("$f0");
+        register float startMagnitude __asm__("$f1");
+        register float zero __asm__("$f3") = 0.0f;
+        register float fraction __asm__("$f4");
+        register float dx __asm__("$f0");
+        register float dy __asm__("$f1");
+        register float dz __asm__("$f2");
+        register float hitX __asm__("$f4");
+        register float hitY __asm__("$f1");
+        register float hitZ __asm__("$f0");
+
+        __asm__ ("mov.s %0,%1" : "=f" (span) : "f" (startDistance), "f" (zero));
+        if (!(span >= zero)) {
+            span = -span;
+        }
+        startMagnitude = startDistance >= zero ? startDistance : -startDistance;
+        if (endDistance >= zero) {
+            span += endDistance;
+        } else {
+            span -= endDistance;
+        }
+        __asm__ ("" : "+f" (span), "+f" (startMagnitude));
+        fraction = startMagnitude / span;
+        __asm__ ("" : "+f" (fraction));
+        __asm__ ("" : "+f" (startZ) : "f" (fraction));
+        dx = end[0] - start[0];
+        dy = end[1] - start[1];
+        dz = end[2] - startZ;
+        __asm__ ("" : "+f" (dx), "+f" (dy), "+f" (dz));
+        dx = fraction * dx;
+        dy = fraction * dy;
+        __asm__ ("" : "+f" (dz) : "f" (dx), "f" (dy));
+        dz = fraction * dz;
+        __asm__ ("" : "+f" (dx), "+f" (dy), "+f" (dz));
+        hitX = start[0] + dx;
+        __asm__ ("" : "+f" (dy) : "f" (hitX));
+        hitY = start[1] + dy;
+        __asm__ ("" : "+f" (dz) : "f" (hitY));
+        hitZ = startZ + dz;
+        __asm__ ("" : "+f" (hitX), "+f" (hitY), "+f" (hitZ));
+        hit[0] = hitX;
+        hit[1] = hitY;
+        hit[2] = hitZ;
+        if (planeHit) {
+            planeHit[0] = hit[0];
+            planeHit[1] = hit[1];
+            planeHit[2] = hit[2];
+        }
+        if (segmentHit) {
+            segmentHit[0] = hit[0];
+            segmentHit[1] = hit[1];
+            segmentHit[2] = hit[2];
+        }
+    }
+    return 0.0f;
+}
+__asm__(".purgem mtc1");
 __asm__(".include \"asm/fn/HitTestDistanceLineSegmentToLineSegmentSquared.s\"");
 __asm__("\t.pushsection .text,\"ax\",@progbits\n\t.p2align 3\n\t.popsection\n");

@@ -2,6 +2,8 @@
 
 typedef struct {
     int numparts;
+    unsigned char pad4[8];
+    int *texture;
 } SpecialObModel;
 
 typedef struct {
@@ -81,6 +83,13 @@ __asm__(".pushsection .sdata,\"aw\",@progbits\n"
         ".set boatSignPi, specialLiterals + 0x64\n"
         ".set gongDamping, specialLiterals + 0x68\n"
         ".set gongPi, specialLiterals + 0x6c\n"
+        ".set reflectionLiterals, specialLiterals + 0x38\n"
+        ".set reflectionRate, reflectionLiterals\n"
+        ".set reflectionXRate, reflectionLiterals + 4\n"
+        ".set reflectionPhaseScale, reflectionLiterals + 8\n"
+        ".set reflectionXAmplitude, reflectionLiterals + 12\n"
+        ".set reflectionZRate, reflectionLiterals + 16\n"
+        ".set reflectionZAmplitude, reflectionLiterals + 20\n"
         ".set bannerReverseWind, specialLiterals + 0x70\n"
         ".set bannerWind, specialLiterals + 0x74\n"
         ".set bannerDamping, specialLiterals + 0x78\n"
@@ -110,7 +119,18 @@ __asm__(".pushsection .sdata,\"aw\",@progbits\n"
         ".set bigshipRate, motionLiterals + 0xfc\n"
         ".set bigshipPhaseScale, motionLiterals + 0x100\n"
         ".set bigshipAmplitude, motionLiterals + 0x104\n"
+        ".set greenWaveRate, motionLiterals + 0x108\n"
+        ".set greenWavePhaseScale, motionLiterals + 0x10c\n"
+        ".set greenWaveRadius, motionLiterals + 0x110\n"
+        ".set greenWaveAmplitude, motionLiterals + 0x114\n"
         ".set ringSpawnWidth, motionLiterals + 0x138\n"
+#ifdef VERSION_US_1_1
+        ".set fastWaterfallScroll, motionLiterals + 0x118\n"
+        ".set slowWaterfallScroll, motionLiterals + 0x11c\n"
+#else
+        ".set fastWaterfallScroll, motionLiterals + 0x11c\n"
+        ".set slowWaterfallScroll, motionLiterals + 0x118\n"
+#endif
         ".popsection");
 __asm__(".include \"asm/data/prop/special.c.0/sdata.s\"");
 __asm__(".include \"asm/data/prop/special.c.0/sbss.s\"");
@@ -185,11 +205,7 @@ void vtxlistWaterst(const float source[][4], float destination[][4], int count) 
     }
 }
 __asm__(".purgem nop");
-#ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/prop/special.c.0/lit4.0024_00e8.s\"");
-#else
-__asm__(".include \"asm/data/prop/special.c.0/lit4.0024_00e4.s\"");
-#endif
+__asm__(".include \"asm/data/prop/special.c.0/lit4.0024_0054.s\"");
 
 typedef struct {
     unsigned char pad0[20];
@@ -242,9 +258,130 @@ SpecialProp *waterPropNew(int id, float x, float y, float z, float angle) {
     vtxlistWaterxyzPre(1, p);
     return p;
 }
-__asm__(".include \"asm/fn/waterPropTick.s\"");
+typedef struct {
+    unsigned char pad0[48];
+    const float (*positions)[3];
+    const float (*vertices)[4];
+    unsigned char pad38[24];
+} SpecialModelPart;
+
+void allocateOverrideChunk(SpecialProp *p, int part, int stream, int buffer);
+float (*getOverrideChunk(SpecialProp *p, int part, int stream, int buffer, int *count))[4];
+void vtxlistWaterxyz(const float source[][3], float destination[][3], int count, int mode, SpecialProp *p);
+
+void waterPropTick(SpecialProp *p) {
+    SpecialObModel *model = p->ob->model;
+    const SpecialModelPart *part = (const SpecialModelPart *)model - model->numparts;
+    int *activeTexture;
+    int animationFrame;
+    int i;
+    int count;
+    register int framesPerTexture __asm__("$19") = 5;
+    int frameIndex;
+    int texture;
+
+    __asm__ ("" : "+r" (framesPerTexture));
+    for (i = 0; i < p->ob->model->numparts; i++) {
+        allocateOverrideChunk(p, i, 1, 1);
+        allocateOverrideChunk(p, i, 1, 2);
+    }
+    for (i = 0; i < p->ob->model->numparts; i++, part++) {
+        float (*vertices)[3] = (float (*)[3])getOverrideChunk(p, i, 1, 1, &count);
+        float (*coordinates)[4];
+
+        if (vertices != 0) {
+            vtxlistWaterxyz(part->positions, vertices, count, 1, p);
+        }
+        coordinates = getOverrideChunk(p, i, 1, 2, &count);
+        if (coordinates != 0) {
+            vtxlistWaterst(part->vertices, coordinates, count);
+        }
+    }
+    activeTexture = p->ob->model->texture;
+    animationFrame = gameframe / framesPerTexture;
+    frameIndex = animationFrame % 16;
+    texture = watertexinfo[frameIndex].texture;
+    *activeTexture = texture;
+}
 __asm__(".include \"asm/fn/streamersPropTick.s\"");
-__asm__(".include \"asm/fn/reflectionsPropTick.s\"");
+extern float reflectionRate, reflectionXRate, reflectionPhaseScale;
+extern float reflectionXAmplitude, reflectionZRate, reflectionZAmplitude;
+
+/* The compatibility pass adds a delay after mfc1 that these casts do not need. */
+__asm__(".macro nop\n.endm");
+void reflectionsPropTick(SpecialProp *p) {
+    SpecialObModel *model = p->ob->model;
+    const SpecialModelPart *part = (const SpecialModelPart *)model - model->numparts;
+    void *override;
+    int count;
+
+    allocateOverrideChunk(p, 0, 1, 1);
+    override = getOverrideChunk(p, 0, 1, 1, &count);
+    if (override != 0) {
+        register int length __asm__("$9") = count;
+        float (*destination)[3] = override;
+        const float (*source)[3] = part->positions;
+        register int frame __asm__("$8");
+        register unsigned int sineBase __asm__("$10");
+        register int more __asm__("$4");
+        register int i __asm__("$7");
+        __asm__("" : "+r"(length));
+        i = 0;
+        if (length > 0) {
+            __asm__("" : "+r"(i));
+            frame = gameframe;
+            __asm__("" : "+r"(frame));
+            __asm__("lui %0,%%hi(g_SinTable)" : "=r"(sineBase) : "r"(frame));
+            do {
+                register const float *sineTable __asm__("$3");
+                register float framePhase __asm__("$f4");
+                register float rate __asm__("$f2");
+                register float yPhase __asm__("$f0");
+                register float yScale __asm__("$f8");
+                register float xOffset __asm__("$f1");
+                register float zRate __asm__("$f2");
+                register float phaseScale __asm__("$f6");
+                register float rounding __asm__("$f7");
+                register float xAmplitude __asm__("$f5");
+                register float x __asm__("$f3");
+                register float zAmplitude __asm__("$f9");
+                int xIndex, zIndex;
+
+                __asm__("" : "+r"(frame));
+                framePhase = (float)frame;
+                __asm__("lwc1 %0,%1" : "=f"(rate) : "m"(reflectionRate), "f"(framePhase));
+                __asm__("lwc1 %0,%1" : "=f"(yPhase) : "m"((*source)[1]), "f"(rate));
+                __asm__("addiu %0,%1,%%lo(g_SinTable)" : "=r"(sineTable) : "r"(sineBase), "f"(framePhase), "f"(rate), "f"(yPhase));
+                __asm__("li.s %0,8.0" : "=f"(yScale), "+r"(i) : "r"(sineTable));
+                i++;
+                __asm__("" : "+f"(framePhase) : "r"(i));
+                framePhase *= rate;
+                __asm__("lwc1 %0,%2" : "=f"(xOffset), "+f"(yPhase) : "m"(reflectionXRate), "f"(framePhase));
+                yPhase *= yScale;
+                __asm__("lwc1 %0,%1" : "=f"(phaseScale) : "m"(reflectionPhaseScale), "f"(yPhase));
+                __asm__("li.s %0,0.5" : "=f"(rounding), "+r"(i) : "f"(phaseScale), "f"(yPhase));
+                more = i < length;
+                __asm__("" : "+r"(more), "+f"(xOffset));
+                xOffset = framePhase * xOffset;
+                __asm__("lwc1 %0,%1" : "=f"(xAmplitude) : "m"(reflectionXAmplitude), "f"(xOffset));
+                __asm__("lwc1 %0,%1" : "=f"(x) : "m"((*source)[0]), "f"(xAmplitude));
+                __asm__("lwc1 %0,%2" : "=f"(zRate), "+f"(yPhase) : "m"(reflectionZRate), "f"(x));
+                yPhase += xOffset;
+                __asm__("lwc1 %0,%2" : "=f"(zAmplitude), "+f"(framePhase) : "m"(reflectionZAmplitude), "f"(yPhase));
+                framePhase *= zRate;
+                __asm__("" : "+f"(phaseScale), "+f"(xAmplitude), "+f"(zAmplitude), "+f"(x), "+f"(yPhase));
+                xIndex = (int)(yPhase * phaseScale + rounding) & 2047;
+                (*destination)[0] = x + sineTable[xIndex] * xAmplitude;
+                (*destination)[1] = (*source)[1];
+                zIndex = (int)(((*source)[1] * yScale + framePhase) * phaseScale + rounding) & 2047;
+                (*destination)[2] = (*source)[2] + sineTable[zIndex] * zAmplitude;
+                source++;
+                destination++;
+            } while (more);
+        }
+    }
+}
+__asm__(".purgem nop");
 void scannerPropTick(SpecialProp *p) {
     p->mode = 2;
     p->rx += updateframesf * 0.5f;
@@ -351,13 +488,69 @@ static void mallclockPropTick(SpecialProp *p) {
         soundStartRange(30, &p->x, 0, 8.0f);
     }
 }
-__asm__(".include \"asm/fn/getSwingDirectionMultiplier.s\"");
 typedef struct {
     float x, y, z;
 } SwingVector;
 
 extern const SwingVector swingAxisX, swingAxisY, swingAxisZ;
-float getSwingDirectionMultiplier(const float *direction, SwingVector *axis, SwingVector *angle);
+extern const SwingVector bannerDamageAngle;
+float sqrtf(float value);
+float acosf(float value);
+void matrixRotZXY(float *matrix, float x, float y, float z);
+void matrixVecRot(float *matrix, float *vector);
+
+/* The original square root uses the R5900 operand encoding. */
+__asm__(".macro sqrt.s destination, source\n.word 0x460c0084\n.endm");
+float getSwingDirectionMultiplier(const float *direction, SwingVector *axis, SwingVector *angle) {
+    float matrix[16];
+    float localDirection[3];
+    float multiplier = 0.0f;
+    float length = sqrtf(direction[0] * direction[0] + direction[1] * direction[1]
+            + direction[2] * direction[2]);
+    float angleToAxis;
+    register float xAngle __asm__("$f12");
+    register float yAngle __asm__("$f13");
+    register float zAngle __asm__("$f14");
+    register float normalizedY __asm__("$f2");
+
+    localDirection[0] = direction[0] / length;
+    normalizedY = direction[1] / length;
+    localDirection[2] = direction[2] / length;
+    xAngle = angle->x * 3.14159265f;
+    yAngle = angle->y * 3.14159265f;
+    zAngle = angle->z * 3.14159265f;
+    xAngle /= 180.0f;
+    yAngle /= 180.0f;
+    zAngle /= 180.0f;
+    __asm__ ("" : "+f" (normalizedY) : "f" (xAngle), "f" (yAngle), "f" (zAngle));
+    localDirection[1] = normalizedY;
+    matrixRotZXY(matrix, xAngle, yAngle, zAngle);
+    matrixVecRot(matrix, localDirection);
+    angleToAxis = acosf(axis->x * localDirection[0] + axis->y * localDirection[1]
+            + axis->z * localDirection[2]) * 180.0f / 3.14159265f;
+    if (angleToAxis < 0.0f) {
+        angleToAxis += 360.0f;
+    }
+    if (angleToAxis < 90.0f) {
+        multiplier = -((90.0f - angleToAxis) / 90.0f);
+    }
+    if (angleToAxis >= 90.0f && angleToAxis < 180.0f) {
+        multiplier = (angleToAxis - 90.0f) / 90.0f;
+    }
+    if (angleToAxis >= 180.0f && angleToAxis < 270.0f) {
+        multiplier = (90.0f - (angleToAxis - 180.0f)) / 90.0f;
+    }
+    if (angleToAxis >= 270.0f) {
+        multiplier = -((angleToAxis - 270.0f) / 90.0f);
+    }
+    return multiplier;
+}
+__asm__(".purgem sqrt.s");
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/prop/special.c.0/lit4.0058_00e8.s\"");
+#else
+__asm__(".include \"asm/data/prop/special.c.0/lit4.0058_00e4.s\"");
+#endif
 
 void pubsignDamage(SpecialProp *p, float damage, void *source, const float *pos,
         int hitPart, int hitType, const float *direction) {
@@ -665,8 +858,168 @@ void bigshipPropTick(SpecialProp *p) {
     p->y = p->baseY + g_SinTable[index] * bigshipAmplitude;
 }
 __asm__(".purgem nop");
-__asm__(".include \"asm/fn/greenthingPropTick.s\"");
-__asm__(".include \"asm/fn/waterfallPropTick.s\"");
+extern float greenWaveRate, greenWavePhaseScale, greenWaveRadius, greenWaveAmplitude;
+
+/* Preserve the R5900 square root and the cast schedule. */
+__asm__(".macro sqrt.s destination, source\n.word 0,0,0x460c01c4\n.endm\n"
+        ".macro nop\n.endm");
+void greenthingPropTick(SpecialProp *p) {
+    register SpecialObModel *model __asm__("$3") = p->ob->model;
+    register unsigned int partBytes __asm__("$2") = model->numparts * sizeof(SpecialModelPart);
+    register const SpecialModelPart *part __asm__("$18");
+    register float (*destination)[3] __asm__("$17");
+    void *override;
+    int count;
+    register int i __asm__("$18");
+
+    __asm__("" : "+r"(model), "+r"(partBytes));
+    part = (const SpecialModelPart *)((const unsigned char *)model - partBytes);
+    __asm__("" : "+r"(part));
+    allocateOverrideChunk(p, 0, 1, 1);
+    override = getOverrideChunk(p, 0, 1, 1, &count);
+    if (override != 0) {
+        register const float (*source)[3] __asm__("$16") = part->positions;
+        register int more __asm__("$4");
+        register unsigned int sineBase __asm__("$19");
+        destination = override;
+        __asm__("" : "+r"(source), "+r"(destination));
+        if (count <= 0) {
+            return;
+        }
+        i = 0;
+        __asm__("lui %0,%%hi(g_SinTable)" : "=r"(sineBase));
+        do {
+            float x = (*source)[0];
+            float z = (*source)[2];
+            float radius = sqrtf(x * x + z * z);
+            register float phase __asm__("$f0");
+            float sinusoid;
+            register float timePhase __asm__("$f1");
+            register float rate __asm__("$f2");
+            register float displacement __asm__("$f2");
+            register float y __asm__("$f3");
+            register float scale __asm__("$f4");
+            register float rounding __asm__("$f5");
+            register float amplitude __asm__("$f6");
+            register const float *sineTable __asm__("$3");
+            int index;
+
+            timePhase = (float)gameframe;
+            __asm__("lwc1 %0,%1" : "=f"(rate) : "m"(greenWaveRate), "f"(timePhase));
+            __asm__("add.s %0,%1,%1" : "=f"(phase) : "f"(radius), "f"(rate));
+            __asm__("lwc1 %0,%1" : "=f"(scale) : "m"(greenWavePhaseScale), "f"(phase));
+            __asm__("li.s %0,0.5" : "=f"(rounding) : "f"(timePhase), "f"(rate), "f"(phase), "f"(scale));
+            __asm__("addiu %0,%2,%%lo(g_SinTable)" : "=r"(sineTable), "+f"(timePhase) : "r"(sineBase), "f"(rounding));
+            timePhase *= rate;
+            __asm__("" : "+f"(x) : "f"(timePhase));
+            (*destination)[0] = x;
+            displacement = greenWaveRadius;
+            __asm__("" : "+f"(displacement), "+r"(i));
+            i++;
+            __asm__("lwc1 %0,%1" : "=f"(amplitude) : "m"(greenWaveAmplitude), "r"(i));
+            more = i < count;
+            __asm__("" : "+r"(more), "+f"(phase), "+f"(amplitude));
+            phase += timePhase;
+            __asm__("lwc1 %0,%2" : "=f"(y), "+f"(displacement) : "m"((*source)[1]), "f"(phase));
+            displacement -= radius;
+            __asm__("" : "+r"(source) : "f"(displacement));
+            source++;
+            __asm__("" : "+f"(scale), "+f"(rounding), "+f"(amplitude) : "r"(source));
+            __asm__("" : "+f"(y), "+f"(displacement));
+            index = (int)(phase * scale + rounding) & 2047;
+            sinusoid = sineTable[index];
+            (*destination)[2] = z;
+            (*destination)[1] = y - displacement * ((sinusoid + rounding) * amplitude);
+            destination++;
+        } while (more);
+    }
+}
+__asm__(".purgem nop\n.purgem sqrt.s");
+extern const volatile float fastWaterfallScroll, slowWaterfallScroll;
+
+/* specialPropTick dispatches the two waterfall modes, 0 and 1. */
+void waterfallPropTick(SpecialProp *p, int mode) {
+    float *data = (float *)p->data;
+    SpecialObModel *model = p->ob->model;
+    const SpecialModelPart *part = (const SpecialModelPart *)model - model->numparts;
+    float (*destination)[4];
+    int count;
+#ifdef VERSION_US_1_1
+    register float speed __asm__("$f20");
+#else
+    register float speed __asm__("$f2");
+#endif
+    register float frames __asm__("$f0");
+    register float current __asm__("$f1");
+    register float increment __asm__("$f0");
+    register float wrap __asm__("$f2");
+    register float nextScroll __asm__("$f0");
+
+    allocateOverrideChunk(p, 0, 1, 2);
+    destination = getOverrideChunk(p, 0, 1, 2, &count);
+    if (destination != 0) {
+        const float (*source)[4] = part->vertices;
+        int remaining = count;
+        if (remaining > 0) {
+            do {
+                (*destination)[0] = (*source)[0];
+                (*destination)[1] = (*source)[1] + data[10];
+                (*destination)[2] = (*source)[2];
+                (*destination)[3] = (*source)[3];
+                source++;
+                destination++;
+            } while (--remaining != 0);
+        }
+    }
+#ifdef VERSION_US_1_1
+    if (mode == 0) {
+        goto fast;
+    }
+    frames = updateframesf;
+    if (mode == 1) {
+        goto slow;
+    }
+    /* The dispatcher supplies modes 0 and 1. Keep the original fallback register. */
+    __asm__ ("" : "=f" (speed));
+    current = data[10];
+    goto scroll;
+fast:
+    speed = fastWaterfallScroll;
+    frames = updateframesf;
+    goto loadScroll;
+slow:
+    speed = slowWaterfallScroll;
+loadScroll:
+#else
+    speed = slowWaterfallScroll;
+    frames = updateframesf;
+    if (mode == 0) {
+        speed = fastWaterfallScroll;
+        __asm__ ("" : "+f" (speed) : "f" (frames));
+    }
+#endif
+    current = data[10];
+#ifdef VERSION_US_1_1
+scroll:
+#endif
+    __asm__ ("" : "+f" (speed) : "f" (current));
+    increment = frames * speed;
+#ifdef VERSION_US_1_1
+    /* Keep the product ahead of the wrap threshold load. */
+    __asm__ ("li.s %0,1.0" : "=f" (wrap) : "f" (increment));
+#else
+    wrap = 1.0f;
+    __asm__ ("" : "+f" (wrap) : "f" (increment));
+#endif
+    nextScroll = current + increment;
+    __asm__ ("" : "+f" (nextScroll));
+    data[10] = nextScroll;
+    if (nextScroll > wrap) {
+        nextScroll -= wrap;
+        __asm__ ("" : "+f" (nextScroll));
+        data[10] = nextScroll;
+    }
+}
 __asm__(".include \"asm/fn/hologramPropTick.s\"");
 __asm__(".include \"asm/fn/laserPropTick.s\"");
 __asm__(".include \"asm/fn/liftPropTick.s\"");
@@ -713,14 +1066,6 @@ void splitterdomePropTick(SpecialProp *p) {
     }
     p->ry -= updateframesf * 2.0f;
 }
-typedef struct {
-    unsigned char pad0[52];
-    const float (*vertices)[4];
-    unsigned char pad38[24];
-} SpecialModelPart;
-
-void allocateOverrideChunk(SpecialProp *p, int part, int stream, int buffer);
-float (*getOverrideChunk(SpecialProp *p, int part, int stream, int buffer, int *count))[4];
 void tombtorchPropTick(SpecialProp *p) {
     float *data = (float *)p->data;
     SpecialObModel *model = p->ob->model;
@@ -759,7 +1104,6 @@ void laserPropTick(SpecialProp *p);
 void liftPropTick(SpecialProp *p);
 
 void greenthingPropTick(SpecialProp *p);
-void waterfallPropTick(SpecialProp *p, int mode);
 void reflectionsPropTick(SpecialProp *p);
 void streamersPropTick(SpecialProp *p);
 void planetspawnPropTick(SpecialProp *p);

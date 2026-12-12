@@ -2,6 +2,9 @@
 
 typedef struct {
     int numparts;
+    unsigned char pad04[16];
+    void *vifData[2];
+    void *dmaData[2];
 } ObModel;
 
 typedef struct {
@@ -10,7 +13,8 @@ typedef struct {
 
 typedef struct {
     signed char unk0;
-    unsigned char pad1[2];
+    signed char matrix;
+    unsigned char pad2;
     signed char child;
     signed char next;
     unsigned char pad5;
@@ -66,7 +70,8 @@ ObPreloadInfo *preloadGetOb(int id);
 void *fileGetMem(int id);
 void *fileLoad(int id, int a1, int a2);
 void obRelocate(void *ob, void *buf);
-void obPrecalcGfxData(void *ob);
+void obPrecalcGfxData(ObModel *ob);
+extern void obPrecalcGfxDataCall(ObModel *ob) __asm__("obPrecalcGfxData");
 void obLoadTextures(void *ob);
 void preloadPass2AddTexNum(int tex, int a1, int a2);
 void *memset(void *dst, int c, unsigned int n);
@@ -100,13 +105,41 @@ void obCalcPartBounds(ObPart *p, void *bounds);
 void bglightRestart(void);
 
 __asm__(".include \"asm/data/ob/ob.c.0/data.s\"");
-__asm__(".include \"asm/data/ob/ob.c.0/rodata.s\"");
+__asm__(".include \"asm/data/ob/ob.c.0/rodata.0000_0060.s\"");
 __asm__(".include \"asm/data/ob/ob.c.0/lit4.s\"");
 __asm__(".include \"asm/data/ob/ob.c.0/sdata.s\"");
 __asm__(".include \"asm/data/ob/ob.c.0/bss.s\"");
 
-__asm__(".include \"asm/fn/v3Normalize.s\"");
-__asm__(".include \"asm/fn/v3NormalizeFaster.s\"");
+float sqrtf(float value);
+
+/* GNU as encodes the sqrt source in a different field from the EE assembler. */
+__asm__(".macro sqrt.s destination, source\n"
+        ".ifnc \\source,$f12\n"
+        ".error \"unexpected sqrt.s source register\"\n"
+        ".endif\n"
+        ".ifc \\destination,$f3\n"
+        ".word 0x460c00c4\n"
+        ".else\n"
+        ".ifnc \\destination,$f0\n"
+        ".error \"unexpected sqrt.s destination register\"\n"
+        ".endif\n"
+        ".word 0x460c0004\n"
+        ".endif\n"
+        ".endm");
+void v3Normalize(float *dst, const float *src) {
+    float length = sqrtf(src[0] * src[0] + src[1] * src[1] + src[2] * src[2]);
+    dst[0] = src[0] / length;
+    dst[1] = src[1] / length;
+    dst[2] = src[2] / length;
+}
+
+void v3NormalizeFaster(float *dst, const float *src) {
+    float inv = 1.0f / sqrtf(src[0] * src[0] + src[1] * src[1] + src[2] * src[2]);
+    dst[0] = src[0] * inv;
+    dst[1] = src[1] * inv;
+    dst[2] = src[2] * inv;
+}
+__asm__(".purgem sqrt.s");
 void bglightRestart(void) {
 }
 
@@ -218,12 +251,29 @@ void *obLoad(int id) {
     if (!(((ObTexInfo *)ob->texlist)->flags & 0x10000000)) {
         obLoadTextures(ob);
     }
-    obPrecalcGfxData(ob);
+    obPrecalcGfxDataCall((ObModel *)ob);
     return ob;
 }
 __asm__(".include \"asm/fn/partPrecalcVifData.s\"");
 __asm__(".include \"asm/fn/partPrecalcDmaData.s\"");
-__asm__(".include \"asm/fn/obPrecalcGfxData.s\"");
+void partPrecalcVifData(ObModel *ob, int part, int buffer);
+void partPrecalcDmaData(ObModel *ob, int part, int buffer);
+
+void obPrecalcGfxData(ObModel *ob) {
+    int part = 0;
+    int mask;
+    __asm__("lui %0,0xffff\n\tori %0,%0,0xfff0" : "=r"(mask));
+    ob->vifData[0] = memAlloc((ob->numparts * 4 + 15) & mask, 1);
+    ob->vifData[1] = memAlloc((ob->numparts * 4 + 15) & mask, 1);
+    ob->dmaData[0] = memAlloc((ob->numparts * 4 + 15) & mask, 1);
+    ob->dmaData[1] = memAlloc((ob->numparts * 4 + 15) & mask, 1);
+    for (; part < ob->numparts;) {
+        partPrecalcVifData(ob, part, 0);
+        partPrecalcVifData(ob, part, 1);
+        partPrecalcDmaData(ob, part, 0);
+        partPrecalcDmaData(ob, part++, 1);
+    }
+}
 __asm__(".include \"asm/fn/obPrecalcDbufGfxData.s\"");
 __asm__(".include \"asm/fn/partSetTextureOffset.s\"");
 void obSetTexList(ObTex *tex, void *list) {
@@ -310,7 +360,52 @@ void obInstSetAnim(ObInst *o, int anim, float speed) {
 }
 __asm__(".include \"asm/fn/partGfx.s\"");
 __asm__(".include \"asm/fn/obInstGfx.s\"");
-__asm__(".include \"asm/fn/getBoneMatrixNum.s\"");
+typedef struct {
+    int pad[2];
+    int boneMatrix[6];
+    int *partToBone;
+} ObBones;
+
+void getBoneMatrixNum(ObModel *model, ObBones *bones) {
+    register int bone __asm__("$8") = 0;
+    int i = 0;
+    ObPart *parts = (ObPart *)model - model->numparts;
+    int *mapping;
+    if (model->numparts <= 0) {
+        return;
+    }
+    __asm__("" : : "r"(bone), "r"(i));
+    mapping = bones->partToBone;
+    do {
+        ObPart *part = &parts[i];
+        switch (bone) {
+        case 6:
+            bones->boneMatrix[4] = part->matrix;
+            break;
+        case 10:
+            bones->boneMatrix[5] = part->matrix;
+            break;
+        case 0:
+            bones->boneMatrix[0] = part->matrix;
+            break;
+        case 2:
+            bones->boneMatrix[2] = part->matrix;
+            break;
+        case 1:
+            bones->boneMatrix[1] = part->matrix;
+            break;
+        case 11:
+            bones->boneMatrix[3] = part->matrix;
+            break;
+        }
+        mapping[i] = bone;
+        if (part->unk0 == 0) {
+            bone++;
+        }
+        i++;
+    } while (i < model->numparts);
+}
+__asm__(".include \"asm/data/ob/ob.c.0/rodata.0090_00b0.s\"");
 __asm__(".include \"asm/fn/relocateParts.s\"");
 __asm__(".include \"asm/fn/matrixAlign.s\"");
 void transformPart(ObModel **ob, ObPart *p, int flag);
@@ -333,7 +428,24 @@ loop:
 }
 __asm__(".include \"asm/fn/transformPart.s\"");
 __asm__(".include \"asm/fn/transformHead.s\"");
-__asm__(".include \"asm/fn/LinePointDistanceSquared.s\"");
+extern void normalizeDirection(float *dst, const float *src) __asm__("v3NormalizeFaster");
+
+float LinePointDistanceSquared(const float *start, const float *direction, const float *point) {
+    float distance[3], norm[3], nearest[3], dot, result;
+
+    normalizeDirection(norm, direction);
+    dot = (point[0] - start[0]) * norm[0];
+    dot += (point[1] - start[1]) * norm[1];
+    dot += (point[2] - start[2]) * norm[2];
+    nearest[0] = norm[0] * dot + start[0];
+    nearest[1] = norm[1] * dot + start[1];
+    nearest[2] = norm[2] * dot + start[2];
+    distance[0] = point[0] - nearest[0];
+    distance[1] = point[1] - nearest[1];
+    distance[2] = point[2] - nearest[2];
+    result = distance[0] * distance[0] + distance[1] * distance[1] + distance[2] * distance[2];
+    return result;
+}
 void obConfirmLastHitInst(void) {
     s_pLastHitInst = s_pPossibleLastHitInst;
     ob_s_LastHitPart = ob_s_PossibleLastHitPart;

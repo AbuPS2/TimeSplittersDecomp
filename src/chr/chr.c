@@ -35,7 +35,7 @@ typedef struct {
     ChrFlag *flag;
 } ChrFlagProp;
 
-extern int chrinfo;
+extern void *chrinfo;
 extern int curgameparms[];
 extern int teamflag[5];
 extern int lvnumplayers;
@@ -95,11 +95,11 @@ void propDrop(void *prop, ChrGunClear *chr, void *hand);
 
 __asm__(".include \"asm/data/chr/chr.c.0/data.s\"");
 #if defined(VERSION_US_1_1)
-__asm__(".include \"asm/data/chr/chr.c.0/rodata.0000_05c0.s\"");
+__asm__(".include \"asm/data/chr/chr.c.0/rodata.0000_0490.s\"");
 #elif defined(VERSION_EU)
-__asm__(".include \"asm/data/chr/chr.c.0/rodata.0000_0160.s\"");
+__asm__(".include \"asm/data/chr/chr.c.0/rodata.0000_0030.s\"");
 #else
-__asm__(".include \"asm/data/chr/chr.c.0/rodata.0000_0140.s\"");
+__asm__(".include \"asm/data/chr/chr.c.0/rodata.0000_0010.s\"");
 #endif
 __asm__(".include \"asm/data/chr/chr.c.0/lit4.s\"");
 __asm__(".include \"asm/data/chr/chr.c.0/sdata.s\"");
@@ -107,11 +107,11 @@ __asm__(".include \"asm/data/chr/chr.c.0/sdata.s\"");
 void chrReset(void);
 void chrRestart(void) {
     int n = (lvlevelnum == 102) ? 4 : 108;
-    memset((void *)chrinfo, 0, n * 4624);
+    memset(chrinfo, 0, n * 4624);
 }
 void chrReset(void) {
     int n = (lvlevelnum == 102) ? 4 : 108;
-    chrinfo = (int)memAlloc(n * 4624, 1);
+    chrinfo = memAlloc(n * 4624, 1);
     chrRestart();
 }
 void chrEnd(void) {
@@ -140,7 +140,217 @@ __asm__(".include \"asm/fn/chrLineTestChr.s\"");
 __asm__(".include \"asm/fn/chrSwipeTestChr.s\"");
 __asm__(".include \"asm/fn/chrNew.s\"");
 __asm__(".include \"asm/fn/chrRespawn.s\"");
-__asm__(".include \"asm/fn/chrGetChrHeadPropUse.s\"");
+int chrGetChrHeadPropUse(int body, int head) {
+    head = -1;
+    switch (body) {
+    case 0:
+        head = 431;
+        break;
+    case 1:
+        head = 432;
+        break;
+    case 2:
+        head = 433;
+        break;
+    case 3:
+        head = 434;
+        break;
+    case 4:
+        head = 435;
+        break;
+    case 5:
+        head = 436;
+        break;
+    case 6:
+        head = 437;
+        break;
+    case 7:
+        head = 438;
+        break;
+    case 8:
+        head = 439;
+        break;
+    case 9:
+        head = 440;
+        break;
+    case 10:
+        head = 441;
+        break;
+    case 11:
+        head = 442;
+        break;
+    case 12:
+        head = 443;
+        break;
+    case 13:
+        head = 444;
+        break;
+    case 14:
+        head = 445;
+        break;
+    case 15:
+        head = 446;
+        break;
+    case 16:
+        head = 447;
+        break;
+    case 17:
+        head = 448;
+        break;
+    case 18:
+        head = 449;
+        break;
+    case 19:
+        head = 450;
+        break;
+    case 20:
+        head = 451;
+        break;
+    case 21:
+        head = 452;
+        break;
+    case 22:
+        head = 453;
+        break;
+    case 23:
+        head = 454;
+        break;
+    case 24:
+        head = 455;
+        break;
+    case 26:
+        head = 456;
+        break;
+    case 27:
+        head = 457;
+        break;
+    case 28:
+        head = 458;
+        break;
+    case 29:
+        head = 459;
+        break;
+    case 30:
+        head = 460;
+        break;
+    case 31:
+        head = 461;
+        break;
+    case 32:
+        head = 462;
+        break;
+    case 33:
+        head = 463;
+        break;
+    case 34:
+        head = 464;
+        break;
+    case 35:
+        head = 465;
+        break;
+    case 36:
+        head = 466;
+        break;
+    case 37:
+        head = 467;
+        break;
+    case 38:
+        head = 468;
+        break;
+    case 40:
+        head = 469;
+        break;
+    case 41:
+        head = 470;
+        break;
+    case 42:
+        head = 471;
+        break;
+    case 43:
+        head = 472;
+        break;
+    case 44:
+        head = 473;
+        break;
+    case 45:
+        head = 474;
+        break;
+    case 46:
+        head = 475;
+        break;
+    case 47:
+        head = 476;
+        break;
+    case 48:
+        head = 477;
+        break;
+    case 49:
+        head = 478;
+        break;
+    case 50:
+        head = 479;
+        break;
+    case 51:
+        head = 480;
+        break;
+    case 52:
+        head = 481;
+        break;
+    case 53:
+        head = 482;
+        break;
+    case 54:
+        head = 483;
+        break;
+    case 55:
+        head = 484;
+        break;
+    case 56:
+        head = 485;
+        break;
+    case 57:
+        head = 486;
+        break;
+    case 58:
+        head = 487;
+        break;
+    case 60:
+        head = 488;
+        break;
+    case 61:
+        head = 489;
+        break;
+    case 62:
+        head = 490;
+        break;
+    case 63:
+        head = 491;
+        break;
+    case 64:
+        head = 492;
+        break;
+    case 69:
+        head = 493;
+        break;
+    case 70:
+        head = 494;
+        break;
+    case 71:
+        head = 495;
+        break;
+    case 72:
+        head = 496;
+        break;
+    }
+    return head;
+}
+#if defined(VERSION_US_1_1)
+__asm__(".include \"asm/data/chr/chr.c.0/rodata.05b4_05c0.s\"");
+#elif defined(VERSION_EU)
+__asm__(".include \"asm/data/chr/chr.c.0/rodata.0154_0160.s\"");
+#else
+__asm__(".include \"asm/data/chr/chr.c.0/rodata.0134_0140.s\"");
+#endif
 extern unsigned int allowedcheats;
 extern unsigned int selectedcheats;
 extern unsigned int unlockedcheats;
@@ -326,13 +536,42 @@ int teamGetScore(int team) {
     return score;
 }
 #if defined(VERSION_US_1_1)
-__asm__(".include \"asm/data/chr/chr.c.0/rodata.064c_0670.s\"");
+__asm__(".include \"asm/data/chr/chr.c.0/rodata.064c_0650.s\"");
 #elif defined(VERSION_EU)
-__asm__(".include \"asm/data/chr/chr.c.0/rodata.01ec_0210.s\"");
+__asm__(".include \"asm/data/chr/chr.c.0/rodata.01ec_01f0.s\"");
 #else
-__asm__(".include \"asm/data/chr/chr.c.0/rodata.01cc_01f0.s\"");
+__asm__(".include \"asm/data/chr/chr.c.0/rodata.01cc_01d0.s\"");
 #endif
-__asm__(".include \"asm/fn/chrGetScore.s\"");
+int chrGetScore(int index) {
+    int score;
+
+    switch (curgameparms[18]) {
+    case 3:
+        score = chrCountKills(&((ChrLossEntry *)chrinfo)[index]);
+        break;
+    case 1:
+    case 2:
+    case 4:
+    case 5:
+    case 6:
+    case 7: {
+        const ChrScoreEntry *entry = chrinfo;
+        return (entry + index)->score;
+    }
+    default:
+        score = 0;
+        break;
+    }
+    return score;
+}
+
+#if defined(VERSION_US_1_1)
+__asm__(".include \"asm/data/chr/chr.c.0/rodata.066c_0670.s\"");
+#elif defined(VERSION_EU)
+__asm__(".include \"asm/data/chr/chr.c.0/rodata.020c_0210.s\"");
+#else
+__asm__(".include \"asm/data/chr/chr.c.0/rodata.01ec_01f0.s\"");
+#endif
 float chrGetScale(int type) {
     return chrs[type].scale;
 }
