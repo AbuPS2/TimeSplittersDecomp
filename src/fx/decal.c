@@ -212,7 +212,22 @@ void decalGfx(int room) {
     dlSetZB(zb);
 }
 #else
-__asm__(".include \"asm/fn/decalGfx.s\"");
+void decalGfx(int room) {
+    int zb = dlSetZB(2);
+    Decal *decal;
+    dlSetBlend(1);
+    dlSetDitherMatrix(2);
+    {
+        register Decal **list __asm__("$3") = s_pDecalDrawList;
+        decal = list[room];
+        while (decal) {
+            decalDraw(decal, decal->alpha);
+            decal = decal->next;
+        }
+    }
+    dlSetDitherMatrix(1);
+    dlSetZB(zb);
+}
 #endif
 
 #ifdef VERSION_US_1_1

@@ -27,12 +27,53 @@ extern unsigned char frontfxalpha[512];
 extern float frontfxgoodiestime;
 extern int frontfxlpos;
 extern float fronttime;
+extern const char *logolayersname[3];
+#ifdef VERSION_US_1_1
+extern const char *frontFlareTextureNames[5] __asm__("flareTexturenames__00347870");
+#elif defined(VERSION_EU)
+extern const char *frontFlareTextureNames[5] __asm__("flareTexturenames__00352e10");
+#else
+extern const char *frontFlareTextureNames[5] __asm__("flareTexturenames__00352a78");
+#endif
+extern const char frontLogoTexture[];
+extern const char frontLogoAltTexture[];
+extern const char frontGlowTexture[];
+extern const char frontGlowAltTexture[];
+void preloadAddTexName(const char *name, int flags);
 
 __asm__(".include \"asm/data/front/frontfx.c.0/data.s\"");
 __asm__(".include \"asm/data/front/frontfx.c.0/sdata.s\"");
 __asm__(".include \"asm/data/front/frontfx.c.0/bss.s\"");
 
-__asm__(".include \"asm/fn/frontfxPreload.s\"");
+__asm__(".pushsection .rodata,\"a\",@progbits\n"
+	".set frontLogoTexture, . + 0x110\n.set frontLogoAltTexture, . + 0x138\n"
+	".set frontGlowTexture, . + 0x160\n.set frontGlowAltTexture, . + 0x180\n.popsection");
+
+void frontfxPreload(void)
+{
+	const char **flare;
+	{
+		int logoCount;
+		const char **logo = logolayersname;
+		__asm__("" : "+r"(logo));
+		logoCount = 2;
+		do {
+			preloadAddTexName(*logo++, 0);
+		} while (--logoCount >= 0);
+	}
+	{
+		register int flareCount __asm__("$17") = 4;
+		__asm__("" : "+r"(flareCount));
+		preloadAddTexName(frontLogoTexture, 0);
+		preloadAddTexName(frontLogoAltTexture, 0);
+		flare = frontFlareTextureNames;
+		do {
+			preloadAddTexName(*flare++, 0);
+		} while (--flareCount >= 0);
+	}
+	preloadAddTexName(frontGlowTexture, 0);
+	preloadAddTexName(frontGlowAltTexture, 0);
+}
 __asm__(".include \"asm/fn/frontfxReset.s\"");
 int frontfxFinished(int layer)
 {

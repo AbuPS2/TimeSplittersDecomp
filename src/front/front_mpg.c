@@ -402,7 +402,7 @@ typedef struct {
 
 extern MpgSignon *signonarray;
 void fxSelectCharGfx(void);
-void drawCharName(PageInfo *page, int a1, char *name, int a3);
+extern void drawCharNameCall(PageInfo *page, u16 id, char *name, int selected) __asm__("drawCharName");
 void pageIn(PageInfo *page);
 int textSelect(int idx);
 int dlSetBlend(int mode);
@@ -1100,7 +1100,40 @@ void drawSelectCharArrows(int y, char *text) {
     guiDrawImage(20, 0x00800080, (float)(window.centerX - width / 2 - 18), arrowY);
     guiDrawImage(21, 0x00800080, (float)(window.centerX + width / 2), arrowY);
 }
-__asm__(".include \"asm/fn/drawCharName.s\"");
+extern void drawSelectCharArrowsCall(int y, char *text) __asm__("drawSelectCharArrows");
+
+void drawCharName(PageInfo *page, u16 id, char *name, int selected) {
+    Box *box = frontGetBox(page, id);
+    if (box) {
+        int y = window.y + box->y;
+        u32 color;
+        int flags;
+        if (selected) {
+            drawSelectCharArrowsCall(y, name);
+            {
+                register u32 rgb __asm__("$16");
+                register u32 selectedColor __asm__("$2");
+                register u32 phase __asm__("$3");
+                /* Match the EE compiler's ordering of the color immediates. */
+                __asm__ volatile("lui %0,0x7f7f\n\t"
+                                 "lw %2,%3\n\t"
+                                 "lui %1,0x4078\n\t"
+                                 "ori %0,%0,0x7f80\n\t"
+                                 "ori %1,%1,0x7880\n\t"
+                                 "andi %2,%2,0x20\n\t"
+                                 "movn %0,%1,%2"
+                                 : "=&r"(rgb), "=&r"(selectedColor), "=&r"(phase)
+                                 : "m"(tickframenum));
+                color = rgb;
+            }
+            flags = 20608;
+        } else {
+            color = menuitem_fgcol;
+            flags = menuitem_bgcol;
+        }
+        textOutline(window.centerX - textWidth(name) / 2, y, name, color, flags);
+    }
+}
 __asm__(".include \"asm/fn/chrplayer_pageDraw.s\"");
 __asm__(".include \"asm/fn/resetchrprops.s\"");
 __asm__(".include \"asm/fn/chrplayer_pageTick.s\"");
@@ -1305,9 +1338,9 @@ void storychrsel_pageDraw(PageInfo *page) {
     if (mpg_state[front->unk0] == 2) {
         int chr = prefs[21];
 #ifdef VERSION_US_1_1
-        drawCharName(page, 1, chrs[chr].name, 1);
+        drawCharNameCall(page, 1, chrs[chr].name, 1);
 #else
-        drawCharName(page, 1, languages[cur_language][chrs[chr].name_idx], 1);
+        drawCharNameCall(page, 1, languages[cur_language][chrs[chr].name_idx], 1);
 #endif
     }
 }
@@ -1425,9 +1458,9 @@ void challengechr_pageDraw(PageInfo *page) {
     fxSelectCharGfx();
     if (mpg_state[front->unk0] == 2) {
 #ifdef VERSION_US_1_1
-        drawCharName(page, 1, chrs[chr].name, 0);
+        drawCharNameCall(page, 1, chrs[chr].name, 0);
 #else
-        drawCharName(page, 1, languages[cur_language][chrs[chr].name_idx], 0);
+        drawCharNameCall(page, 1, languages[cur_language][chrs[chr].name_idx], 0);
 #endif
     }
 }

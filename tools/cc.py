@@ -447,10 +447,15 @@ def gp_rel_la(lines):
 def r5900_mult(line):
     """The three operand mult, multu, mult1 and multu1 and the pipe 1 div1, divu1, mflo1, mfhi1, mtlo1 and mthi1 of the R5900 need its architecture in the GNU assembler.
     Only that line is assembled for it, so no nop follows mtc1 and mflo. The Sony assembler writes break N in
-    the second code field.
+    the second code field. The R5900 encodes sqrt.s with its source register in ft (bits 20:16), whereas GNU as places it in fs (bits 15:11).
     The compiler writes div and divu as div $0,rs,rt. For mips4 the GNU assembler puts nops between mflo or mfhi
     and a div that comes within two instructions. The R5900 needs none, and the programs never have a nop there
     (54 mflo or mfhi to div or mult pairs in us-2.0, 54 in eu), so these are assembled for it too."""
+    m = re.match(r"^(\s*)sqrt\.s\s+\$f(\d+),\s*\$f(\d+)(?:\s*(#.*))?$", line)
+    if m:
+        fd, ft = int(m.group(2)), int(m.group(3))
+        if 0 <= fd <= 31 and 0 <= ft <= 31:
+            return "%s.word\t0x%08x" % (m.group(1), 0x46000004 | (ft << 16) | (fd << 6))
     if re.match(r"^\s*(mult|multu)1?\t\$\w+,\$\w+,\$\w+$", line) or re.match(
             r"^\s*(div|divu)1\t|^\s*(div|divu)\t\$0,|^\s*(mflo|mfhi|mtlo|mthi)1\t", line):
         return "\t.set\tpush\n\t.set\tarch=r5900\n%s\n\t.set\tpop" % line
@@ -463,17 +468,6 @@ def ee_compare(line):
     R5900 inside .set push and .set pop instead made the GNU assembler put a nop between an mtc1 and the compare,
     because it settles every pending hazard at a change of architecture. The programs have no nop there."""
     return re.sub(r"^(\s*)c\.(lt|le)\.s\t", lambda m: "%sc.o%s.s\t" % (m.group(1), m.group(2)), line)
-
-
-def ee_sqrt(line):
-    """The R5900 takes the operand of sqrt.s in the ft field and leaves fs zero (sqrt.s fd,ft). The GNU assembler puts
-    it in fs, as MIPS IV does, even for arch=r5900. Every sqrt.s in the three programs has the R5900 form (168 in
-    each), so it is written as that word. Each follows two nops and none sits in a delay slot, so the assembler has
-    no reason to move it."""
-    m = re.match(r"^(\s*)sqrt\.s\t\$f(\d+),\$f(\d+)\s*$", line)
-    if m:
-        return "%s.word\t0x%08x" % (m.group(1), 0x46000004 | int(m.group(3)) << 16 | int(m.group(2)) << 6)
-    return line
 
 
 def main():
@@ -494,7 +488,7 @@ def main():
     body = branch_div(likely_div(body))
     body = compare_slots(lis_slots(div_nops(hazards(label_nops(compare_nops(body)) if "/lib/" in src or src.startswith("lib/") else compare_nops(body)))))
     body = gp_rel_la(ext + body)[len(ext):]
-    body = [ee_compare(ee_sqrt(r5900_mult(re.sub(r"^(\s*)break\t(\d+)$", r"\1break\t0,\2", l)))) for l in body]
+    body = [ee_compare(r5900_mult(re.sub(r"^(\s*)break\t(\d+)$", r"\1break\t0,\2", l))) for l in body]
     open(s, "w").write("\n".join(ext + body))
     subprocess.run(asm + [s, "-o", out], check=True)
     # The assembler is run for mips4, which leaves out the nop after mtc1 that the Sony assembler also leaves out.

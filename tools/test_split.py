@@ -5,7 +5,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from cc import branch_div, compare_nops, compare_slots, div_nops, ee_compare, ee_sqrt, gp_rel_la, hazards, likely_div, lis_slots, lui_constant, r5900_mult  # noqa: E402
+from cc import branch_div, compare_nops, compare_slots, div_nops, ee_compare, gp_rel_la, hazards, likely_div, lis_slots, lui_constant, r5900_mult  # noqa: E402
 from elf import find_rom  # noqa: E402
 from report import active_source  # noqa: E402
 from split import code_words, data_asm, function_asm, vu_words  # noqa: E402
@@ -145,6 +145,11 @@ class MultiVersionHelpers(unittest.TestCase):
         self.assertEqual(r5900_mult("\tdiv.s\t$f0,$f2,$f4"), "\tdiv.s\t$f0,$f2,$f4")
         self.assertEqual(r5900_mult("\tdiv\t$2,$3,$4"), "\tdiv\t$2,$3,$4")
 
+    def test_r5900_mult_encodes_sqrt_s_in_ft_field(self):
+        self.assertEqual(r5900_mult("\tsqrt.s\t$f0,$f12"), "\t.word\t0x460c0004")
+        self.assertEqual(r5900_mult("\tsqrt.s\t$f20,$f12"), "\t.word\t0x460c0504")
+        self.assertEqual(r5900_mult("\tsqrt.s\t$f4,$f12"), "\t.word\t0x460c0104")
+
     def test_gp_rel_la_rewrites_small_extern_to_addiu(self):
         lines = ["\t.extern foo, 4", "\t.section .sdata", "bar:", "\t.text", "\tla\t$4,foo", "\tla\t$6,bar", "\tla\t$5,big"]
         self.assertEqual(
@@ -207,12 +212,6 @@ class MultiVersionHelpers(unittest.TestCase):
                  "\t.set\treorder"]
         self.assertEqual(div_nops(lines), ["$L5:", "\tmul.s\t$f12,$f12,$f4", "\t.set\tnoreorder", "\tnop", "\tnop",
                                            "\tdiv.s\t$f12,$f12,$f5", "\tjal\tfoo", "\tnop", "\t.set\treorder"])
-
-    def test_ee_sqrt_puts_the_operand_in_ft(self):
-        # The programs' words: sqrt.s $f0,$f12 is 0x460c0004 and sqrt.s $f3,$f12 is 0x460c00c4.
-        self.assertEqual(ee_sqrt("\tsqrt.s\t$f0,$f12"), "\t.word\t0x460c0004")
-        self.assertEqual(ee_sqrt("\tsqrt.s\t$f3,$f12"), "\t.word\t0x460c00c4")
-        self.assertEqual(ee_sqrt("\tsqrt.s\t$f27,$f31"), "\t.word\t0x461f06c4")
 
     def test_compare_nops_puts_a_nop_ahead_of_a_label_before_bc1(self):
         lines = ["\tc.lt.s\t$f1,$f0", "$L290:", "\t.set\tnoreorder", "\tbc1fl\t$L288"]
@@ -345,9 +344,9 @@ class MultiVersionHelpers(unittest.TestCase):
     def test_compares_are_not_assembled_for_the_r5900(self):
         self.assertEqual(r5900_mult("\tc.lt.s\t$f0,$f1"), "\tc.lt.s\t$f0,$f1")
 
-    def test_ee_sqrt_leaves_other_lines_alone(self):
+    def test_sqrt_s_encoding_leaves_other_lines_alone(self):
         for line in ("\tdiv.s\t$f0,$f2,$f4", ".macro sqrt.s destination, source", "\tsqrt.d\t$f0,$f2"):
-            self.assertEqual(ee_sqrt(line), line)
+            self.assertEqual(r5900_mult(line), line)
 
 
 class Hazards(unittest.TestCase):
